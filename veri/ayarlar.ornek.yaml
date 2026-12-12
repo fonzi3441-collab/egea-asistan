@@ -1,0 +1,60 @@
+# İşletme Radarı – kişisel ayarlar (ÖRNEK)
+#
+# Bu dosyayı proje klasörüne "ayarlar.yaml" adıyla kopyalayıp kendi bilgilerinizi yazın:
+#   Windows : copy veri\ayarlar.ornek.yaml ayarlar.yaml
+#   Mac/Linux: cp veri/ayarlar.ornek.yaml ayarlar.yaml
+# "ayarlar.yaml" git'e eklenmez (.gitignore), bilgileriniz bilgisayarınızda kalır.
+# Yazmadığınız her ayar için aşağıdaki varsayılanlar kullanılır.
+
+ajans:
+  ad: "Ajansınızın Adı"
+  yetkili: "Adınız Soyadınız"
+  unvan: "Dijital Çözümler Danışmanı"
+  telefon: "0500 000 00 00"
+  e_posta: "iletisim@ajansiniz.com"
+  web: "www.ajansiniz.com"
+  adres: "İzmir"
+  slogan: "İşletmenizi dijitalde görünür ve kolay ulaşılır kılıyoruz."
+
+teklif:
+  gecerlilik_gun: 15
+  para_birimi: "TL"
+  kdv_orani: 20
+  fiyatlara_kdv_dahil: false
+  onerilen_paket: profesyonel
+  paket_adlari:
+    baslangic: Başlangıç
+    profesyonel: Profesyonel
+    premium: Premium
+  # Taban fiyatlar ÖRNEKTİR. Her sektörün "fiyat_carpani" (veri/sektorler.yaml) ile çarpılır
+  # ve 7.900 / 390 gibi satış dostu rakamlara yuvarlanır. Kendi fiyatlarınızı yazın.
+  fiyatlar:
+    baslangic:   {kurulum: 9900,  aylik: 490}
+    profesyonel: {kurulum: 19900, aylik: 990}
+    premium:     {kurulum: 34900, aylik: 1990}
+  teslim_suresi_gun:
+    baslangic: 7
+    profesyonel: 14
+    premium: 21
+  odeme_kosullari: "Kurulum bedelinin %50'si sipariş onayında, %50'si teslimde ödenir. Aylık hizmet bedeli her ayın ilk haftası faturalandırılır; aylık hizmet istenildiği zaman 30 gün önceden haber verilerek sonlandırılabilir."
+  neden_biz:
+    - Hazır şablon kopyası değil, işletmenize ve sektörünüze göre kurulan çözümler.
+    - Alan adı, site ve tüm hesaplar sizin adınıza açılır; her şey size aittir.
+    - Teslimden sonra da ulaşabileceğiniz tek muhatap ve hızlı destek.
+    - Sabit aylık ücret, sürpriz maliyet yok; taahhüt zorunluluğu yok.
+
+mesaj:
+  # Her WhatsApp/e-posta mesajının sonuna eklenir (ticari ileti kurallarına uygunluk için önerilir).
+  ret_satiri: "(Bu tür mesajlar almak istemezseniz RET yazmanız yeterli.)"
+
+tarama:
+  min_guven: 0.4        # Overture güven skoru bunun altındaki kayıtlar "Hariç" listesine düşer
+  site_kontrol: true    # web sitelerini tek tek açıp çalışıyor mu / sorunlu mu diye kontrol et
+  teklif_sayisi: 25     # en yüksek puanlı kaç işletme için hazır teklif dosyası üretilsin
+  buyuk_alan_km2: 400   # bundan büyük alanlarda --buyuk-alan onayı istenir
+
+google:
+  # İsteğe bağlı. Boş bırakırsanız ücretsiz kaynaklar (Overture + OpenStreetMap) kullanılır.
+  # Anahtarı buraya yazmak yerine GOOGLE_PLACES_API_KEY ortam değişkenini kullanmanız daha güvenlidir.
+  api_anahtari: ""
+  max_istek: 60         # tek taramada en fazla kaç Google isteği atılsın (maliyet kontrolü)

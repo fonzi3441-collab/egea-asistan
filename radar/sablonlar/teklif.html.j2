@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ teklif.no }} – {{ firma }} Dijital Çözüm Teklifi</title>
+<style>
+  :root { --ana: #1f3a5f; --vurgu: #e8590c; --acik: #f4f7fb; --cizgi: #dbe3ec; --yesil: #2e7d32; --yazi: #1d2733; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; color: var(--yazi);
+         background: #e9edf2; line-height: 1.5; font-size: 14.5px; }
+  .sayfa { max-width: 860px; margin: 24px auto; background: #fff; padding: 40px 48px; box-shadow: 0 2px 16px rgba(0,0,0,.08); }
+  header { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 3px solid var(--ana); padding-bottom: 16px; }
+  .ajans { font-size: 20px; font-weight: 700; color: var(--ana); }
+  .ajans small { display: block; font-size: 12.5px; font-weight: 400; color: #5b6b7c; }
+  .belge { text-align: right; font-size: 12.5px; color: #5b6b7c; }
+  .belge b { display: block; font-size: 17px; color: var(--vurgu); letter-spacing: .5px; }
+  h1 { font-size: 23px; color: var(--ana); margin: 26px 0 6px; }
+  h2 { font-size: 16.5px; color: var(--ana); margin: 30px 0 10px; padding-bottom: 6px; border-bottom: 1px solid var(--cizgi); }
+  h2 .no { display: inline-block; width: 26px; height: 26px; line-height: 26px; text-align: center; border-radius: 50%;
+           background: var(--ana); color: #fff; font-size: 13px; margin-right: 8px; }
+  .giris { color: #3c4a59; }
+  table.durum { width: 100%; border-collapse: collapse; }
+  table.durum td { padding: 8px 10px; border-bottom: 1px solid var(--cizgi); vertical-align: top; }
+  table.durum td:first-child { width: 34%; font-weight: 600; color: #3c4a59; }
+  .yok { color: #c62828; font-weight: 600; } .var { color: var(--yesil); font-weight: 600; } .uyari { color: #b26a00; font-weight: 600; }
+  ul.sorun { margin: 6px 0 0; padding-left: 20px; } ul.sorun li { margin: 3px 0; }
+  .cozum { border: 1px solid var(--cizgi); border-left: 4px solid var(--vurgu); border-radius: 6px; padding: 12px 16px; margin: 10px 0; }
+  .cozum h3 { margin: 0 0 4px; font-size: 15.5px; } .cozum p { margin: 4px 0; }
+  .cozum .fayda { color: var(--yesil); }
+  .paketler { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+  .paket { border: 1px solid var(--cizgi); border-radius: 8px; padding: 14px; position: relative; background: #fff; }
+  .paket.onerilen { border: 2px solid var(--vurgu); background: #fff8f3; }
+  .paket .rozet { position: absolute; top: -11px; right: 12px; background: var(--vurgu); color: #fff; font-size: 11px;
+                  font-weight: 700; padding: 2px 9px; border-radius: 10px; }
+  .paket h3 { margin: 0; font-size: 16px; color: var(--ana); }
+  .fiyat { font-size: 21px; font-weight: 700; margin: 6px 0 0; } .fiyat small { font-size: 12px; font-weight: 400; color: #5b6b7c; }
+  .aylik { font-size: 13.5px; color: #3c4a59; margin-bottom: 8px; }
+  .paket ul { padding-left: 18px; margin: 6px 0; font-size: 13.2px; } .paket li { margin: 3px 0; }
+  .teslim { font-size: 12px; color: #5b6b7c; }
+  .roi { background: #eef7ee; border: 1px solid #cfe6cf; border-radius: 8px; padding: 14px 16px; }
+  .roi b { color: var(--yesil); }
+  .adimlar { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; counter-reset: adim; }
+  .adim { background: var(--acik); border-radius: 8px; padding: 12px; font-size: 13.2px; }
+  .adim b { display: block; color: var(--ana); margin-bottom: 4px; }
+  .kosullar { font-size: 13.2px; color: #3c4a59; }
+  .imza { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-top: 28px; }
+  .imza div { border-top: 1px solid #9aa8b6; padding-top: 6px; font-size: 12.5px; color: #5b6b7c; min-height: 60px; }
+  footer { margin-top: 26px; padding-top: 12px; border-top: 3px solid var(--ana); font-size: 12.5px; color: #5b6b7c; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
+  .not { font-size: 11.5px; color: #7b8896; }
+  .yazdir { position: fixed; right: 18px; bottom: 18px; background: var(--ana); color: #fff; border: 0; border-radius: 24px;
+            padding: 11px 18px; font-size: 14px; cursor: pointer; box-shadow: 0 2px 10px rgba(0,0,0,.2); }
+  @media (max-width: 720px) { .sayfa { padding: 22px 18px; margin: 0; } .paketler, .adimlar { grid-template-columns: 1fr; }
+                              header { flex-direction: column; gap: 10px; } .belge { text-align: left; } }
+  @media print { body { background: #fff; font-size: 12.5px; } .sayfa { box-shadow: none; margin: 0; padding: 0; max-width: none; }
+                 .yazdir { display: none; } h2 { break-after: avoid; } .cozum, .paket, .roi, .adim { break-inside: avoid; }
+                 @page { size: A4; margin: 14mm 14mm 16mm; } }
+</style>
+</head>
+<body>
+<div class="sayfa">
+  <header>
+    <div class="ajans">{{ ajans.ad }}<small>{{ ajans.slogan }}</small></div>
+    <div class="belge"><b>DİJİTAL ÇÖZÜM TEKLİFİ</b>
+      Teklif No: {{ teklif.no }}<br>Tarih: {{ teklif.tarih }}<br>Geçerlilik: {{ teklif.gecerlilik }} tarihine kadar</div>
+  </header>
+
+  <h1>{{ firma }} için {{ sektor.ad }} odaklı dijital büyüme önerisi</h1>
+  <p class="giris">Sayın {{ firma }} yetkilisi,<br>
+  {{ bolge }} bölgesindeki işletmenizin dijital görünürlüğünü inceledik. {{ sektor.giris }}
+  Aşağıda işletmenize özel tespitlerimizi, önerdiğimiz çözümleri ve paket seçeneklerini bulabilirsiniz.</p>
+
+  <h2><span class="no">1</span>Mevcut Dijital Durumunuz</h2>
+  <table class="durum">
+    <tr><td>Web sitesi</td><td>
+      {% if isl.web_durumu == "var" %}
+        <span class="{{ 'var' if isl.site_degerlendirme == 'iyi' else 'uyari' }}">{{ site_durumu }}</span> – {{ web_alan }}
+        {% if sorunlar %}<ul class="sorun">{% for s in sorunlar %}<li>{{ s }}</li>{% endfor %}</ul>{% endif %}
+      {% elif isl.eski_site %}
+        <span class="yok">Yok</span> – Google'ın ücretsiz işletme sitesi (business.site) hizmeti kapandığı için eski adresiniz artık açılmıyor.
+      {% else %}
+        <span class="yok">Yok</span> – Google'da sizi arayan müşteri işletmenize ait bir web sitesi bulamıyor.
+      {% endif %}
+    </td></tr>
+    <tr><td>Sosyal medya</td><td>
+      {% if sosyal %}{% for ad in sosyal %}<span class="var">✓ {{ ad }}</span>{% if not loop.last %} · {% endif %}{% endfor %}
+      {% else %}<span class="yok">Tespit edilemedi</span>{% endif %}
+    </td></tr>
+    <tr><td>Online satış / rezervasyon</td><td>
+      {% if platformlar %}{{ platformlar|join(", ") }} üzerinden (komisyonlu platform){% else %}<span class="yok">Kendi online sipariş / randevu sisteminiz yok</span>{% endif %}
+    </td></tr>
+    <tr><td>Google değerlendirmeleri</td><td>
+      {% if isl.google_puan %}{{ "%.1f"|format(isl.google_puan) }} ★ ({{ isl.yorum_sayisi or 0 }} yorum){% else %}Kontrol edilecek – yorum sayısını artırmak sıralamayı doğrudan yükseltir{% endif %}
+    </td></tr>
+    <tr><td>Müşterinin size ulaşması</td><td>
+      {% if mobil %}WhatsApp hattınız var; otomatik yanıt ve katalogla daha verimli kullanılabilir.{% else %}Telefon odaklı; mesai dışında gelen talepler kaçıyor olabilir.{% endif %}
+    </td></tr>
+  </table>
+
+  <h2><span class="no">2</span>{{ sektor.ad }} Sektöründe Sık Görülen Sorunlar</h2>
+  <ul class="sorun">{% for s in sektor.sorunlar %}<li>{{ s }}</li>{% endfor %}</ul>
+
+  <h2><span class="no">3</span>Size Özel Çözüm Önerilerimiz</h2>
+  {% for c in cozumler %}
+  <div class="cozum">
+    <h3>{{ loop.index }}. {{ c.ad }}</h3>
+    <p>{{ c.aciklama }}</p>
+    <p class="fayda"><b>Size faydası:</b> {{ c.fayda }}</p>
+  </div>
+  {% endfor %}
+
+  <h2><span class="no">4</span>Paket Seçenekleri</h2>
+  <div class="paketler">
+    {% for p in paketler %}
+    <div class="paket{{ ' onerilen' if p.onerilen }}">
+      {% if p.onerilen %}<span class="rozet">ÖNERİLEN</span>{% endif %}
+      <h3>{{ p.ad }}</h3>
+      <div class="fiyat">{{ p.kurulum_metin }} <small>kurulum</small></div>
+      <div class="aylik">+ {{ p.aylik_metin }} / ay</div>
+      <ul>{% for x in p.icerik %}<li>{{ x }}</li>{% endfor %}</ul>
+      {% if p.teslim_gun %}<div class="teslim">Teslim: {{ p.teslim_gun }} iş günü</div>{% endif %}
+    </div>
+    {% endfor %}
+  </div>
+  <p class="not">Fiyatlara {{ 'KDV dahildir' if teklif.kdv_dahil else 'KDV (%' ~ teklif.kdv_orani ~ ') dahil değildir' }}. Alan adı ve barındırma ilk yıl pakete dahildir; ücretli üçüncü taraf hizmetler (SMS, ödeme altyapısı vb.) kullanım oranında ayrıca faturalandırılır.</p>
+
+  {% if roi %}
+  <h2><span class="no">5</span>Yatırımın Geri Dönüşü (örnek hesap)</h2>
+  <div class="roi">
+    <b>{{ roi.hesap }}</b> ≈ aylık <b>{{ roi.kazanc_metin }}</b> ek gelir (hedef: {{ roi.aciklama|ilk_kucuk }}).
+    {% if roi.ay %}Bu varsayımla <b>{{ onerilen.ad }}</b> paket yaklaşık <b>{{ roi.ay }} ayda</b> kendini amorti eder.{% endif %}
+    <div class="not">Bu hesap sektör ortalamalarına dayanan bir örnektir; gerçek sonuç işletmenize göre değişir.</div>
+  </div>
+  {% endif %}
+
+  <h2><span class="no">{{ 6 if roi else 5 }}</span>Çalışma Süreci</h2>
+  <div class="adimlar">
+    <div class="adim"><b>1. Tanışma</b>15 dakikalık görüşmede ihtiyaçlarınızı ve hedeflerinizi netleştiriyoruz.</div>
+    <div class="adim"><b>2. Tasarım</b>İşletmenize özel taslağı hazırlayıp onayınıza sunuyoruz.</div>
+    <div class="adim"><b>3. Kurulum</b>Site, sistemler ve hesaplar kurulur; içerikler yerleştirilir.</div>
+    <div class="adim"><b>4. Teslim & Eğitim</b>Kullanımı birlikte öğreniyoruz; destek devam ediyor.</div>
+  </div>
+
+  <h2><span class="no">{{ 7 if roi else 6 }}</span>Başarıyı Nasıl Ölçeceğiz?</h2>
+  <ul class="sorun">{% for x in sektor.basari_olcutleri %}<li>{{ x }}</li>{% endfor %}</ul>
+
+  <h2><span class="no">{{ 8 if roi else 7 }}</span>Neden Biz?</h2>
+  <ul class="sorun">{% for x in neden_biz %}<li>{{ x }}</li>{% endfor %}</ul>
+
+  <h2><span class="no">{{ 9 if roi else 8 }}</span>Ticari Koşullar</h2>
+  <div class="kosullar">
+    <p>{{ teklif.odeme }}</p>
+    <p>Bu teklif {{ teklif.gecerlilik }} tarihine kadar geçerlidir. Onayınızla birlikte çalışma takvimi paylaşılır.</p>
+  </div>
+
+  <div class="imza">
+    <div>Teklifi veren<br><b>{{ ajans.yetkili }}</b><br>{{ ajans.unvan }}</div>
+    <div>Müşteri onayı (Ad Soyad / Tarih / İmza)<br><b>{{ firma }}</b></div>
+  </div>
+
+  <footer>
+    <span><b>{{ ajans.ad }}</b>{% if ajans.adres %} · {{ ajans.adres }}{% endif %}</span>
+    <span>{% if ajans.telefon %}☎ {{ ajans.telefon }}{% endif %}{% if ajans.e_posta %} · ✉ {{ ajans.e_posta }}{% endif %}{% if ajans.web %} · {{ ajans.web }}{% endif %}</span>
+  </footer>
+</div>
+<button class="yazdir" onclick="window.print()">🖨️ Yazdır / PDF</button>
+</body>
+</html>

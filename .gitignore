@@ -1,19 +1,19 @@
-# Gradle / build
-.gradle/
-build/
-/captures
-.externalNativeBuild/
-.cxx/
-*.apk
-*.aab
-!gradle/wrapper/gradle-wrapper.jar
-
-# IDE
-.idea/
-*.iml
-.vscode/
-
-# Local config
-local.properties
-.DS_Store
+# Python
 __pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+venv/
+
+# Çıktılar: gerçek işletme listeleri (telefon/e-posta) repoya girmesin.
+# Repo herkese açıksa bu listeler herkese açık olur!
+cikti/
+
+# Kişisel ayarlar ve anahtarlar
+ayarlar.yaml
+.env
+
+# Editör / sistem
+.idea/
+.vscode/
+.DS_Store

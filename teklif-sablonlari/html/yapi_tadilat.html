@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TKL-[YYYYAAGG]-[No] – [Firma Adı] Dijital Çözüm Teklifi</title>
+<style>
+  :root { --ana: #1f3a5f; --vurgu: #e8590c; --acik: #f4f7fb; --cizgi: #dbe3ec; --yesil: #2e7d32; --yazi: #1d2733; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; color: var(--yazi);
+         background: #e9edf2; line-height: 1.5; font-size: 14.5px; }
+  .sayfa { max-width: 860px; margin: 24px auto; background: #fff; padding: 40px 48px; box-shadow: 0 2px 16px rgba(0,0,0,.08); }
+  header { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 3px solid var(--ana); padding-bottom: 16px; }
+  .ajans { font-size: 20px; font-weight: 700; color: var(--ana); }
+  .ajans small { display: block; font-size: 12.5px; font-weight: 400; color: #5b6b7c; }
+  .belge { text-align: right; font-size: 12.5px; color: #5b6b7c; }
+  .belge b { display: block; font-size: 17px; color: var(--vurgu); letter-spacing: .5px; }
+  h1 { font-size: 23px; color: var(--ana); margin: 26px 0 6px; }
+  h2 { font-size: 16.5px; color: var(--ana); margin: 30px 0 10px; padding-bottom: 6px; border-bottom: 1px solid var(--cizgi); }
+  h2 .no { display: inline-block; width: 26px; height: 26px; line-height: 26px; text-align: center; border-radius: 50%;
+           background: var(--ana); color: #fff; font-size: 13px; margin-right: 8px; }
+  .giris { color: #3c4a59; }
+  table.durum { width: 100%; border-collapse: collapse; }
+  table.durum td { padding: 8px 10px; border-bottom: 1px solid var(--cizgi); vertical-align: top; }
+  table.durum td:first-child { width: 34%; font-weight: 600; color: #3c4a59; }
+  .yok { color: #c62828; font-weight: 600; } .var { color: var(--yesil); font-weight: 600; } .uyari { color: #b26a00; font-weight: 600; }
+  ul.sorun { margin: 6px 0 0; padding-left: 20px; } ul.sorun li { margin: 3px 0; }
+  .cozum { border: 1px solid var(--cizgi); border-left: 4px solid var(--vurgu); border-radius: 6px; padding: 12px 16px; margin: 10px 0; }
+  .cozum h3 { margin: 0 0 4px; font-size: 15.5px; } .cozum p { margin: 4px 0; }
+  .cozum .fayda { color: var(--yesil); }
+  .paketler { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+  .paket { border: 1px solid var(--cizgi); border-radius: 8px; padding: 14px; position: relative; background: #fff; }
+  .paket.onerilen { border: 2px solid var(--vurgu); background: #fff8f3; }
+  .paket .rozet { position: absolute; top: -11px; right: 12px; background: var(--vurgu); color: #fff; font-size: 11px;
+                  font-weight: 700; padding: 2px 9px; border-radius: 10px; }
+  .paket h3 { margin: 0; font-size: 16px; color: var(--ana); }
+  .fiyat { font-size: 21px; font-weight: 700; margin: 6px 0 0; } .fiyat small { font-size: 12px; font-weight: 400; color: #5b6b7c; }
+  .aylik { font-size: 13.5px; color: #3c4a59; margin-bottom: 8px; }
+  .paket ul { padding-left: 18px; margin: 6px 0; font-size: 13.2px; } .paket li { margin: 3px 0; }
+  .teslim { font-size: 12px; color: #5b6b7c; }
+  .roi { background: #eef7ee; border: 1px solid #cfe6cf; border-radius: 8px; padding: 14px 16px; }
+  .roi b { color: var(--yesil); }
+  .adimlar { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; counter-reset: adim; }
+  .adim { background: var(--acik); border-radius: 8px; padding: 12px; font-size: 13.2px; }
+  .adim b { display: block; color: var(--ana); margin-bottom: 4px; }
+  .kosullar { font-size: 13.2px; color: #3c4a59; }
+  .imza { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-top: 28px; }
+  .imza div { border-top: 1px solid #9aa8b6; padding-top: 6px; font-size: 12.5px; color: #5b6b7c; min-height: 60px; }
+  footer { margin-top: 26px; padding-top: 12px; border-top: 3px solid var(--ana); font-size: 12.5px; color: #5b6b7c; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
+  .not { font-size: 11.5px; color: #7b8896; }
+  .yazdir { position: fixed; right: 18px; bottom: 18px; background: var(--ana); color: #fff; border: 0; border-radius: 24px;
+            padding: 11px 18px; font-size: 14px; cursor: pointer; box-shadow: 0 2px 10px rgba(0,0,0,.2); }
+  @media (max-width: 720px) { .sayfa { padding: 22px 18px; margin: 0; } .paketler, .adimlar { grid-template-columns: 1fr; }
+                              header { flex-direction: column; gap: 10px; } .belge { text-align: left; } }
+  @media print { body { background: #fff; font-size: 12.5px; } .sayfa { box-shadow: none; margin: 0; padding: 0; max-width: none; }
+                 .yazdir { display: none; } h2 { break-after: avoid; } .cozum, .paket, .roi, .adim { break-inside: avoid; }
+                 @page { size: A4; margin: 14mm 14mm 16mm; } }
+</style>
+</head>
+<body>
+<div class="sayfa">
+  <header>
+    <div class="ajans">[Ajansınızın Adı]<small>İşletmenizi dijitalde görünür ve kolay ulaşılır kılıyoruz.</small></div>
+    <div class="belge"><b>DİJİTAL ÇÖZÜM TEKLİFİ</b>
+      Teklif No: TKL-[YYYYAAGG]-[No]<br>Tarih: 12.12.2026<br>Geçerlilik: 27.12.2026 tarihine kadar</div>
+  </header>
+
+  <h1>[Firma Adı] için Yapı, Tadilat &amp; Usta Hizmetleri odaklı dijital büyüme önerisi</h1>
+  <p class="giris">Sayın [Firma Adı] yetkilisi,<br>
+  [Bölge] bölgesindeki işletmenizin dijital görünürlüğünü inceledik. Usta ve tadilat hizmeti arayan müşteri önce Google&#39;a &#34;yakınımdaki tesisatçı/boyacı&#34; yazıyor ve ilk çıkanları arıyor. Sitesi ve iş fotoğrafları olmayan usta, işinde ne kadar iyi olursa olsun bu listeye giremiyor.
+  Aşağıda işletmenize özel tespitlerimizi, önerdiğimiz çözümleri ve paket seçeneklerini bulabilirsiniz.</p>
+
+  <h2><span class="no">1</span>Mevcut Dijital Durumunuz</h2>
+  <table class="durum">
+    <tr><td>Web sitesi</td><td>
+        <span class="yok">Yok</span> – Google'da sizi arayan müşteri işletmenize ait bir web sitesi bulamıyor.
+    </td></tr>
+    <tr><td>Sosyal medya</td><td>
+<span class="yok">Tespit edilemedi</span>    </td></tr>
+    <tr><td>Online satış / rezervasyon</td><td>
+<span class="yok">Kendi online sipariş / randevu sisteminiz yok</span>    </td></tr>
+    <tr><td>Google değerlendirmeleri</td><td>
+Kontrol edilecek – yorum sayısını artırmak sıralamayı doğrudan yükseltir    </td></tr>
+    <tr><td>Müşterinin size ulaşması</td><td>
+Telefon odaklı; mesai dışında gelen talepler kaçıyor olabilir.    </td></tr>
+  </table>
+
+  <h2><span class="no">2</span>Yapı, Tadilat &amp; Usta Hizmetleri Sektöründe Sık Görülen Sorunlar</h2>
+  <ul class="sorun"><li>&#34;Yakınımdaki tesisatçı/boyacı&#34; aramalarında sitesi ve düzenli profili olmayan usta görünmüyor.</li><li>Keşif talepleri ve fiyat teklifleri telefonda, kâğıtta kalıyor.</li><li>Yapılan işlerin önce/sonra fotoğrafları referans olarak kullanılmıyor.</li></ul>
+
+  <h2><span class="no">3</span>Size Özel Çözüm Önerilerimiz</h2>
+  <div class="cozum">
+    <h3>1. Hizmet Sitesi + Yerel SEO</h3>
+    <p>&#34;[Bölge] tesisatçı&#34; gibi aramalarda çıkan, hizmet bölgeleri, iş fotoğrafları ve tek tık arama/WhatsApp butonu olan site.</p>
+    <p class="fayda"><b>Size faydası:</b> Reklam vermeden bölgenizdeki aramalardan iş gelir.</p>
+  </div>
+  <div class="cozum">
+    <h3>2. Online Keşif &amp; Fiyat Teklif Formu</h3>
+    <p>Müşteri fotoğraf ve ölçü yükleyerek keşif ister; teklif PDF olarak hazırlanıp WhatsApp&#39;tan gönderilir.</p>
+    <p class="fayda"><b>Size faydası:</b> Boşa giden keşif ziyaretleri azalır, teklifler profesyonel görünür.</p>
+  </div>
+  <div class="cozum">
+    <h3>3. Önce/Sonra İş Galerisi &amp; Referanslar</h3>
+    <p>Tamamlanan işlerin fotoğrafları ve müşteri referansları düzenli bir galeride.</p>
+    <p class="fayda"><b>Size faydası:</b> Yeni müşteri işinizi görerek güvenir, fiyat pazarlığı azalır.</p>
+  </div>
+  <div class="cozum">
+    <h3>4. Yapı Market / Hırdavat Stok &amp; Cari Takibi</h3>
+    <p>Barkodlu stok, usta ve firma cari hesapları, tahsilat hatırlatmaları.</p>
+    <p class="fayda"><b>Size faydası:</b> Stok kaybı ve unutulan alacak azalır.</p>
+  </div>
+  <div class="cozum">
+    <h3>5. Periyodik Bakım Hatırlatma</h3>
+    <p>Kombi, klima ve asansör gibi periyodik işler için müşteriye otomatik hatırlatma.</p>
+    <p class="fayda"><b>Size faydası:</b> Her yıl tekrar eden iş garantilenir.</p>
+  </div>
+
+  <h2><span class="no">4</span>Paket Seçenekleri</h2>
+  <div class="paketler">
+    <div class="paket">
+      <h3>Başlangıç</h3>
+      <div class="fiyat">9.900 TL <small>kurulum</small></div>
+      <div class="aylik">+ 490 TL / ay</div>
+      <ul><li>Google İşletme Profili + iş fotoğrafları</li><li>WhatsApp Business hızlı teklif şablonları</li><li>Online keşif talep formu</li></ul>
+<div class="teslim">Teslim: 7 iş günü</div>    </div>
+    <div class="paket onerilen">
+<span class="rozet">ÖNERİLEN</span>      <h3>Profesyonel</h3>
+      <div class="fiyat">19.900 TL <small>kurulum</small></div>
+      <div class="aylik">+ 990 TL / ay</div>
+      <ul><li>Hizmet sitesi + kendi alan adı (1 yıl)</li><li>Online keşif &amp; fiyat teklif formu</li><li>Önce/sonra iş galerisi</li><li>Google yorum toplama sistemi</li><li>Aylık bakım</li></ul>
+<div class="teslim">Teslim: 14 iş günü</div>    </div>
+    <div class="paket">
+      <h3>Premium</h3>
+      <div class="fiyat">34.900 TL <small>kurulum</small></div>
+      <div class="aylik">+ 1.990 TL / ay</div>
+      <ul><li>Profesyonel paketteki her şey</li><li>Yerel SEO (5 hizmet bölgesi sayfası)</li><li>Periyodik bakım hatırlatma</li><li>Stok &amp; cari takibi (mağazalar için)</li><li>Aylık rapor</li></ul>
+<div class="teslim">Teslim: 21 iş günü</div>    </div>
+  </div>
+  <p class="not">Fiyatlara KDV (%20) dahil değildir. Alan adı ve barındırma ilk yıl pakete dahildir; ücretli üçüncü taraf hizmetler (SMS, ödeme altyapısı vb.) kullanım oranında ayrıca faturalandırılır.</p>
+
+  <h2><span class="no">5</span>Yatırımın Geri Dönüşü (örnek hesap)</h2>
+  <div class="roi">
+    <b>Ayda 2 ek iş × 20.000 TL</b> ≈ aylık <b>40.000 TL</b> ek gelir (hedef: bölge aramalarından ve online keşif formundan ek iş almak).
+Bu varsayımla <b>Profesyonel</b> paket yaklaşık <b>1 ayda</b> kendini amorti eder.    <div class="not">Bu hesap sektör ortalamalarına dayanan bir örnektir; gerçek sonuç işletmenize göre değişir.</div>
+  </div>
+
+  <h2><span class="no">6</span>Çalışma Süreci</h2>
+  <div class="adimlar">
+    <div class="adim"><b>1. Tanışma</b>15 dakikalık görüşmede ihtiyaçlarınızı ve hedeflerinizi netleştiriyoruz.</div>
+    <div class="adim"><b>2. Tasarım</b>İşletmenize özel taslağı hazırlayıp onayınıza sunuyoruz.</div>
+    <div class="adim"><b>3. Kurulum</b>Site, sistemler ve hesaplar kurulur; içerikler yerleştirilir.</div>
+    <div class="adim"><b>4. Teslim & Eğitim</b>Kullanımı birlikte öğreniyoruz; destek devam ediyor.</div>
+  </div>
+
+  <h2><span class="no">7</span>Başarıyı Nasıl Ölçeceğiz?</h2>
+  <ul class="sorun"><li>Aylık keşif talebi</li><li>Tekliften işe dönüşüm oranı</li><li>Google&#39;dan gelen arama sayısı</li></ul>
+
+  <h2><span class="no">8</span>Neden Biz?</h2>
+  <ul class="sorun"><li>Hazır şablon kopyası değil, işletmenize ve sektörünüze göre kurulan çözümler.</li><li>Alan adı, site ve tüm hesaplar sizin adınıza açılır; her şey size aittir.</li><li>Teslimden sonra da ulaşabileceğiniz tek muhatap ve hızlı destek.</li><li>Sabit aylık ücret, sürpriz maliyet yok; taahhüt zorunluluğu yok.</li></ul>
+
+  <h2><span class="no">9</span>Ticari Koşullar</h2>
+  <div class="kosullar">
+    <p>Kurulum bedelinin %50&#39;si sipariş onayında, %50&#39;si teslimde ödenir. Aylık hizmet bedeli her ayın ilk haftası faturalandırılır; aylık hizmet 30 gün önceden haber verilerek sonlandırılabilir.</p>
+    <p>Bu teklif 27.12.2026 tarihine kadar geçerlidir. Onayınızla birlikte çalışma takvimi paylaşılır.</p>
+  </div>
+
+  <div class="imza">
+    <div>Teklifi veren<br><b>[Adınız Soyadınız]</b><br>Dijital Çözümler Danışmanı</div>
+    <div>Müşteri onayı (Ad Soyad / Tarih / İmza)<br><b>[Firma Adı]</b></div>
+  </div>
+
+  <footer>
+    <span><b>[Ajansınızın Adı]</b></span>
+    <span>☎ [Telefonunuz] · ✉ [E-posta adresiniz]</span>
+  </footer>
+</div>
+<button class="yazdir" onclick="window.print()">🖨️ Yazdır / PDF</button>
+</body>
+</html>

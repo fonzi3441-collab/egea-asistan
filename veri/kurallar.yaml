@@ -1,0 +1,679 @@
+# İşletme Radarı – eleme ve sınıflandırma kuralları
+# Bu dosyayı düzenleyerek neyin listeye girip girmeyeceğini değiştirebilirsiniz.
+# Anahtar kelimeler büyük/küçük harf ve Türkçe karakter duyarsızdır (ş=s, ı=i ...).
+# Kelime başında eşleşir: "kuafor" -> "kuaförü". Sonuna $ koyarsanız tam kelime arar: "bim$".
+
+haric_tut:
+  # Overture ana grubu (taxonomy hiyerarşisinin ilk elemanı) bunlardan biriyse ticari değil
+  ust_kategoriler: [community_and_government, cultural_and_historic, geographic_entities]
+
+  # Ana kategori bunlardan biriyse ticari hedef değil (kamu, ibadet, doğa, büyük kurum ...)
+  kategoriler:
+    - atm
+    - bank
+    - bank_or_credit_union
+    - money_transfer_service
+    - government_office
+    - town_hall
+    - courthouse
+    - police_station
+    - fire_station
+    - post_office
+    - embassy
+    - jail_or_prison
+    - military_site
+    - political_party_office
+    - political_organization
+    - non_governmental_association
+    - civic_organization
+    - charity_organization
+    - labor_union
+    - social_or_community_service
+    - community_center
+    - youth_organization
+    - student_union
+    - religious_organization
+    - muslim_place_of_worship
+    - christian_place_of_worship
+    - jewish_place_of_worship
+    - hindu_place_of_worship
+    - place_of_worship
+    - elementary_school
+    - middle_school
+    - high_school
+    - school
+    - college_university
+    - campus_building
+    - medical_school
+    - research_institute
+    - medical_research_institute
+    - educational_research_institute
+    - library
+    - museum
+    - history_museum
+    - hospital
+    - emergency_department
+    - park
+    - playground
+    - dog_park
+    - botanical_garden
+    - public_plaza
+    - historic_site
+    - monument
+    - memorial_site
+    - sculpture_statue
+    - public_fountain
+    - beach
+    - bridge
+    - mountain
+    - lake
+    - river
+    - forest
+    - national_park
+    - nature_reserve
+    - hiking_trail
+    - recreational_trail_or_path
+    - stadium_arena
+    - soccer_stadium
+    - soccer_field
+    - basketball_court
+    - tennis_court
+    - sport_league
+    - sport_team
+    - professional_sport_team
+    - bus_station
+    - train_station
+    - airport
+    - parking
+    - package_locker
+    - gas_station
+    - fueling_station
+    - ev_charging_station
+    - public_utility
+    - electric_utility_provider
+    - water_utility_provider
+    - shopping_mall
+    - department_store
+    - superstore
+    - warehouse_club_store
+    - movie_theater
+    - radio_station
+    - television_station
+    - media_news_company
+    - print_media
+    - condominium
+    - apartment
+    - notary_public
+    # Google Places türleri
+    - city_hall
+    - local_government_office
+    - mosque
+    - church
+    - synagogue
+    - primary_school
+    - secondary_school
+    - university
+    - police
+    - transit_station
+    - subway_station
+    - cemetery
+    - tourist_attraction
+    # OpenStreetMap etiketleri
+    - amenity=place_of_worship
+    - amenity=townhall
+    - amenity=school
+    - amenity=university
+    - amenity=college
+    - amenity=hospital
+    - amenity=bank
+    - amenity=atm
+    - amenity=fuel
+    - amenity=police
+    - amenity=post_office
+    - office=government
+    - office=association
+    - office=ngo
+    - office=political_party
+    - office=religion
+    - office=educational_institution
+    - amenity=parking
+    - amenity=bus_station
+    - amenity=ferry_terminal
+    - amenity=fountain
+    - amenity=library
+    - amenity=community_centre
+    - amenity=social_facility
+    - amenity=grave_yard
+    - amenity=fire_station
+    - amenity=courthouse
+    - amenity=prison
+    - amenity=public_bath
+    - leisure=park
+    - leisure=playground
+    - leisure=pitch
+    - leisure=stadium
+    - leisure=nature_reserve
+    - leisure=garden
+    - tourism=attraction
+    - tourism=museum
+    - tourism=viewpoint
+    - tourism=artwork
+    - tourism=information
+
+  # İsimde geçerse kamu/kurum say (adı "Özel ..." ile başlayan okul/kurs/kreş hariç)
+  isim_kelimeleri:
+    - mahallesi$
+    - muhtarligi
+    - belediyesi
+    - belediye baskanligi
+    - kaymakamligi
+    - valiligi
+    - mudurlugu
+    - baskanligi
+    - karakolu
+    - jandarma
+    - camii
+    - cami$
+    - mescidi
+    - kilisesi
+    - cemevi
+    - ilkokulu
+    - ortaokulu
+    - lisesi
+    - imam hatip
+    - universitesi
+    - fakultesi
+    - yuksekokulu
+    - anabilim dali
+    - hastanesi
+    - aile sagligi merkezi
+    - saglik ocagi
+    - dernegi
+    - vakfi
+    - sendikasi
+    - ticaret odasi
+    - sanayi odasi
+    - esnaf odasi
+    - esnaf ve sanatkarlar
+    - muhendisleri odasi
+    - mimarlar odasi
+    - tabip odasi
+    - barosu$
+    - federasyonu
+    - kooperatifi
+    - apartmani
+    - apt$
+    - sitesi yonetimi
+    - konutlari
+    - lojmanlari
+    - otobus duragi
+    - dolmus duragi
+    - minibus duragi
+    - tramvay duragi
+    - metro duragi
+    - otoparki
+    - noterligi
+    - adliyesi
+    - mezarligi
+
+  # Eczaneler: meslek kuralları reklam/tanıtımı kısıtladığı için hedef dışı
+  eczane_kategorileri: [pharmacy, pharmacy_and_drug_store, drugstore, chemist, amenity=pharmacy]
+  eczane_kelimeleri: [eczane, eczanesi, pharmacy]
+
+  # Rakipler: web/yazılım/reklam ajansları (müşteri değil, rakip)
+  rakip_kategoriler:
+    - advertising_agency
+    - web_designer
+    - marketing_agency
+    - social_media_agency
+    - internet_marketing_service
+    - b2b_advertising_and_marketing_service
+    - media_agency
+    - software_development
+    - graphic_designer
+    - information_technology_company
+  rakip_kelimeleri:
+    - web tasarim
+    - web design
+    - yazilim
+    - software
+    - dijital ajans
+    - digital agency
+    - reklam ajansi
+    - sosyal medya ajansi
+    - dijital pazarlama
+    - seo ajansi
+    - bilisim
+  # Rakip kategorisindeki işletme adında bunlar geçerse rakip değil (tabela/matbaa gibi)
+  rakip_istisna_kelimeleri: [matbaa, baski, tabela, promosyon, branda, kirtasiye, fotokopi, totem, kutu harf]
+
+  # Zincir/marka şubeleri: kendi kurumsal siteleri var, karar merkezde verilir
+  zincir_isimleri:
+    - migros
+    - macrocenter
+    - a101
+    - bim$
+    - sok market
+    - carrefour
+    - carrefoursa
+    - file market
+    - hakmar
+    - onur market
+    - kipa
+    - metro grossmarket
+    - bizim toptan
+    - happy center
+    - cagdas market
+    - tarim kredi
+    - gratis
+    - rossmann
+    - watsons
+    - eve shop
+    - vodafone
+    - turkcell
+    - turk telekom
+    - ttnet
+    - superonline
+    - starbucks
+    - burger king
+    - mcdonald
+    - kfc$
+    - popeyes
+    - domino
+    - pizza hut
+    - little caesars
+    - papa john
+    - sbarro
+    - arby
+    - subway$
+    - simit sarayi
+    - mado$
+    - kahve dunyasi
+    - caffe nero
+    - gloria jean
+    - caribou
+    - espressolab
+    - kahve diyari
+    - tavuk dunyasi
+    - baydoner
+    - komagene
+    - kofteci yusuf
+    - big chefs
+    - midpoint
+    - lc waikiki
+    - lcw$
+    - defacto
+    - koton
+    - mavi$
+    - colin s
+    - colins
+    - flo$
+    - boyner
+    - mango$
+    - zara$
+    - h m$
+    - bershka
+    - stradivarius
+    - pull bear
+    - massimo dutti
+    - beymen
+    - vakko
+    - ipekyol
+    - network$
+    - mudo$
+    - derimod
+    - hotic
+    - desa$
+    - polaris
+    - skechers
+    - nike$
+    - adidas
+    - puma$
+    - decathlon
+    - intersport
+    - sportive
+    - superstep
+    - in street
+    - penti
+    - suwen
+    - english home
+    - madame coco
+    - karaca$
+    - pasabahce
+    - jumbo$
+    - korkmaz$
+    - arcelik
+    - beko$
+    - vestel
+    - bosch
+    - siemens
+    - profilo
+    - samsung
+    - apple$
+    - xiaomi
+    - mediamarkt
+    - media markt
+    - teknosa
+    - vatan bilgisayar
+    - istikbal
+    - bellona
+    - dogtas
+    - kelebek mobilya
+    - mondi$
+    - yatas
+    - idas$
+    - enza home
+    - cilek odasi
+    - alfemo
+    - weltew
+    - ikea
+    - koctas
+    - bauhaus
+    - tekzen
+    - aras kargo
+    - yurtici kargo
+    - mng kargo
+    - surat kargo
+    - ptt$
+    - ups$
+    - dhl$
+    - fedex
+    - hepsijet
+    - shell$
+    - opet
+    - petrol ofisi
+    - bp$
+    - totalenergies
+    - aytemiz
+    - remax
+    - re max
+    - coldwell banker
+    - century 21
+    - keller williams
+    - turyap
+    - realty world
+    - ziraat
+    - is bankasi
+    - garanti bbva
+    - akbank
+    - yapi kredi
+    - vakifbank
+    - halkbank
+    - qnb
+    - denizbank
+    - teb$
+    - ing bank
+    - hsbc
+    - sekerbank
+    - kuveyt turk
+    - albaraka
+    - acibadem
+    - medical park
+    - memorial
+    - florence nightingale
+    - liv hospital
+    - medicana
+    - dunyagoz
+    - dentgroup
+    - atasun
+    - atasay
+    - altinbas
+    - pandora$
+    - swarovski
+    - flormar
+    - golden rose
+    - sephora
+    - yves rocher
+    - kiko$
+    - macfit
+    - mars athletic
+  # İsmin herhangi bir yerinde geçerse zincir/yetkili şube say
+  zincir_kelimeleri: [yetkili servis, yetkili bayi, yetkili satici, bayiligi]
+  # Bu alan adlarındaki siteler zincir/marka sitesidir
+  zincir_alan_adlari:
+    - migros.com.tr
+    - a101.com.tr
+    - bim.com.tr
+    - sokmarket.com.tr
+    - carrefoursa.com
+    - cagdasmarketler.com
+    - vodafone.com.tr
+    - turkcell.com.tr
+    - turktelekom.com.tr
+    - akbank.com
+    - isbank.com.tr
+    - vakifbank.com.tr
+    - ziraatbank.com.tr
+    - garantibbva.com.tr
+    - garanti.com.tr
+    - teb.com.tr
+    - yapikredi.com.tr
+    - ing.com.tr
+    - finansbank.com.tr
+    - qnb.com.tr
+    - halkbank.com.tr
+    - denizbank.com
+    - starbucks.com.tr
+    - burgerking.com.tr
+    - dominos.com.tr
+    - mcdonalds.com.tr
+    - kfcturkiye.com
+    - mado.com.tr
+    - arcelik.com.tr
+    - vestel.com.tr
+    - beko.com.tr
+    - allianz.com.tr
+    - araskargo.com.tr
+    - yurticikargo.com
+    - mngkargo.com.tr
+    - moneygram.com
+    - remax.com.tr
+    - cb.com.tr
+    - kwturkiye.com
+    - petrolofisi.com.tr
+    - opet.com.tr
+    - shell.com.tr
+    - bp.com
+    - yvesrocher.com.tr
+    - lcwaikiki.com
+    - watsons.com.tr
+    - penti.com
+    - idas.com.tr
+    - cilek.com
+    - istikbal.com.tr
+    - bellona.com.tr
+    - dogtas.com
+    - yatas.com.tr
+    - karaca.com
+    - englishhome.com
+    - madamecoco.com
+    - koton.com
+    - defacto.com.tr
+    - boyner.com.tr
+    - flo.com.tr
+    - mediamarkt.com.tr
+    - teknosa.com
+    - vatanbilgisayar.com
+  # Aynı web sitesini paylaşan bu sayıda veya daha fazla işletme bulunursa zincir say
+  zincir_ortak_site_esigi: 3
+
+# Web adresi sınıflandırması: bu alan adları "kendi web sitesi" sayılmaz
+web:
+  sosyal:
+    instagram.com: Instagram
+    instagr.am: Instagram
+    facebook.com: Facebook
+    fb.com: Facebook
+    fb.me: Facebook
+    fbf.bz: Facebook
+    fb.watch: Facebook
+    m.me: Messenger
+    twitter.com: X (Twitter)
+    x.com: X (Twitter)
+    t.co: X (Twitter)
+    tiktok.com: TikTok
+    youtube.com: YouTube
+    youtu.be: YouTube
+    linkedin.com: LinkedIn
+    pinterest.com: Pinterest
+    threads.net: Threads
+    t.me: Telegram
+    telegram.me: Telegram
+    wa.me: WhatsApp
+    whatsapp.com: WhatsApp
+    wa.link: WhatsApp
+    linktr.ee: Linktree
+    bio.link: Link-in-bio
+    beacons.ai: Link-in-bio
+    taplink.cc: Link-in-bio
+    taplink.at: Link-in-bio
+    msha.ke: Link-in-bio
+    campsite.bio: Link-in-bio
+    solo.to: Link-in-bio
+    lnk.bio: Link-in-bio
+    linkin.bio: Link-in-bio
+    flow.page: Link-in-bio
+    about.me: Link-in-bio
+    plus.google.com: Google+
+    g.page: Google İşletme
+    g.co: Google İşletme
+    goo.gl: Google
+    maps.app.goo.gl: Google Haritalar
+    share.google: Google
+    google.com: Google
+    foursquare.com: Foursquare
+    swarmapp.com: Foursquare
+    yandex.com.tr: Yandex
+    yandex.com: Yandex
+  platform:
+    yemeksepeti.com: Yemeksepeti
+    getir.com: Getir
+    trendyol.com: Trendyol
+    ty.gl: Trendyol
+    hepsiburada.com: Hepsiburada
+    n11.com: n11
+    ciceksepeti.com: Çiçeksepeti
+    sahibinden.com: Sahibinden
+    shopier.com: Shopier
+    dolap.com: Dolap
+    letgo.com: Letgo
+    amazon.com.tr: Amazon
+    etsy.com: Etsy
+    pttavm.com: PttAVM
+    booking.com: Booking.com
+    airbnb.com: Airbnb
+    airbnb.com.tr: Airbnb
+    tripadvisor.com: Tripadvisor
+    tripadvisor.com.tr: Tripadvisor
+    otelz.com: Otelz
+    etstur.com: Etstur
+    tatilsepeti.com: Tatilsepeti
+    jollytur.com: Jolly
+    tatilbudur.com: Tatilbudur
+    hotels.com: Hotels.com
+    expedia.com: Expedia
+    agoda.com: Agoda
+    doktortakvimi.com: Doktortakvimi
+    doktorsitesi.com: Doktorsitesi
+    armut.com: Armut
+    emlakjet.com: Emlakjet
+    hepsiemlak.com: Hepsiemlak
+    zingat.com: Zingat
+    arabam.com: Arabam.com
+    fresha.com: Fresha
+    booksy.com: Booksy
+    nadirkitap.com: Nadir Kitap
+  # Ücretsiz site kurucuları: site var ama kendi alan adı yok (yükseltme fırsatı)
+  ucretsiz_altyapi:
+    - wixsite.com
+    - blogspot.com
+    - wordpress.com
+    - weebly.com
+    - webnode.com
+    - webnode.com.tr
+    - jimdosite.com
+    - jimdofree.com
+    - site123.me
+    - mystrikingly.com
+    - tilda.ws
+    - carrd.co
+    - godaddysites.com
+    - ueniweb.com
+    - sites.google.com
+    - web.app
+    - netlify.app
+    - vercel.app
+    - github.io
+    - 000webhostapp.com
+    - tr.gg
+    - yolasite.com
+  # Google'ın Mart 2024'te kapattığı ücretsiz işletme siteleri
+  kapanmis:
+    - business.site
+  # Web sitesi alanına yazılmış e-posta servisleri (geçersiz)
+  eposta_servisleri:
+    - gmail.com
+    - hotmail.com
+    - hotmail.com.tr
+    - outlook.com
+    - outlook.com.tr
+    - live.com
+    - msn.com
+    - yahoo.com
+    - yahoo.com.tr
+    - yandex.com
+    - yandex.ru
+    - icloud.com
+    - me.com
+    - mynet.com
+    - mail.ru
+    - aol.com
+    - gmx.com
+    - gmx.de
+    - protonmail.com
+    - proton.me
+    - windowslive.com
+    - superonline.com
+    - ttmail.com
+
+# Tüm sektörlerde önerilebilecek genel çözümler (sektöre özel çözümlerden sonra gelir)
+# durum: yok (sitesi yok) | var (sitesi var) | sorunlu (sitesi var ama eksikleri var) | calismiyor
+genel_cozumler:
+  - id: web_sitesi
+    ad: Mobil Uyumlu Web Sitesi
+    aciklama: Kendi alan adınızda (ör. firmaniz.com), SSL'li, telefonda hızlı açılan tanıtım sitesi; hizmetler, fotoğraflar, konum, tek tık arama ve WhatsApp butonu.
+    fayda: Google'da sizi arayan müşteri doğrudan size ulaşır; Instagram'ı olmayan müşteriye de güven verirsiniz.
+    oncelik: 1
+    durum: [yok]
+  - id: site_yenileme
+    ad: Web Sitesi Yenileme (Mobil Uyum, SSL, Hız)
+    aciklama: Mevcut sitenizi telefonda düzgün görünen, güvenli (HTTPS) ve hızlı açılan modern bir yapıya taşıyoruz; içerikleriniz korunur.
+    fayda: Açılmayan veya güvensiz görünen site müşteri kaybettirir; yenilenen site Google'da da daha üstte çıkar.
+    oncelik: 1
+    durum: [sorunlu, calismiyor]
+  - id: google_profil
+    ad: Google İşletme Profili Optimizasyonu
+    aciklama: Kategori, çalışma saatleri, fotoğraflar, ürün/hizmet listesi, sık sorulan sorular ve düzenli gönderilerle Google Haritalar profilinizi güçlendiriyoruz.
+    fayda: '"Yakınımdaki ..." aramalarında üst sıralara çıkar, yol tarifi ve arama sayısı artar.'
+    oncelik: 4
+  - id: whatsapp_business
+    ad: WhatsApp Business Kurulumu
+    aciklama: İşletme profili, ürün/hizmet kataloğu, karşılama ve mesai dışı otomatik yanıtlar, hızlı yanıt şablonları.
+    fayda: Mesajlara daha hızlı ve profesyonel dönersiniz, katalogla satış kolaylaşır.
+    oncelik: 5
+  - id: yorum_toplama
+    ad: Google Yorum Toplama Sistemi
+    aciklama: Kasa/masa için QR'lı "Bizi değerlendirin" kartı ve hizmet sonrası otomatik teşekkür + yorum linki mesajı.
+    fayda: Yorum sayısı ve puan arttıkça Google'da daha görünür ve güvenilir olursunuz.
+    oncelik: 5
+  - id: yerel_seo
+    ad: Yerel SEO (Bölge Aramaları)
+    aciklama: '"{bolge} + hizmetiniz" aramalarına göre site içeriği, sayfa başlıkları ve Google profil eşleştirmesi.'
+    fayda: Reklam bütçesi harcamadan bölgenizdeki aramalarda görünürsünüz.
+    oncelik: 4
+    durum: [var, sorunlu]
+  - id: sosyal_medya
+    ad: Sosyal Medya İçerik Paketi
+    aciklama: Aylık gönderi/reels planı, şablon tasarımlar ve paylaşım takvimi.
+    fayda: Düzenli ve profesyonel görünen hesap, yeni müşteri ve tekrar satış getirir.
+    oncelik: 6

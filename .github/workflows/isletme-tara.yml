@@ -1,0 +1,75 @@
+name: İşletme Tara
+
+# GitHub'da "Actions → İşletme Tara → Run workflow" ile çalıştırılır; sonuç ZIP olarak indirilir.
+# Not: "Run workflow" düğmesi bu dosya reponun varsayılan dalındayken görünür.
+on:
+  workflow_dispatch:
+    inputs:
+      konum:
+        description: 'Konum: "Kazımdirik, Bornova, İzmir", "38.4662, 27.2192" veya Google Haritalar linki'
+        required: true
+        type: string
+      yaricap:
+        description: "Yarıçap (metre). Boş = bölgenin resmi sınırı"
+        required: false
+        type: string
+        default: ""
+      sektor:
+        description: "Sektör filtresi (ör. berber,mobilya). Boş = hepsi"
+        required: false
+        type: string
+        default: ""
+      site_kontrol:
+        description: "Web sitelerini tek tek açıp kontrol et"
+        type: boolean
+        default: true
+      buyuk_alan:
+        description: "400 km² üstü alanları (ör. bütün il) taramayı onayla"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  tara:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Overture önbelleği
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/isletme-radari
+          key: isletme-radari-${{ github.run_id }}
+          restore-keys: isletme-radari-
+
+      - name: Kurulum
+        run: |
+          python3 -m venv .venv
+          .venv/bin/pip install --quiet -r requirements.txt
+
+      - name: Tara
+        env:
+          KONUM: ${{ inputs.konum }}
+          YARICAP: ${{ inputs.yaricap }}
+          SEKTOR: ${{ inputs.sektor }}
+          SITE_KONTROL: ${{ inputs.site_kontrol }}
+          BUYUK_ALAN: ${{ inputs.buyuk_alan }}
+          GOOGLE_PLACES_API_KEY: ${{ secrets.GOOGLE_PLACES_API_KEY }}
+        run: |
+          args=("$KONUM")
+          if [ -n "$YARICAP" ]; then args+=(--yaricap "$YARICAP"); fi
+          if [ -n "$SEKTOR" ]; then args+=(--sektor "$SEKTOR"); fi
+          if [ "$SITE_KONTROL" != "true" ]; then args+=(--site-kontrol-yok); fi
+          if [ "$BUYUK_ALAN" = "true" ]; then args+=(--buyuk-alan); fi
+          .venv/bin/python isletme_bul.py "${args[@]}"
+
+      - name: Sonuçları yükle
+        uses: actions/upload-artifact@v7
+        with:
+          name: isletme-listesi
+          path: cikti/
+          retention-days: 3
+          if-no-files-found: error

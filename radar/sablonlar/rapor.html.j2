@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>İşletme Radarı – {{ alan_ad }}</title>
+<style>
+  :root { --ana:#1f3a5f; --vurgu:#e8590c; --zemin:#eef2f6; --kart:#fff; --cizgi:#dbe3ec; --yazi:#1d2733; --soluk:#5b6b7c;
+          --sicak:#ffe1e1; --ilik:#fff0d6; --soguk:#e4eefb; --yesil:#2e7d32; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif; background:var(--zemin); color:var(--yazi); font-size:14.5px; }
+  header { background:var(--ana); color:#fff; padding:16px 18px 12px; }
+  header h1 { margin:0; font-size:19px; } header p { margin:4px 0 0; font-size:12.5px; opacity:.85; }
+  .ozet { display:flex; gap:8px; flex-wrap:wrap; margin-top:12px; }
+  .ozet div { background:rgba(255,255,255,.12); border-radius:8px; padding:6px 10px; font-size:12.5px; }
+  .ozet b { display:block; font-size:18px; }
+  nav { display:flex; gap:4px; padding:8px 10px 0; background:var(--ana); overflow-x:auto; position:sticky; top:0; z-index:5; }
+  nav button { border:0; background:transparent; color:#cfdbe8; padding:10px 12px; font-size:14px; border-radius:8px 8px 0 0; cursor:pointer; white-space:nowrap; }
+  nav button.aktif { background:var(--zemin); color:var(--ana); font-weight:700; }
+  .filtre { display:flex; gap:8px; flex-wrap:wrap; padding:12px; background:#fff; border-bottom:1px solid var(--cizgi); position:sticky; top:44px; z-index:4; }
+  .filtre input, .filtre select { padding:8px 10px; border:1px solid var(--cizgi); border-radius:8px; font-size:14px; background:#fff; }
+  .filtre input[type=search] { flex:1 1 180px; min-width:0; }
+  .filtre select { flex:1 1 150px; min-width:0; max-width:100%; }
+  .filtre label { font-size:13px; display:flex; align-items:center; gap:4px; }
+  .sayac { padding:8px 14px; font-size:13px; color:var(--soluk); }
+  .liste { display:grid; grid-template-columns:repeat(auto-fill,minmax(330px,1fr)); gap:12px; padding:0 12px 24px; }
+  .kart { background:var(--kart); border-radius:10px; padding:12px 14px; box-shadow:0 1px 3px rgba(0,0,0,.06); border-top:4px solid var(--cizgi); }
+  .kart.s { border-top-color:#e03131; } .kart.i { border-top-color:#f59f00; } .kart.g { border-top-color:#74a7e6; }
+  .ust { display:flex; justify-content:space-between; gap:8px; align-items:flex-start; }
+  .ad { font-weight:700; font-size:15.5px; }
+  .puan { font-size:12px; font-weight:700; border-radius:12px; padding:2px 8px; white-space:nowrap; }
+  .s .puan { background:var(--sicak); color:#b42318; } .i .puan { background:var(--ilik); color:#a15c00; } .g .puan { background:var(--soguk); color:#1c4f8a; }
+  .etiket { display:inline-block; font-size:12px; background:var(--zemin); border-radius:10px; padding:2px 8px; margin:4px 4px 0 0; color:#33475b; }
+  .satir { font-size:13.3px; margin-top:6px; color:#33475b; }
+  .satir a { color:#0b63c5; text-decoration:none; } .satir a:hover { text-decoration:underline; }
+  .sorun { color:#b42318; font-size:12.8px; margin:4px 0 0; padding-left:18px; }
+  .cozum { margin:8px 0 0; padding:8px 10px; background:#f6f9fc; border-radius:8px; font-size:13px; }
+  .cozum b { color:var(--ana); } .cozum ol { margin:4px 0 0; padding-left:18px; }
+  .butonlar { display:flex; gap:6px; flex-wrap:wrap; margin-top:10px; }
+  .btn { border:0; border-radius:8px; padding:8px 10px; font-size:13px; cursor:pointer; text-decoration:none; color:#fff; background:var(--ana); }
+  .btn.wa { background:#1fa855; } .btn.tel { background:#3b6fb6; } .btn.ikincil { background:#e7edf3; color:#1f3a5f; }
+  select.takip { font-size:12.5px; padding:6px; border-radius:8px; border:1px solid var(--cizgi); }
+  .bos { padding:30px; text-align:center; color:var(--soluk); }
+  .sektor { background:#fff; border-radius:10px; margin:0 12px 14px; padding:14px 16px; box-shadow:0 1px 3px rgba(0,0,0,.06); }
+  .sektor h2 { margin:0 0 4px; font-size:17px; color:var(--ana); } .sektor .alt { color:var(--soluk); font-size:13px; }
+  .sektor table { width:100%; border-collapse:collapse; margin-top:10px; font-size:13.2px; }
+  .sektor td, .sektor th { border-bottom:1px solid var(--cizgi); padding:6px; text-align:left; vertical-align:top; }
+  .sektor th { background:#f2f5f9; }
+  .paketler { display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:8px; margin-top:10px; }
+  .paket { border:1px solid var(--cizgi); border-radius:8px; padding:8px 10px; font-size:13px; } .paket.on { border:2px solid var(--vurgu); }
+  .paket b { color:var(--ana); }
+  .not { font-size:12px; color:var(--soluk); padding:0 14px 20px; }
+  .gizli { display:none !important; }
+  .toast { position:fixed; bottom:18px; left:50%; transform:translateX(-50%); background:#1d2733; color:#fff; padding:8px 14px; border-radius:18px; font-size:13px; opacity:0; transition:opacity .2s; }
+  .toast.goster { opacity:.95; }
+</style>
+</head>
+<body>
+<header>
+  <h1>📡 İşletme Radarı – {{ alan_ad }}</h1>
+  <p>{{ alan_aciklama }} · {{ tarih }} · Kaynak: {{ kaynaklar }}</p>
+  <div class="ozet">
+    <div><b>{{ st.hedef }}</b>işletme</div>
+    <div><b>{{ st.web_yok }}</b>web sitesi yok</div>
+    <div><b>{{ st.web_var }}</b>web sitesi var</div>
+    <div><b>{{ st.sicak }}</b>🔥 sıcak</div>
+    <div><b>{{ st.mobil }}</b>WhatsApp'lı</div>
+  </div>
+</header>
+<nav id="sekmeler">
+  <button data-sekme="yok" class="aktif">🚫 Sitesi Yok ({{ st.web_yok }})</button>
+  <button data-sekme="var">🌐 Sitesi Var ({{ st.web_var }})</button>
+  <button data-sekme="cozum">💡 Sektör Çözümleri</button>
+  <button data-sekme="haric">🗂️ Hariç ({{ st.haric }})</button>
+</nav>
+<div class="filtre" id="filtre">
+  <input type="search" id="ara" placeholder="Firma, adres, semt ara...">
+  <select id="sektor"><option value="">Tüm sektörler</option>
+    {% for s in sektor_secenekleri %}<option value="{{ s.id }}">{{ s.ikon }} {{ s.ad }} ({{ s.sayi }})</option>{% endfor %}
+  </select>
+  <select id="oncelik"><option value="">Tüm öncelikler</option><option value="s">🔥 Sıcak</option><option value="i">🌤️ Ilık</option><option value="g">❄️ Soğuk</option></select>
+  <select id="takipf"><option value="">Tüm takip durumları</option>{% for t in takip %}<option>{{ t }}</option>{% endfor %}</select>
+  <label><input type="checkbox" id="mobil"> Sadece WhatsApp'lı</label>
+</div>
+<div class="sayac" id="sayac"></div>
+<div class="liste" id="liste"></div>
+<div id="cozumler" class="gizli">
+  {% for s in sektor_kartlari %}
+  <div class="sektor" data-sektor="{{ s.id }}">
+    <h2>{{ s.ikon }} {{ s.ad }}</h2>
+    <div class="alt">{% if s.sayi %}Bu bölgede {{ s.sayi }} işletme · {{ s.yok }} sitesiz · {{ s.var }} siteli · {{ s.sicak }} sıcak{% else %}Bu taramada bulunmadı{% endif %}</div>
+    <p>{{ s.giris }}</p>
+    {% if s.uyari %}<p class="satir">⚠️ {{ s.uyari }}</p>{% endif %}
+    <b>Sık yaşanan sorunlar</b>
+    <ul>{% for x in s.sorunlar %}<li>{{ x }}</li>{% endfor %}</ul>
+    <table><tr><th>Çözüm</th><th>Ne yapıyoruz?</th><th>Faydası</th></tr>
+      {% for c in s.cozumler %}<tr><td><b>{{ c.ad }}</b></td><td>{{ c.aciklama }}</td><td>{{ c.fayda }}</td></tr>{% endfor %}
+    </table>
+    <div class="paketler">{% for p in s.paketler %}
+      <div class="paket{{ ' on' if p.onerilen }}"><b>{{ p.ad }}{{ ' ⭐' if p.onerilen }}</b><br>{{ p.kurulum_metin }} + {{ p.aylik_metin }}/ay<br><span class="alt">{{ p.icerik|join(' · ') }}</span></div>
+    {% endfor %}</div>
+    {% if s.roi %}<p class="satir">💰 Örnek kazanç: {{ s.roi }}</p>{% endif %}
+  </div>
+  {% endfor %}
+</div>
+<p class="not">{{ yasal_not }}<br>{{ atiflar }}</p>
+<div class="toast" id="toast"></div>
+<script id="veri" type="application/json">{{ veri_json|safe }}</script>
+<script>
+(function () {
+  "use strict";
+  var V = JSON.parse(document.getElementById("veri").textContent);
+  var TAKIP = V.takip, ANAHTAR = "isletme-radari:" + V.anahtar;
+  var durumlar = {};
+  try { durumlar = JSON.parse(localStorage.getItem(ANAHTAR) || "{}"); } catch (e) {}
+  var sekme = "yok";
+  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+    return {"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]; }); }
+  function sinif(p) { return p >= 70 ? "s" : p >= 50 ? "i" : "g"; }
+  function link(url, metin, cls) { return url ? '<a class="' + (cls || "") + '" href="' + esc(url) + '" target="_blank" rel="noopener">' + esc(metin) + "</a>" : ""; }
+  function kart(k) {
+    var h = '<div class="kart ' + sinif(k.skor) + '"><div class="ust"><div class="ad">' + esc(k.gorunen_ad) + '</div>';
+    h += k.haric_nedeni ? "" : '<span class="puan">' + esc(k.oncelik) + " · " + k.skor + "</span>";
+    h += "</div>";
+    h += '<span class="etiket">' + esc(k.ikon + " " + k.sektor) + "</span>";
+    if (k.kategori) h += '<span class="etiket">' + esc(k.kategori) + "</span>";
+    if (k.haric_nedeni) h += '<div class="satir">🚫 ' + esc(k.haric_nedeni) + "</div>";
+    if (k.web) h += '<div class="satir">🌐 ' + link(k.web, k.web_alan) + " – " + esc(k.site_durumu) + "</div>";
+    else if (!k.haric_nedeni) h += '<div class="satir">🌐 Web sitesi yok · Dijital varlık: ' + esc(k.dijital_varlik) + "</div>";
+    if (k.sorunlar && k.sorunlar.length) h += '<ul class="sorun">' + k.sorunlar.map(function (s) { return "<li>" + esc(s) + "</li>"; }).join("") + "</ul>";
+    if (k.telefon) h += '<div class="satir">📞 ' + link(k.telefon_link, k.telefon) + (k.mobil ? " (cep)" : "") + "</div>";
+    if (k.e_postalar && k.e_postalar.length) h += '<div class="satir">✉️ ' + k.e_postalar.map(function (e) { return link("mailto:" + e, e); }).join(", ") + "</div>";
+    var sos = [];
+    if (k.instagram) sos.push(link(k.instagram, "Instagram"));
+    if (k.facebook) sos.push(link(k.facebook, "Facebook"));
+    (k.diger || []).forEach(function (d) { sos.push(link(d.url, d.ad)); });
+    if (sos.length) h += '<div class="satir">🔗 ' + sos.join(" · ") + "</div>";
+    if (k.adres) h += '<div class="satir">📍 ' + esc(k.adres) + (k.semt ? " (" + esc(k.semt) + ")" : "") + "</div>";
+    if (k.google_puan) h += '<div class="satir">⭐ ' + esc(k.google_puan) + " (" + esc(k.yorum_sayisi || 0) + " yorum)</div>";
+    if (k.cozumler && k.cozumler.length) {
+      h += '<div class="cozum"><b>Önerilen çözümler</b><ol>' + k.cozumler.map(function (c) { return "<li>" + esc(c.ad) + "</li>"; }).join("") + "</ol>";
+      if (k.paket) h += "<div>📦 " + esc(k.paket) + ": " + esc(k.paket_fiyat) + "</div>";
+      h += "</div>";
+    }
+    h += '<div class="butonlar">';
+    if (k.whatsapp) h += link(k.whatsapp, "WhatsApp mesajı", "btn wa");
+    if (k.telefon_link) h += link(k.telefon_link, "Ara", "btn tel");
+    if (k.mesaj) h += '<button class="btn ikincil" data-kopyala="' + esc(k.id) + '">Mesajı kopyala</button>';
+    if (k.teklif) h += link(k.teklif, "Teklif", "btn ikincil");
+    if (k.harita) h += link(k.harita, "Harita", "btn ikincil");
+    if (!k.haric_nedeni) {
+      h += '<select class="takip" data-takip="' + esc(k.id) + '">' + TAKIP.map(function (t) {
+        return "<option" + ((durumlar[k.id] || TAKIP[0]) === t ? " selected" : "") + ">" + esc(t) + "</option>"; }).join("") + "</select>";
+    }
+    return h + "</div></div>";
+  }
+  var dizin = {};
+  V.yok.concat(V.var, V.haric).forEach(function (k) { dizin[k.id] = k; });
+  function ciz() {
+    var liste = document.getElementById("liste"), cozum = document.getElementById("cozumler");
+    var filtre = document.getElementById("filtre"), sayac = document.getElementById("sayac");
+    if (sekme === "cozum") {
+      liste.classList.add("gizli"); filtre.classList.add("gizli"); sayac.classList.add("gizli"); cozum.classList.remove("gizli");
+      return;
+    }
+    liste.classList.remove("gizli"); filtre.classList.remove("gizli"); sayac.classList.remove("gizli"); cozum.classList.add("gizli");
+    var q = document.getElementById("ara").value.toLocaleLowerCase("tr");
+    var se = document.getElementById("sektor").value, on = document.getElementById("oncelik").value;
+    var tk = document.getElementById("takipf").value, mob = document.getElementById("mobil").checked;
+    var kayitlar = V[sekme].filter(function (k) {
+      if (se && k.sektor_id !== se) return false;
+      if (on && sinif(k.skor) !== on) return false;
+      if (mob && !k.mobil) return false;
+      if (tk && (durumlar[k.id] || TAKIP[0]) !== tk) return false;
+      if (q && (k.ad + " " + k.adres + " " + k.semt + " " + k.sektor).toLocaleLowerCase("tr").indexOf(q) < 0) return false;
+      return true;
+    });
+    sayac.textContent = kayitlar.length + " işletme" + (kayitlar.length > 300 ? " (ilk 300 gösteriliyor; filtreyle daraltın)" : "");
+    liste.innerHTML = kayitlar.length ? kayitlar.slice(0, 300).map(kart).join("") : '<div class="bos">Sonuç yok</div>';
+  }
+  function toast(m) { var t = document.getElementById("toast"); t.textContent = m; t.classList.add("goster"); setTimeout(function () { t.classList.remove("goster"); }, 1600); }
+  document.getElementById("sekmeler").addEventListener("click", function (e) {
+    var b = e.target.closest("button"); if (!b) return;
+    sekme = b.getAttribute("data-sekme");
+    Array.prototype.forEach.call(this.children, function (x) { x.classList.toggle("aktif", x === b); });
+    ciz(); window.scrollTo(0, 0);
+  });
+  ["ara", "sektor", "oncelik", "takipf", "mobil"].forEach(function (id) {
+    document.getElementById(id).addEventListener(id === "ara" ? "input" : "change", ciz);
+  });
+  document.getElementById("liste").addEventListener("click", function (e) {
+    var b = e.target.closest("[data-kopyala]"); if (!b) return;
+    var k = dizin[b.getAttribute("data-kopyala")];
+    if (navigator.clipboard) navigator.clipboard.writeText(k.mesaj).then(function () { toast("Mesaj kopyalandı"); });
+  });
+  document.getElementById("liste").addEventListener("change", function (e) {
+    var s = e.target.closest("[data-takip]"); if (!s) return;
+    durumlar[s.getAttribute("data-takip")] = s.value;
+    try { localStorage.setItem(ANAHTAR, JSON.stringify(durumlar)); } catch (x) {}
+    toast("Kaydedildi: " + s.value);
+  });
+  ciz();
+})();
+</script>
+</body>
+</html>

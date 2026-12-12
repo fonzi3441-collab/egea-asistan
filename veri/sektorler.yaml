@@ -1,0 +1,1552 @@
+# İşletme Radarı – sektör bilgi tabanı
+# Her sektör için: nasıl tanınacağı (eşleşme), sorunları, dijital çözümleri, paketleri,
+# örnek kazanç hesabı ve ilk WhatsApp mesajı. Rahatça düzenleyebilirsiniz.
+#
+# eslesme.guclu   : işletme adında geçerse bu sektör (en güçlü işaret)
+# eslesme.zayif   : adında geçerse bu sektöre yatkın (kategoriyle birlikte değerlendirilir)
+# eslesme.kategoriler : Overture / Google / OpenStreetMap kategori adları
+# cozumler[].durum: yok | var | sorunlu | calismiyor  (boş = her duruma uygun)
+# cozumler[].oncelik: 1 en önemli
+# mesaj: {firma} {bolge} {durum} {gonderen} {ajans} yer tutucuları otomatik doldurulur.
+# roi: teklifte gösterilen ÖRNEK kazanç hesabı; kendi bölgenize göre güncelleyin.
+
+sektorler:
+
+  - id: berber
+    ad: Berber & Erkek Kuaförü
+    ikon: "💈"
+    takma_adlar: [berber, barber, erkek-kuaforu]
+    oncelik: 7
+    fiyat_carpani: 0.8
+    eslesme:
+      guclu: [berber, barber, erkek kuafor, erkek bakim, erkek sac, sakal]
+      zayif: []
+      kategoriler: [barber, barber_shop, shop=barber]
+    google_sorgulari: [berber, erkek kuaförü]
+    giris: Erkek müşteriler berberini artık Google Haritalar ve Instagram'dan seçiyor ve randevuyu telefonla değil tek tıkla almak istiyor. Telefona yetişemediğiniz her an, koltuğun boş kalması demek.
+    sorunlar:
+      - Gün boyu telefonla randevu trafiği; makas elinizdeyken açamadığınız her arama kaçan müşteri.
+      - Randevuya gelmeyen müşteri boş koltuk ve kayıp ciro bırakıyor.
+      - '"Yakınımdaki berber" aramasında Google''da düzenli profili ve sitesi olan rakipler önde çıkıyor.'
+      - 4-5 haftada bir gelmesi gereken sadık müşteriyi geri çağıran bir sistem yok.
+    cozumler:
+      - id: online_randevu
+        ad: 7/24 Online Randevu Sistemi
+        aciklama: Müşteri Instagram profilinizdeki, Google'daki veya WhatsApp'taki linke tıklayıp ustayı ve boş saati seçerek randevu alır; siz takvimi cep telefonunuzdan yönetirsiniz.
+        fayda: Telefon trafiği biter, gece 23:00'te bile randevu alınır, boş saatler dolar.
+        oncelik: 1
+      - id: mini_site_berber
+        ad: Mini Web Sitesi + Fiyat Listesi
+        aciklama: Hizmetler, fiyatlar, ustalar, çalışma saatleri, konum ve "Randevu Al" butonu olan, kendi alan adınızda hızlı açılan tek sayfalık site.
+        fayda: Google'da "{bolge} berber" diye arayan müşteri doğrudan size ulaşır.
+        oncelik: 1
+        durum: [yok]
+      - id: randevu_hatirlatma
+        ad: Otomatik WhatsApp/SMS Hatırlatma
+        aciklama: Randevudan bir gün ve iki saat önce otomatik hatırlatma; iptal edilen saat yeniden boşa düşer ve başka müşteri alabilir.
+        fayda: Gelmeyen müşteri sayısı ciddi şekilde azalır, boş koltuk süresi kısalır.
+        oncelik: 2
+      - id: dijital_sadakat
+        ad: Dijital Sadakat Kartı
+        aciklama: Örneğin her 5 tıraşta 1 bakım hediye; kart müşterinin telefonunda durur, kaybolmaz.
+        fayda: Müşteri başka berbere gitmez, gelme sıklığı artar.
+        oncelik: 3
+      - id: geri_cagirma
+        ad: Müşteri Geri Çağırma Mesajları
+        aciklama: 4 haftadır gelmeyen müşteriye "Tıraş zamanı geldi ✂️" mesajı ve tek tıkla randevu linki otomatik gider.
+        fayda: Unutan müşteri geri gelir; boş günler doldurulur.
+        oncelik: 3
+    paketler:
+      baslangic: [Online randevu sistemi (1 usta), Google İşletme Profili düzenleme, WhatsApp Business kurulumu, Instagram randevu linki + QR randevu kartı]
+      profesyonel: [Mini web sitesi + kendi alan adı (1 yıl), Online randevu (3 ustaya kadar) + otomatik hatırlatma, Fiyat listesi ve galeri sayfası, Google yorum toplama QR kartı, Aylık bakım ve güncelleme]
+      premium: [Profesyonel paketteki her şey, Dijital sadakat kartı + geri çağırma mesajları, Sınırsız usta ve şube, Yerel SEO ("berber + semt" aramaları), Aylık 8 Instagram gönderi/reels şablonu]
+    basari_olcutleri: [Aylık online randevu sayısı, Gelmeyen müşteri oranı, Google profil arama ve yol tarifi sayısı]
+    roi: {hesap: "Ayda 20 kaçan randevu × 400 TL", aylik_kazanc: 8000, aciklama: Telefona yetişemediğiniz için kaybettiğiniz müşterilerin bir kısmını online randevuyla geri kazanmak}
+    mesaj: |-
+      Merhaba {firma} 👋 Ben {gonderen} ({ajans}). {bolge} bölgesindeki berberlere bakarken sizi gördüm; {durum}.
+      Berberler için müşterinin Instagram'dan ya da Google'dan tek tıkla randevu alabildiği, otomatik hatırlatma yapan bir sistem kuruyoruz; telefonla randevu trafiği bitiyor, boş koltuk azalıyor.
+      İsterseniz size özel 2 dakikalık bir örnek göndereyim; beğenmezseniz hiçbir yükümlülüğünüz olmaz. Uygun musunuz?
+
+  - id: kuafor_guzellik
+    ad: Kuaför & Güzellik Salonu
+    ikon: "💇‍♀️"
+    takma_adlar: [kuafor, guzellik, guzellik-salonu, tirnak, epilasyon, spa]
+    oncelik: 8
+    fiyat_carpani: 0.9
+    eslesme:
+      guclu: [bayan kuafor, kadin kuafor, guzellik, beauty, nail, tirnak, protez tirnak, kirpik, kas kirpik, agda, epilasyon, lazer epilasyon, cilt bakim, sac tasarim, hair design, hair studio, makyaj, gelin basi, masaj, spa$, dovme, tattoo, piercing, solaryum]
+      zayif: [kuafor, hair, salon$, estetik, studio$]
+      kategoriler: [beauty_salon, hair_salon, nail_salon, spa, day_spa, massage_therapy, laser_hair_removal, makeup_artist, tattoo_and_piercing, hair_replacement, eyelash_service, skin_care, tanning_salon, waxing, personal_or_beauty_service, wellness_service, hair_care, massage, skin_care_clinic, tanning_studio, shop=hairdresser, shop=beauty, shop=massage, shop=tattoo]
+    google_sorgulari: [kuaför, güzellik salonu, tırnak salonu]
+    giris: Güzellik ve bakım hizmetlerinde müşteri kararı Instagram'daki işler ve Google'daki yorumlarla veriliyor. Randevular WhatsApp mesajlarında dağıldıkça çakışma, unutulan randevu ve kaçan müşteri artıyor.
+    sorunlar:
+      - Randevular WhatsApp mesajlarında ve defterde dağınık; çakışmalar ve unutulan randevular oluyor.
+      - Lazer, cilt bakımı gibi paket seanslar elle takip ediliyor; kalan seans ve ödemeler karışıyor.
+      - Gelin ve özel gün yoğunluğu planlanamıyor, kapora takibi zor.
+      - Instagram'daki güzel işler Google'da görünmüyor; yeni müşteri çoğunlukla sadece tavsiyeyle geliyor.
+    cozumler:
+      - id: salon_randevu
+        ad: Online Randevu + Personel Takvimi
+        aciklama: Müşteri hizmeti (fön, boya, manikür, lazer…), personeli ve saati seçer; süreler otomatik hesaplanır, istenirse kapora alınır.
+        fayda: Çakışma ve unutulan randevu biter, gece gelen talepler kaçmaz.
+        oncelik: 1
+      - id: portfolyo_site
+        ad: Portfolyo Web Sitesi (Önce/Sonra Galerisi)
+        aciklama: Hizmetler, fiyat aralıkları, ekip, önce/sonra galerisi ve randevu butonu; Instagram gönderileriniz siteye otomatik akar.
+        fayda: İşlerinizi Google'da da sergiler, "{bolge} kuaför/güzellik salonu" aramalarında görünürsünüz.
+        oncelik: 1
+        durum: [yok]
+      - id: seans_paket
+        ad: Paket Seans & Müşteri Kartı Takibi
+        aciklama: Paketlerde kalan seans, ödeme, uygulama notları ve alerji bilgileri müşteri kartında; seans hatırlatmaları otomatik gider.
+        fayda: Kayıp seans ve ödeme karışıklığı biter, paket satışı kolaylaşır.
+        oncelik: 2
+      - id: hatirlatma_salon
+        ad: Otomatik Hatırlatma & Geri Çağırma
+        aciklama: Randevu hatırlatma, "boya yenileme zamanı" ve doğum günü mesajları WhatsApp'tan otomatik gider.
+        fayda: Gelmeyen müşteri azalır, müşteri düzenli aralıklarla geri gelir.
+        oncelik: 2
+      - id: gelin_rezervasyon
+        ad: Gelin & Özel Gün Rezervasyon Sayfası
+        aciklama: Gelin başı, nişan, kına paketleri; tarih müsaitliği, kapora ve paket onayı online.
+        fayda: Yüksek tutarlı özel gün işleri planlı ve güvenceli şekilde alınır.
+        oncelik: 3
+      - id: urun_satis_salon
+        ad: Bakım Ürünü Satış Köşesi
+        aciklama: Salonda kullandığınız ürünleri siteden veya WhatsApp kataloğundan satın; salondan teslim veya kargo.
+        fayda: Hizmet dışında ek gelir kapısı açılır.
+        oncelik: 3
+    paketler:
+      baslangic: [Online randevu sistemi (2 personel), Google İşletme Profili düzenleme, WhatsApp Business hizmet & fiyat kataloğu, Instagram randevu linki]
+      profesyonel: [Portfolyo web sitesi + kendi alan adı (1 yıl), Online randevu (5 personel) + otomatik hatırlatma, Paket seans & müşteri kartı takibi, Google yorum toplama QR kartı, Aylık bakım ve güncelleme]
+      premium: [Profesyonel paketteki her şey, Gelin & özel gün rezervasyon sayfası (kaporalı), Bakım ürünü satış köşesi, Yerel SEO, Aylık içerik şablonları]
+    basari_olcutleri: [Aylık online randevu sayısı, Satılan paket seans sayısı, Gelmeyen müşteri oranı, Google yorum sayısı]
+    roi: {hesap: "Ayda 15 ek randevu × 900 TL", aylik_kazanc: 13500, aciklama: Mesai dışında gelen ve cevapsız kalan randevu taleplerini online sisteme taşımak}
+    mesaj: |-
+      Merhaba {firma} 🌸 Ben {gonderen} ({ajans}). {bolge} bölgesindeki salonları incelerken sizi gördüm; {durum}.
+      Kuaför ve güzellik salonları için online randevu, paket seans takibi ve işlerinizi sergileyen bir site kuruyoruz; WhatsApp'taki randevu karmaşası bitiyor.
+      Size özel kısa bir örnek göndermemi ister misiniz?
+
+  - id: restoran
+    ad: Restoran & Lokanta
+    ikon: "🍽️"
+    takma_adlar: [restoran, lokanta, kebap, kebapci, yemek]
+    oncelik: 8
+    fiyat_carpani: 1.0
+    eslesme:
+      guclu: [restoran, restaurant, lokanta, kebap, kebab, doner, pide, lahmacun, kofte, ocakbasi, mangal, izgara, pizza, burger, durum$, cig kofte, cigkofte, iskender, manti, ev yemekleri, corba, kokorec, midye, balik$, steak, sushi, fast food, tantuni, kumpir, waffle, et lokantasi, sofrasi]
+      zayif: [mutfak, yemek, tavuk, kasap et]
+      kategoriler: [restaurant, turkish_restaurant, fast_food_restaurant, pizza_restaurant, doner_kebab_restaurant, seafood_restaurant, steakhouse, burger_restaurant, barbecue_restaurant, buffet_restaurant, mediterranean_restaurant, breakfast_and_brunch_restaurant, middle_eastern_restaurant, chicken_restaurant, sandwich_shop, diner, italian_restaurant, soup_restaurant, comfort_food_restaurant, asian_restaurant, chinese_restaurant, sushi_restaurant, fish_and_chips_restaurant, european_restaurant, american_restaurant, vegetarian_restaurant, theme_restaurant, food_truck_stand, caterer, casual_eatery, food_court, meat_restaurant, kebab_restaurant, meal_takeaway, meal_delivery, amenity=restaurant, amenity=fast_food, amenity=food_court]
+    google_sorgulari: [restoran, lokanta, kebapçı]
+    giris: Müşteriler nerede yiyeceğine Google Haritalar'daki menü, fotoğraf ve yorumlara bakarak karar veriyor; paket siparişte ise platform komisyonları kârın önemli kısmını götürüyor.
+    sorunlar:
+      - Yemeksepeti, Getir, Trendyol Yemek gibi platformların komisyonları paket siparişteki kârı eritiyor.
+      - Basılı menü her fiyat değişiminde yeniden basılıyor; yabancı müşteri için çeviri yok.
+      - Google'da güncel menüsü, fotoğrafı ve çalışma saati olmayan işletme aramalarda geride kalıyor.
+      - Masa rezervasyonları telefon ve defterle; yoğun saatlerde karışıklık.
+    cozumler:
+      - id: qr_menu
+        ad: QR Menü (Çok Dilli, Anında Güncellenen)
+        aciklama: Masadaki QR kodla açılan fotoğraflı, kategorili dijital menü; fiyatları panelden saniyeler içinde değiştirirsiniz; İngilizce/Almanca/Arapça çeviri.
+        fayda: Baskı masrafı biter, fiyat güncellemesi anında yapılır, yabancı müşteri rahat sipariş verir.
+        oncelik: 1
+      - id: komisyonsuz_siparis
+        ad: Komisyonsuz Online Paket Sipariş
+        aciklama: Kendi alan adınızda sipariş sayfası; siparişler WhatsApp'a veya mutfak yazıcısına düşer, kapıda veya online ödeme.
+        fayda: Platform komisyonu ödemeden sadık müşterilerinizi kendi kanalınıza taşırsınız.
+        oncelik: 1
+      - id: restoran_site
+        ad: Restoran Web Sitesi
+        aciklama: Menü, fotoğraflar, konum, çalışma saatleri, rezervasyon ve "Yol tarifi" butonu olan hızlı site.
+        fayda: '"{bolge} restoran" aramalarında görünür, Google profilinizden gelen müşteriyi kendi sitenize çekersiniz.'
+        oncelik: 1
+        durum: [yok]
+      - id: masa_rezervasyon
+        ad: Online Masa Rezervasyonu
+        aciklama: Tarih, saat ve kişi sayısı seçimi, otomatik onay ve hatırlatma; özel günlerde kapora seçeneği.
+        fayda: Telefon trafiği azalır, yoğun akşamlar planlı geçer.
+        oncelik: 2
+      - id: stok_recete
+        ad: Stok & Reçete Maliyet Takibi
+        aciklama: Malzeme stoğu, reçeteye göre porsiyon maliyeti ve kritik stok uyarısı.
+        fayda: Hangi ürünün ne kadar kâr bıraktığını görür, fireyi azaltırsınız.
+        oncelik: 2
+      - id: garson_cagir
+        ad: Masadan Garson Çağırma & Hesap İsteme
+        aciklama: QR menü üzerinden "garson çağır / hesap iste" bildirimi servis personelinin telefonuna düşer.
+        fayda: Servis hızlanır, masa devir hızı artar.
+        oncelik: 3
+    paketler:
+      baslangic: [QR menü (1 dil) + masa QR kartı tasarımı, Google İşletme Profili (menü + fotoğraf + saatler), WhatsApp Business sipariş kataloğu]
+      profesyonel: [Restoran web sitesi + kendi alan adı (1 yıl), Çok dilli QR menü (3 dil), Komisyonsuz online paket sipariş sayfası, Online masa rezervasyonu, Google yorum toplama QR'ı]
+      premium: [Profesyonel paketteki her şey, Stok & reçete maliyet takibi, Masadan garson çağırma, Online ödeme entegrasyonu, Yerel SEO + aylık rapor]
+    basari_olcutleri: [Kendi kanalınızdan gelen sipariş sayısı, Ödenmeyen platform komisyonu tutarı, QR menü görüntülenme sayısı, Rezervasyon sayısı]
+    roi: {hesap: "Ayda 150 sipariş × ~120 TL platform komisyonu", aylik_kazanc: 18000, aciklama: Paket siparişlerin bir kısmını komisyonsuz kendi sitenize taşımak}
+    mesaj: |-
+      Merhaba {firma} 👋 Ben {gonderen} ({ajans}). {bolge} bölgesindeki restoranlara bakarken sizi gördüm; {durum}.
+      Restoranlar için çok dilli QR menü ve komisyonsuz paket sipariş sayfası kuruyoruz; fiyatları saniyeler içinde güncelliyorsunuz, platform komisyonu ödemeden sipariş alıyorsunuz.
+      2 dakikalık bir örnek göndereyim mi?
+
+  - id: kafe_pastane
+    ad: Kafe, Pastane & Fırın
+    ikon: "☕"
+    takma_adlar: [kafe, cafe, pastane, firin, tatlici]
+    oncelik: 7
+    fiyat_carpani: 0.9
+    eslesme:
+      guclu: [cafe, kafe, kahve, coffee, espresso, kahvalti, gozleme, nargile, pastane, pastanesi, patisserie, firin, unlu mamul, simit, borek, tatli, baklava, kunefe, dondurma, cikolata, kurabiye, cay bahcesi, cay evi, kahvehane, kiraathane, waffle, cheesecake, bakery]
+      zayif: [pasta$]
+      kategoriler: [cafe, coffee_shop, bakery, dessert_shop, tea_room, ice_cream_shop, chocolatier, candy_store, bagel_shop, cupcake_shop, smoothie_juice_bar, internet_cafe, non_alcoholic_beverage_venue, confectionery, juice_shop, tea_house, amenity=cafe, amenity=ice_cream, shop=bakery, shop=pastry, shop=confectionery, shop=coffee]
+    google_sorgulari: [kafe, pastane, fırın]
+    giris: Kafe ve pastanelerde kazanç müdavimlerden ve özel siparişlerden gelir. Siparişler telefonda kaybolduğunda ve müdavim ödüllendirilmediğinde müşteri zincir markalara kayıyor.
+    sorunlar:
+      - Özel gün pastası siparişleri telefonda ve WhatsApp'ta kayboluyor; tasarım ve teslim saati karışıyor.
+      - Menü ve fiyat değişiklikleri sürekli baskı masrafı çıkarıyor.
+      - Müdavimleri ödüllendiren bir sistem yok; zincir markaların uygulamaları müşteriyi çekiyor.
+      - Instagram'da paylaşılan ürünler Google'da görünmüyor.
+    cozumler:
+      - id: ozel_siparis
+        ad: Online Pasta & Özel Sipariş Formu
+        aciklama: Model, kişi sayısı, üzerine yazı, fotoğraf ve teslim saati seçilerek sipariş; kapora ve hazırlık takvimi tek ekranda.
+        fayda: Siparişler kaybolmaz, hatalı ve unutulan sipariş biter.
+        oncelik: 1
+      - id: qr_menu_kafe
+        ad: QR Menü & Dijital Fiyat Listesi
+        aciklama: Masadaki QR ile açılan fotoğraflı menü; fiyatlar panelden anında güncellenir.
+        fayda: Baskı masrafı biter, menü her zaman güncel kalır.
+        oncelik: 1
+      - id: kafe_site
+        ad: Kafe/Pastane Web Sitesi
+        aciklama: Ürün galerisi, menü, konum, çalışma saatleri ve sipariş butonu olan hızlı site.
+        fayda: '"{bolge} pastane/kafe" aramalarında görünür, özel sipariş müşterisi doğrudan size gelir.'
+        oncelik: 1
+        durum: [yok]
+      - id: sadakat_kahve
+        ad: Dijital Sadakat Kartı (ör. 10 kahveye 1 bedava)
+        aciklama: Müşterinin telefonunda damga kartı; kâğıt kart kaybolmaz, kampanyalar tek tıkla duyurulur.
+        fayda: Müdavim sayısı ve ziyaret sıklığı artar.
+        oncelik: 2
+      - id: gel_al
+        ad: Gel-Al Ön Sipariş
+        aciklama: Müşteri yoldayken sipariş verir, geldiğinde hazır olur.
+        fayda: Sabah yoğunluğunda kuyruk kısalır, satış artar.
+        oncelik: 2
+      - id: kurumsal_siparis
+        ad: Kurumsal & Toplu Sipariş Sayfası
+        aciklama: Ofislere toplu simit-poğaça, düğün-nişan için toplu tatlı ve ikram siparişi.
+        fayda: Yüksek tutarlı, düzenli siparişler gelir.
+        oncelik: 3
+    paketler:
+      baslangic: [QR menü + masa kartı tasarımı, Google İşletme Profili düzenleme, WhatsApp Business ürün kataloğu]
+      profesyonel: [Kafe/pastane web sitesi + kendi alan adı (1 yıl), Online pasta & özel sipariş formu, QR menü, Dijital sadakat kartı, Aylık bakım ve güncelleme]
+      premium: [Profesyonel paketteki her şey, Gel-al ön sipariş, Kurumsal & toplu sipariş sayfası, Online ödeme, Yerel SEO + aylık içerik şablonları]
+    basari_olcutleri: [Aylık özel sipariş sayısı, Sadakat kartı kullanan müşteri sayısı, Google profil görüntülenme]
+    roi: {hesap: "Ayda 15 özel gün pastası × 900 TL", aylik_kazanc: 13500, aciklama: Telefonda kaybolan ve hiç gelmeyen özel siparişleri online forma taşımak}
+    mesaj: |-
+      Merhaba {firma} ☕ Ben {gonderen} ({ajans}). {bolge} bölgesindeki kafe ve pastaneleri incelerken sizi gördüm; {durum}.
+      Online pasta/özel sipariş formu, QR menü ve dijital sadakat kartı kuruyoruz; siparişler tek ekranda toplanıyor, müdavimler daha sık geliyor.
+      Kısa bir örnek göndermemi ister misiniz?
+
+  - id: bar_eglence
+    ad: Bar, Pub & Eğlence Mekânı
+    ikon: "🎶"
+    takma_adlar: [bar, pub, meyhane, gece-kulubu, eglence]
+    oncelik: 5
+    fiyat_carpani: 1.0
+    eslesme:
+      guclu: [pub$, bar$, meyhane, gece kulubu, club$, lounge, nargile, hookah, karaoke, bowling, bilardo, kacis odasi, escape, playstation, oyun salonu, canli muzik, sahne$]
+      zayif: [bistro]
+      kategoriler: [bar, pub, dance_club, music_venue, lounge, cocktail_bar, hookah_bar, beer_garden, wine_bar, gastropub, nightlife_venue, pool_billiards, arcade, comedy_club, karaoke, bowling_alley, night_club, amenity=bar, amenity=pub, amenity=nightclub]
+    google_sorgulari: [bar, pub]
+    giris: Eğlence mekânlarında müşteriyi çeken şey etkinlik takvimi ve kolay rezervasyondur. Duyurular sadece Instagram hikâyesinde kaldığında Google'dan gelen müşteri kaçıyor.
+    uyari: Alkollü içki ve tütün ürünlerinin reklam/tanıtım yasağı (4250 ve 4207 sayılı Kanunlar) nedeniyle sitede alkol veya nargile tanıtımı, kampanya ve fiyat duyurusu yapılmamalı; içerik etkinlik ve rezervasyon odaklı olmalıdır.
+    sorunlar:
+      - Etkinlik ve konser duyuruları sadece Instagram hikâyesinde kalıyor, Google'da görünmüyor.
+      - Hafta sonu rezervasyonları telefon ve DM'den; masa planı karışıyor.
+      - Doğum günü ve grup organizasyonu talepleri dağınık.
+    cozumler:
+      - id: etkinlik_takvimi
+        ad: Etkinlik Takvimi & Rezervasyon Sayfası
+        aciklama: Haftalık etkinlik/konser takvimi, her etkinlik için rezervasyon veya ön kayıt.
+        fayda: Etkinlikler Google'da da görünür, salon önceden dolar.
+        oncelik: 1
+      - id: rezervasyon_bar
+        ad: Online Masa Rezervasyonu (Kaporalı)
+        aciklama: Tarih, kişi sayısı ve alan seçimi; yoğun günlerde kapora ile kesin rezervasyon.
+        fayda: Gelmeyen rezervasyon azalır, masa planı netleşir.
+        oncelik: 1
+      - id: mekan_site
+        ad: Mekân Web Sitesi (Etkinlik Odaklı)
+        aciklama: Mekân fotoğrafları, etkinlikler, konum ve rezervasyon butonu; yasal kurallara uygun içerik.
+        fayda: '"{bolge} canlı müzik/mekân" aramalarında görünürsünüz.'
+        oncelik: 1
+        durum: [yok]
+      - id: grup_organizasyon
+        ad: Grup & Özel Gün Organizasyon Formu
+        aciklama: Doğum günü, şirket yemeği, bekârlığa veda gibi talepler için paket ve tarih formu.
+        fayda: Yüksek tutarlı grup rezervasyonları düzenli gelir.
+        oncelik: 2
+      - id: qr_menu_bar
+        ad: Mekân İçi QR Menü
+        aciklama: Yalnızca mekân içindeki masalardan açılan dijital menü.
+        fayda: Baskı masrafı biter, menü güncel kalır.
+        oncelik: 3
+    paketler:
+      baslangic: [Google İşletme Profili düzenleme, Etkinlik duyuru şablonları, WhatsApp Business kurulumu]
+      profesyonel: [Mekân web sitesi + kendi alan adı (1 yıl), Etkinlik takvimi & rezervasyon sayfası, Online masa rezervasyonu, Mekân içi QR menü, Aylık bakım]
+      premium: [Profesyonel paketteki her şey, Kaporalı rezervasyon + online ödeme, Grup & özel gün organizasyon formu, Müşteri listesi ve etkinlik bildirimi (izinli), Yerel SEO]
+    basari_olcutleri: [Aylık online rezervasyon sayısı, Etkinlik doluluk oranı, Grup organizasyon sayısı]
+    roi: {hesap: "Ayda 15 ek rezervasyon × 1.000 TL", aylik_kazanc: 15000, aciklama: DM'de kaybolan rezervasyon taleplerini online sisteme taşımak}
+    mesaj: |-
+      Merhaba {firma} 🎶 Ben {gonderen} ({ajans}). {bolge} bölgesindeki mekânları incelerken sizi gördüm; {durum}.
+      Mekânlar için etkinlik takvimi ve online rezervasyon sayfası kuruyoruz; DM'de kaybolan rezervasyonlar tek ekranda toplanıyor.
+      Kısa bir örnek göndermemi ister misiniz?
+
+  - id: market_gida
+    ad: Market, Bakkal, Kasap & Şarküteri
+    ikon: "🛒"
+    takma_adlar: [market, bakkal, kasap, sarkuteri, manav, gida]
+    oncelik: 7
+    fiyat_carpani: 1.1
+    eslesme:
+      guclu: [market, marketi, bakkal, sarkuteri, manav, kasap, kasabi, kuruyemis, tekel, su bayi, et urunleri, sut urunleri, peynir, bakliyat, baharat, aktar, sebze meyve, balikci, tavukcu, sarkuteri, gross, toptan gida, mini market, gida$]
+      zayif: [et$, sut$]
+      kategoriler: [grocery_store, convenience_store, supermarket, butcher_shop, delicatessen, health_food_store, produce_store, liquor_store, tobacco_shop, cheese_shop, organic_grocery_store, food_and_beverage_store, bottled_water_company, specialty_food_store, food_store, market, shop=supermarket, shop=convenience, shop=greengrocer, shop=butcher, shop=deli, shop=alcohol, shop=tobacco, shop=dairy, shop=cheese, shop=spices, shop=nuts, shop=seafood, shop=water, shop=health_food]
+    google_sorgulari: [market, kasap, şarküteri]
+    giris: Mahalle esnafının en büyük gücü müşteriyi tanımasıdır; en büyük kaybı ise takip edilmeyen stok, fire ve kâğıt veresiye defteridir. Zincir marketlerin online siparişi de mahalle müşterisini çekiyor.
+    sorunlar:
+      - Stok elle veya akılda takip ediliyor; biten ürün geç fark ediliyor, tarihi geçen ürün fire oluyor.
+      - Mahalle müşterisinin WhatsApp'tan verdiği siparişler karışıyor.
+      - Veresiye defteri kâğıtta; tahsilatı takip etmek zor.
+      - Zincir marketlerin online siparişi mahalle müşterisini çekiyor.
+    cozumler:
+      - id: stok_yonetimi
+        ad: Barkodlu Stok & Satış Takibi
+        aciklama: Cep telefonu veya barkod okuyucuyla ürün giriş-çıkışı, kritik stok uyarısı, son kullanma tarihi takibi ve günlük satış raporu.
+        fayda: Fire ve stok kaybı azalır, neyin ne zaman sipariş edileceğini bilirsiniz.
+        oncelik: 1
+      - id: whatsapp_siparis
+        ad: WhatsApp Sipariş Kataloğu + Mahalle Teslimatı
+        aciklama: Ürün kataloğu ve sepet linki; siparişler düzenli gelir, teslimat listesi otomatik çıkar.
+        fayda: Telefon/mesaj karmaşası biter, mahalle siparişleri artar.
+        oncelik: 1
+      - id: dijital_veresiye
+        ad: Dijital Veresiye Defteri
+        aciklama: Müşteri bazlı borç-alacak takibi, ödeme geçmişi ve kibar hatırlatma mesajları.
+        fayda: Tahsilat hızlanır, unutulan borç kalmaz.
+        oncelik: 2
+      - id: mahalle_market_site
+        ad: Mahalle Online Market Sitesi
+        aciklama: Kendi alan adınızda online sipariş sitesi; minimum sepet, teslimat bölgesi ve saat aralığı ayarlı.
+        fayda: Zincir marketlere giden online siparişleri mahallede tutarsınız.
+        oncelik: 2
+        durum: [yok]
+      - id: tedarik_listesi
+        ad: Otomatik Tedarikçi Sipariş Listesi
+        aciklama: Kritik stoka düşen ürünlerden tedarikçiye gönderilecek sipariş listesi hazırlanır.
+        fayda: Rafta ürün eksik kalmaz, gereksiz alım yapılmaz.
+        oncelik: 3
+      - id: kampanya_listesi
+        ad: Haftalık Kampanya Duyurusu (İzinli Liste)
+        aciklama: İzin veren müşterilere WhatsApp'tan haftalık indirim ve taze ürün duyurusu.
+        fayda: Kampanya günlerinde satış artar.
+        oncelik: 3
+    paketler:
+      baslangic: [WhatsApp sipariş kataloğu, Dijital veresiye defteri, Google İşletme Profili düzenleme]
+      profesyonel: [Barkodlu stok & satış takibi (tek kasa), Kritik stok ve son kullanma tarihi uyarıları, WhatsApp sipariş kataloğu + teslimat listesi, Dijital veresiye defteri, Kurulum ve personel eğitimi]
+      premium: [Profesyonel paketteki her şey, Mahalle online market sitesi + kendi alan adı, Otomatik tedarikçi sipariş listesi, Çoklu kasa / şube, Haftalık kampanya duyuru sistemi]
+    basari_olcutleri: [Aylık fire tutarı, Stoksuz kalınan ürün sayısı, WhatsApp/online sipariş sayısı, Veresiye tahsilat süresi]
+    roi: {hesap: "Aylık 400.000 TL cirodaki fire ve kayıp-kaçakta %2 iyileşme", aylik_kazanc: 8000, aciklama: Stok ve son kullanma takibiyle fireyi ve kayıp-kaçağı azaltmak}
+    mesaj: |-
+      Merhaba {firma} 👋 Ben {gonderen} ({ajans}). {bolge} bölgesindeki marketleri incelerken sizi gördüm; {durum}.
+      Mahalle marketleri için telefondan kullanılan barkodlu stok takibi, dijital veresiye defteri ve WhatsApp sipariş kataloğu kuruyoruz; fire azalıyor, siparişler düzenli geliyor.
+      Kısa bir tanıtım göndermemi ister misiniz?
+
+  - id: mobilya_dekor
+    ad: Mobilya & Ev Dekorasyon
+    ikon: "🛋️"
+    takma_adlar: [mobilya, dekorasyon, yatak, koltuk, perde]
+    oncelik: 9
+    fiyat_carpani: 1.2
+    eslesme:
+      guclu: [mobilya, furniture, spot$, spotcu, ikinci el esya, 2 el esya, koltuk, kanepe, yatak, baza, dosemeci, mutfak dolabi, gardirop, perde, stor perde, aydinlatma, avize, ev tekstili, nevresim, ev dekorasyon, home decor, marangoz, antika, ic mimar, icmimar, sandalye, ofis mobilya, bebek odasi, genc odasi, yatak odasi, yemek odasi, hali$, kilim, tablo cerceve]
+      zayif: [home$, dekor, ahsap, mobilyaci]
+      kategoriler: [second_hand_store, used_furniture_store, furniture_store, home_goods_store, kitchen_supply_store, linen_store, carpet_store, lighting_store, mattress_store, home_decor, interior_design, furniture_assembly, antique_store, furniture_repair, shop=furniture, shop=interior_decoration, shop=bed, shop=curtain, shop=carpet, shop=lighting, shop=houseware, shop=kitchen, shop=antiques, craft=upholsterer, craft=carpenter]
+    google_sorgulari: [mobilya mağazası, ev dekorasyon]
+    giris: Mobilya alacak müşteri önce internette model ve fiyat araştırıyor, mağazaya ancak kararını büyük ölçüde verdikten sonra geliyor. Online kataloğu olmayan mağaza bu ilk listeye hiç girmiyor.
+    sorunlar:
+      - Müşteri gelmeden önce internetten model ve fiyat araştırıyor; kataloğu olmayan mağaza listeye girmiyor.
+      - Showroom'daki tüm ürünler, kumaş ve renk seçenekleri tek yerde gösterilemiyor.
+      - Sipariş-üretim-teslimat süreci telefonla takip ediliyor; müşteri "ne zaman gelecek" diye sürekli arıyor.
+      - Ölçü/keşif randevuları ve taksit hesapları elle yapılıyor.
+    cozumler:
+      - id: online_katalog
+        ad: Online Ürün Kataloğu (Kumaş/Renk Seçenekli)
+        aciklama: Koltuk, yatak odası, yemek odası gibi kategorili katalog; ölçüler, kumaş-renk seçenekleri ve "WhatsApp'tan fiyat al" butonu.
+        fayda: Müşteri mağazaya gelmeden ürünlerinizi görür ve sıcak talep olarak gelir.
+        oncelik: 1
+      - id: mobilya_site
+        ad: Mobilya Mağazası Web Sitesi
+        aciklama: Showroom fotoğrafları, koleksiyonlar, kampanyalar, konum ve iletişim; kendi alan adınızla.
+        fayda: '"{bolge} mobilya" aramalarında görünür, rakip zincirlerle aynı vitrinde yer alırsınız.'
+        oncelik: 1
+        durum: [yok]
+      - id: siparis_takip_mobilya
+        ad: Sipariş & Teslimat Takip Ekranı
+        aciklama: Müşteri sipariş numarasıyla üretim ve teslimat aşamasını görür; aşama değişince otomatik WhatsApp mesajı gider.
+        fayda: '"Siparişim ne oldu?" telefonları biter, müşteri memnuniyeti ve tavsiye artar.'
+        oncelik: 2
+      - id: olcu_kesif
+        ad: Ölçü & Keşif Randevu Formu
+        aciklama: Özel ölçü mutfak, gardırop ve perde için ölçü randevusu; müşteri fotoğraf ve ölçü yükleyebilir.
+        fayda: Keşif planlaması kolaylaşır, boşa giden ziyaretler azalır.
+        oncelik: 2
+      - id: taksit_hesap
+        ad: Taksit & Kampanya Hesaplayıcı
+        aciklama: Ürün sayfasında kredi kartı taksit seçenekleri ve peşin indirim hesabı.
+        fayda: Fiyat sorusu yerine karar vermeye hazır müşteri gelir.
+        oncelik: 3
+      - id: ar_goruntuleme
+        ad: 3D / Artırılmış Gerçeklik ile Ürün Görüntüleme
+        aciklama: Müşteri koltuğu telefonunun kamerasıyla kendi salonunda görür; 360° ürün fotoğrafları.
+        fayda: Kararsız müşterinin karar süresi kısalır, iade ve memnuniyetsizlik azalır.
+        oncelik: 3
+    paketler:
+      baslangic: [WhatsApp Business ürün kataloğu (50 ürüne kadar), Google İşletme Profili düzenleme + showroom fotoğrafları, Instagram vitrin düzeni]
+      profesyonel: [Mobilya web sitesi + kendi alan adı (1 yıl), Online ürün kataloğu (kumaş/renk seçenekli), Sipariş & teslimat takip ekranı, Ölçü & keşif randevu formu, Aylık bakım ve ürün güncelleme]
+      premium: [Profesyonel paketteki her şey, Taksit & kampanya hesaplayıcı, 3D/AR ürün görüntüleme (seçili ürünler), Online satış + ödeme altyapısı, Yerel SEO + aylık rapor]
+    basari_olcutleri: [Katalogdan gelen fiyat talebi sayısı, Showroom ziyaretinden satışa dönüşüm, Sipariş durumu soran arama sayısı]
+    roi: {hesap: "Ayda 2 ek satış × 25.000 TL", aylik_kazanc: 50000, aciklama: İnternetten araştırma yapan müşterinin ilk listesine girerek ek satış kazanmak}
+    mesaj: |-
+      Merhaba {firma} 👋 Ben {gonderen} ({ajans}). {bolge} bölgesindeki mobilya mağazalarını incelerken sizi gördüm; {durum}.
+      Mobilya işletmeleri için kumaş/renk seçenekli online katalog ve sipariş-teslimat takip ekranı kuruyoruz; müşteri mağazaya gelmeden ürünlerinizi görüyor, "siparişim ne oldu" telefonları bitiyor.
+      Size özel bir örnek göndereyim mi?
+
+  - id: giyim_moda
+    ad: Giyim, Ayakkabı, Kozmetik & Butik
+    ikon: "👗"
+    takma_adlar: [giyim, butik, ayakkabi, moda, kozmetik, gelinlik]
+    oncelik: 7
+    fiyat_carpani: 1.1
+    eslesme:
+      guclu: [giyim, butik, boutique, moda$, fashion, ayakkabi, canta, gelinlik, abiye, nisanlik, damatlik, takim elbise, jeans, ic giyim, lingerie, corap, esarp, tesettur, bijuteri, kozmetik, parfum, cocuk giyim, bebe$, outlet, konfeksiyon]
+      zayif: [tekstil, aksesuar, store$, collection]
+      kategoriler: [clothing_store, womens_clothing_store, shoe_store, bridal_shop, mens_clothing_store, fashion_boutique, fashion_accessories_store, childrens_clothing_store, fabric_store, lingerie_store, sportswear_store, luggage_store, costume_store, second_hand_clothing_store, cosmetics_and_fragrance_store, beauty_supply_store, fashion_and_apparel_store, perfume_store, clothing_store, shoe_store, shop=clothes, shop=shoes, shop=boutique, shop=bag, shop=fashion_accessories, shop=cosmetics, shop=perfumery, shop=fabric, shop=wedding]
+    google_sorgulari: [giyim mağazası, butik, ayakkabı mağazası]
+    giris: Giyim alışverişinde müşteri ürünü önce Instagram'da veya internette görüyor; beden-stok sorusu DM'de kayboldukça satış da kayboluyor. Pazar yerlerinin komisyonu ise kârı eritiyor.
+    sorunlar:
+      - Instagram DM'den gelen beden-stok-fiyat soruları vakit kaybettiriyor, satışa dönmüyor.
+      - Mağaza ve online stok ayrı takip ediliyor; satılan ürün hâlâ satışta görünüyor.
+      - Trendyol/Hepsiburada komisyonları yüksek; kendi satış kanalı yok.
+      - Sezon sonunda stok elde kalıyor.
+    cozumler:
+      - id: e_ticaret
+        ad: Kendi E-Ticaret Siteniz (Komisyonsuz)
+        aciklama: Kendi alan adınızda ürün, beden, renk seçimi; kredi kartı/havale ödemesi ve kargo entegrasyonu.
+        fayda: Pazar yeri komisyonu ödemeden 7/24 satış yaparsınız; müşteri sizin müşteriniz olur.
+        oncelik: 1
+      - id: beden_stok
+        ad: Beden-Renk Bazlı Stok Takibi
+        aciklama: Mağaza ve online satış tek stoktan düşer; tükenen beden otomatik olarak satıştan kalkar.
+        fayda: Yanlış satış ve iade azalır, hangi ürünün sattığını net görürsünüz.
+        oncelik: 1
+      - id: instagram_magaza
+        ad: Instagram & WhatsApp Mağaza Entegrasyonu
+        aciklama: Instagram gönderisinden ürüne, WhatsApp kataloğundan sepete geçiş.
+        fayda: DM trafiği azalır, Instagram takipçisi satışa döner.
+        oncelik: 2
+      - id: musteri_kulubu
+        ad: Müşteri Kulübü & Sezon Kampanyaları
+        aciklama: Alışveriş geçmişine göre indirim, doğum günü kuponu ve yeni sezon duyurusu (izinli liste).
+        fayda: Tekrar satış artar, sezon sonu stoku daha hızlı erir.
+        oncelik: 3
+      - id: butik_vitrin
+        ad: Butik Vitrin Sitesi (Lookbook)
+        aciklama: Yeni sezon, kombinler ve mağaza bilgileriyle şık bir vitrin sitesi; ürünlerde "WhatsApp'tan sor" butonu.
+        fayda: Markanız Google'da profesyonel görünür.
+        oncelik: 2
+        durum: [yok]
+    paketler:
+      baslangic: [WhatsApp Business ürün kataloğu, Instagram mağaza düzeni, Google İşletme Profili düzenleme]
+      profesyonel: [E-ticaret sitesi + kendi alan adı (1 yıl), 100 ürüne kadar yükleme, Kredi kartı ödeme ve kargo entegrasyonu, Beden-renk bazlı stok takibi, Aylık bakım]
+      premium: [Profesyonel paketteki her şey, Instagram & WhatsApp mağaza entegrasyonu, Müşteri kulübü ve kampanya sistemi, Sınırsız ürün, SEO + aylık satış raporu]
+    basari_olcutleri: [Aylık online sipariş sayısı, Ödenmeyen pazar yeri komisyonu, Sezon sonu kalan stok oranı]
+    roi: {hesap: "Ayda 40 online sipariş × 750 TL", aylik_kazanc: 30000, aciklama: DM'de kaybolan ve pazar yerine giden satışları kendi sitenize taşımak}
+    mesaj: |-
+      Merhaba {firma} 👋 Ben {gonderen} ({ajans}). {bolge} bölgesindeki butikleri incelerken sizi gördüm; {durum}.
+      Butikler için komisyonsuz e-ticaret sitesi ve mağaza + online satışı tek stoktan yöneten bir sistem kuruyoruz; DM'deki beden-fiyat soruları satışa dönüyor.
+      Kısa bir örnek göndermemi ister misiniz?
+
+  - id: oto
+    ad: Oto Servis, Yıkama & Galeri
+    ikon: "🚗"
+    takma_adlar: [oto, otomotiv, galeri, oto-yikama, lastik, rent-a-car]
+    oncelik: 7
+    fiyat_carpani: 1.0
+    eslesme:
+      guclu: [oto$, otomotiv, oto servis, oto tamir, oto yikama, arac yikama, oto boya, oto elektrik, oto ekspertiz, ekspertiz, oto kuafor, oto galeri, oto cam, oto dosem, oto kaporta, kaporta, oto yedek parca, yedek parca, oto aksesuar, lastik, lastikci, rot balans, egzoz, motors$, otomobil, rent a car, arac kiralama, oto kiralama, car wash, detailing, pasta cila, motosiklet, motor yag, aku$, cekici, oto sanayi, mekanik$]
+      zayif: [garage, garaj, motor$, car$]
+      kategoriler: [automotive_repair, auto_dealer, car_rental_service, auto_parts_store, auto_detailing, tire_dealer_and_repair, car_wash, motorcycle_dealer, motorcycle_repair, auto_body_shop, auto_customization, auto_restoration_service, auto_leasing, automotive_service, vehicle_dealer, auto_company, car_repair, car_dealer, car_rental, tire_shop, shop=car, shop=car_repair, shop=car_parts, shop=tyres, shop=motorcycle, amenity=car_wash, amenity=car_rental]
+    google_sorgulari: [oto servis, oto yıkama, oto galeri]
+    giris: Araç sahibi güvenebileceği servisi Google yorumlarına bakarak seçiyor; servis sürecinde ise en çok "arabam ne durumda" sorusuna cevap bekliyor. Galerilerde ise ilanlar sadece platformlarda kalıyor.
+    sorunlar:
+      - Araç sahibi "arabam ne durumda?" diye sürekli arıyor; iş takibi kâğıtta.
+      - Periyodik bakım ve muayene zamanı gelen müşteri geri çağrılmıyor.
+      - Galerilerin ilanları sadece platformlarda; kendi portföy sayfası yok.
+      - Yıkama ve detailing randevuları telefonla.
+    cozumler:
+      - id: servis_takip
+        ad: Servis İş Emri & Araç Takip Sistemi
+        aciklama: Plaka ile iş emri, yapılan işlem ve parça listesi, fotoğraflar; müşteriye "aracınız hazır" mesajı ve dijital servis geçmişi.
+        fayda: Telefon trafiği azalır, şeffaf süreç güven ve tekrar gelen müşteri getirir.
+        oncelik: 1
+      - id: oto_randevu
+        ad: Online Servis / Yıkama Randevusu
+        aciklama: Hizmet (bakım, lastik, yıkama, seramik kaplama…) ve saat seçimi; otomatik onay ve hatırlatma.
+        fayda: Atölye kapasitesi planlı dolar, bekleme azalır.
+        oncelik: 1
+      - id: oto_site
+        ad: Oto Servis Web Sitesi
+        aciklama: Hizmetler, uzmanlık alanları, markalar, konum ve randevu butonu olan site.
+        fayda: '"{bolge} oto servis" aramalarında görünürsünüz.'
+        oncelik: 1
+        durum: [yok]
+      - id: bakim_hatirlatma
+        ad: Periyodik Bakım & Muayene Hatırlatma
+        aciklama: Tarih/kilometre bazlı bakım, muayene ve mevsimlik lastik değişimi hatırlatmaları otomatik gider.
+        fayda: Müşteri her bakımda size geri gelir.
+        oncelik: 2
+      - id: galeri_portfoy
+        ad: Galeri Portföy Sitesi
+        aciklama: Araç ilanları (fotoğraf, ekspertiz raporu, fiyat), "Takas teklif et" ve "Kredi hesapla" formları.
+        fayda: İlan platformuna bağımlılık azalır, kendi müşteri havuzunuz oluşur.
+        oncelik: 2
+      - id: hasar_teklif
+        ad: Fotoğraflı Online Hasar/Fiyat Teklif Formu
+        aciklama: Müşteri hasar fotoğrafını yükler, siz uzaktan ön fiyat verirsiniz.
+        fayda: Teklif süreci hızlanır, iş kaçmaz.
+        oncelik: 3
+      - id: parca_stok
+        ad: Yedek Parça Stok Takibi
+        aciklama: Parça giriş-çıkışı, kritik stok uyarısı ve iş emrine bağlı parça kullanımı.
+        fayda: Kayıp parça ve stok sayımı derdi azalır.
+        oncelik: 3
+    paketler:
+      baslangic: [Online servis/yıkama randevusu, Google İşletme Profili düzenleme, WhatsApp Business kurulumu]
+      profesyonel: [Oto servis web sitesi + kendi alan adı (1 yıl), Servis iş emri & araç takip sistemi, Periyodik bakım/muayene hatırlatma, Google yorum toplama QR kartı, Aylık bakım]
+      premium: [Profesyonel paketteki her şey, Galeri portföy sayfası (ilanlı), Fotoğraflı online hasar/fiyat teklif formu, Yedek parça stok takibi, Yerel SEO]
+    basari_olcutleri: [Aylık randevu sayısı, Bakım hatırlatmasıyla geri gelen müşteri, Google yorum puanı]
+    roi: {hesap: "Ayda 10 ek servis işi × 3.500 TL", aylik_kazanc: 35000, aciklama: Bakım hatırlatmaları ve online randevuyla müşteriyi geri getirmek}
+    mesaj: |-
+      Merhaba {firma} 🚗 Ben {gonderen} ({ajans}). {bolge} bölgesindeki oto servisleri incelerken sizi gördüm; {durum}.
+      Oto servisler için online randevu, araç takip ve bakım hatırlatma sistemi kuruyoruz; "arabam ne durumda" telefonları bitiyor, müşteri her bakımda geri geliyor.
+      Kısa bir örnek göndermemi ister misiniz?
+
+  - id: emlak
+    ad: Emlak & Gayrimenkul
+    ikon: "🏠"
+    takma_adlar: [emlak, gayrimenkul, emlakci]
+    oncelik: 8
+    fiyat_carpani: 1.1
+    eslesme:
+      guclu: [emlak, gayrimenkul, real estate, realty, estate, konut projesi, insaat emlak, yatirim danismanlik]
+      zayif: [property, properties, yatirim]
+      kategoriler: [real_estate_service, real_estate_agent, property_management, commercial_real_estate, real_estate_investment, home_developer, appraisal_service, real_estate_agency, office=estate_agent, shop=estate_agent]
+    google_sorgulari: [emlak ofisi]
+    giris: Emlakta müşteri ilanı portalda görüyor ama ofisi hatırlamıyor; ilan ücretleri arttıkça kendi portföy sitesi ve talep takibi olmayan ofis hem para hem müşteri kaybediyor.
+    uyari: Taşınmaz Ticareti Hakkında Yönetmelik gereği internetteki ilanlarda yetki belgesi numarası ve Elektronik İlan Doğrulama Sistemi (EİDS) kurallarına uyulmalıdır.
+    sorunlar:
+      - İlanlar sadece portallarda; ilan ücretleri artıyor ve müşteri ofisi değil portalı hatırlıyor.
+      - Alıcı ve kiracı talepleri telefonda veya defterde; uygun portföy gelince hatırlanmıyor.
+      - Mülk sahibine ilanın performansı hakkında düzenli bilgi verilmiyor.
+    cozumler:
+      - id: portfoy_site
+        ad: Kurumsal Portföy Sitesi
+        aciklama: Tüm ilanlarınız kendi sitenizde; oda, fiyat, semt filtreleri, harita, yetki belgesi bilgisi ve "WhatsApp'tan bilgi al" butonu.
+        fayda: Portala bağımlılık azalır, müşteri doğrudan ofisinizi hatırlar.
+        oncelik: 1
+      - id: emlak_crm
+        ad: Müşteri Talep & Portföy Eşleştirme (Emlak CRM)
+        aciklama: Alıcı/kiracı talepleri (bütçe, oda, semt) kaydedilir; uygun ilan girildiğinde otomatik bildirim gider.
+        fayda: Talepler unutulmaz, işlem süresi kısalır.
+        oncelik: 1
+      - id: evimi_sat
+        ad: '"Evimi Satmak İstiyorum" Değerleme Formu'
+        aciklama: Mülk sahiplerinin bilgi ve fotoğraf bıraktığı, portföy toplayan form.
+        fayda: Yeni portföy akışı sağlar.
+        oncelik: 2
+      - id: sanal_tur
+        ad: 360° Sanal Tur & Video İlan
+        aciklama: Mülklerin 360° sanal turu ve kısa tanıtım videoları.
+        fayda: Boşa giden gösterimler azalır, uzaktaki alıcı karar verebilir.
+        oncelik: 2
+      - id: mulk_sahibi_rapor
+        ad: Mülk Sahibi Raporu
+        aciklama: İlanın görüntülenme, arama ve gösterim sayılarını mülk sahibine aylık raporlama.
+        fayda: Mülk sahibinin güveni artar, yetki sözleşmesi almak kolaylaşır.
+        oncelik: 3
+    paketler:
+      baslangic: [Google İşletme Profili düzenleme, WhatsApp Business portföy kataloğu, İlan şablonları]
+      profesyonel: [Kurumsal portföy sitesi + kendi alan adı (1 yıl), 100 ilana kadar yükleme, Müşteri talep & portföy eşleştirme, Değerleme ("Evimi sat") formu, Aylık bakım]
+      premium: [Profesyonel paketteki her şey, 360° sanal tur entegrasyonu, Mülk sahibi aylık raporu, Sınırsız ilan, 'Yerel SEO ("{bolge} satılık daire" aramaları)']
+    basari_olcutleri: [Siteden gelen talep sayısı, Eşleştirmeyle yapılan gösterim sayısı, Alınan yeni yetki sayısı]
+    roi: {hesap: "Ayda 1 ek işlem ≈ 30.000 TL komisyon", aylik_kazanc: 30000, aciklama: Unutulan talepleri ve portal dışı müşteriyi işleme dönüştürmek}
+    mesaj: |-
+      Merhaba {firma} 🏠 Ben {gonderen} ({ajans}). {bolge} bölgesindeki emlak ofislerini incelerken sizi gördüm; {durum}.
+      Emlak ofisleri için kendi portföy sitesi ve alıcı/kiracı taleplerini ilanlarla otomatik eşleştiren bir sistem kuruyoruz; portallara bağımlılık azalıyor.
+      Kısa bir örnek göndermemi ister misiniz?
+
+  - id: saglik
+    ad: Sağlık (Diş, Klinik, Fizyoterapi, Psikolog, Diyetisyen)
+    ikon: "🦷"
+    takma_adlar: [saglik, dis, klinik, doktor, fizyoterapi, psikolog, diyetisyen]
+    oncelik: 7
+    fiyat_carpani: 1.3
+    eslesme:
+      guclu: [dis hekimi, dis klinigi, agiz ve dis, agiz dis, dental, poliklinik, tip merkezi, dr$, doktor, uzm dr, op dr, prof dr, doc dr, fizik tedavi, fizyoterapi, physio, psikolog, psikiyatri, psikolojik danisma, aile danisma, terapi, diyetisyen, beslenme, laboratuvar, tahlil, goruntuleme merkezi, radyoloji, isitme cihazi, isitme merkezi, ortez, protez merkezi, medikal, dermatoloji, ortodonti, implant, kulak burun bogaz, cocuk doktoru, kadin dogum, goz doktoru, goz merkezi]
+      zayif: [klinik, clinic, saglik, dent$, health]
+      kategoriler: [doctors_office, dental_clinic, dentist, psychology, counseling, nutrition_service, physical_therapy, plastic_and_reconstructive_surgery, obstetrics_and_gynecology, laboratory_testing, medical_service_organization, dermatology, ear_nose_and_throat, orthodontics, cosmetic_dentistry, orthopedics, urology, psychotherapy, psychiatry, naturopathic_medicine, outpatient_care_facility, specialized_health_care, behavioral_or_mental_health_clinic, diagnostics_imaging_or_lab_service, physical_medicine_and_rehabilitation, reproductive_perinatal_and_womens_care, vision_or_eye_care_clinic, pediatric_clinic, primary_care_or_general_clinic, medical_supply_store, health_care, doctor, physiotherapist, chiropractor, medical_lab, amenity=dentist, amenity=doctors, amenity=clinic, healthcare=dentist, healthcare=doctor, healthcare=physiotherapist, healthcare=psychotherapist, healthcare=laboratory, shop=medical_supply, shop=hearing_aids]
+    google_sorgulari: [diş kliniği, fizik tedavi, diyetisyen, psikolog]
+    giris: Hastalar hekim ve kliniklerini giderek daha fazla internetten araştırıyor ve randevuyu telefonsuz almak istiyor. Sağlıkta reklam kısıtlamaları nedeniyle doğru kurgulanmış, bilgilendirici bir dijital varlık her zamankinden önemli.
+    uyari: Sağlık hizmetlerinde tanıtım ve reklam kısıtlamaları (Sağlık Hizmetlerinde Tanıtım ve Bilgilendirme Faaliyetleri Hakkında Yönetmelik) nedeniyle site yalnızca bilgilendirme amaçlı olmalı; hasta yorumu, önce/sonra görseli, indirim ve kampanya kullanılmamalı. Hasta verileri KVKK kapsamında özel nitelikli veridir.
+    sorunlar:
+      - Randevular telefonla; sekreter yoğunken gelen aramalar kaçıyor.
+      - Randevuya gelmeyen hasta takvimde boşluk bırakıyor.
+      - Kontrol ve seans hatırlatmaları elle yapılıyor veya hiç yapılmıyor.
+      - Mevzuata uygun, güven veren bilgilendirici bir web varlığı yok.
+    cozumler:
+      - id: klinik_randevu
+        ad: Online Randevu + Otomatik Hatırlatma
+        aciklama: Hekim/uzman ve işlem bazlı randevu; SMS/WhatsApp hatırlatma; iptal edilen saat yeniden açılır.
+        fayda: Telefon yükü azalır, gelmeyen hasta sayısı düşer.
+        oncelik: 1
+      - id: bilgilendirme_site
+        ad: Mevzuata Uygun Bilgilendirme Sitesi
+        aciklama: Uzmanlık alanları, hekim/uzman özgeçmişleri, çalışma saatleri, iletişim ve yol tarifi; reklam içermeyen bilgilendirici yapı.
+        fayda: Sizi araştıran hasta doğru ve güvenilir bilgiye ulaşır.
+        oncelik: 1
+        durum: [yok]
+      - id: seans_takip
+        ad: Seans & Kontrol Takibi
+        aciklama: Fizyoterapi, diyet veya terapi seans paketleri ve kontrol zamanı hatırlatmaları.
+        fayda: Tedavi süreci aksamaz, seans iptalleri azalır.
+        oncelik: 2
+      - id: on_kayit_formu
+        ad: Online Ön Kayıt / Anamnez Formu
+        aciklama: Hasta bilgileri ve şikâyet ön formu randevudan önce doldurulur (KVKK açık rızalı).
+        fayda: Muayene süresi verimli kullanılır, kayıt işlemi kısalır.
+        oncelik: 3
+      - id: online_gorusme
+        ad: Online Görüşme Altyapısı
+        aciklama: Psikolog ve diyetisyenler için randevulu, güvenli görüntülü görüşme ve ödeme.
+        fayda: Şehir dışından danışan kabul edebilirsiniz.
+        oncelik: 3
+    paketler:
+      baslangic: [Online randevu sistemi (1 uzman), Google İşletme Profili düzenleme, WhatsApp Business kurulumu]
+      profesyonel: [Bilgilendirme sitesi + kendi alan adı (1 yıl), Online randevu (3 uzmana kadar) + otomatik hatırlatma, Seans & kontrol takibi, KVKK aydınlatma metni ve çerez yapısı, Aylık bakım]
+      premium: [Profesyonel paketteki her şey, Online ön kayıt / anamnez formu, Online görüşme altyapısı, Sınırsız uzman, Yerel SEO (bilgilendirici içerik)]
+    basari_olcutleri: [Aylık online randevu sayısı, Gelmeyen hasta oranı, Seans tamamlama oranı]
+    roi: {hesap: "Ayda 15 ek randevu × 2.000 TL", aylik_kazanc: 30000, aciklama: Kaçan aramaları ve boş kalan saatleri online randevu ve hatırlatmayla doldurmak}
+    mesaj: |-
+      Merhaba {firma} 👋 Ben {gonderen} ({ajans}). {bolge} bölgesindeki klinikleri incelerken sizi gördüm; {durum}.
+      Klinikler için online randevu, otomatik hatırlatma ve sağlık mevzuatına uygun bilgilendirme sitesi kuruyoruz; telefon yükü azalıyor, gelmeyen hasta sayısı düşüyor.
+      Kısa bir örnek göndermemi ister misiniz?
+
+  - id: otel_konaklama
+    ad: Otel, Pansiyon & Apart
+    ikon: "🏨"
+    takma_adlar: [otel, pansiyon, apart, konaklama, hostel]
+    oncelik: 9
+    fiyat_carpani: 1.4
+    eslesme:
+      guclu: [otel, hotel, pansiyon, apart$, apart otel, hostel, motel, konaklama, butik otel, tatil koyu, bungalov, glamping, suites, resort, konukevi, misafirhane]
+      zayif: [villa$, kamp$, inn$, residence]
+      kategoriler: [hotel, lodging, hostel, bed_and_breakfast, resort, holiday_rental_home, campground, private_lodging, inn, cottage, cabin, service_apartment, lodge, motel, guest_house, resort_hotel, tourism=hotel, tourism=guest_house, tourism=hostel, tourism=motel, tourism=apartment, tourism=chalet, tourism=camp_site]
+    google_sorgulari: [otel, pansiyon]
+    giris: Misafir oteli Google'da bulup Booking'den rezerve ediyor; her rezervasyonda %15-20'ye varan komisyon gidiyor. Direkt rezervasyon alabilen bir site bu kârı size geri kazandırır.
+    sorunlar:
+      - Booking, Expedia gibi platformlara her rezervasyonda yüksek komisyon ödeniyor.
+      - Direkt rezervasyon alacak bir site/motor yok; misafir sizi Google'da bulsa da platforma gidiyor.
+      - Odalar farklı platformlarda ayrı yönetiliyor; overbooking riski var.
+      - Yabancı misafire kendi dilinde hızlı yanıt verilemiyor.
+    cozumler:
+      - id: rezervasyon_motoru
+        ad: Direkt Rezervasyon Motoru
+        aciklama: Sitenizde oda müsaitliği, fiyat ve online ödeme; komisyonsuz rezervasyon.
+        fayda: Her direkt rezervasyonda platform komisyonu cebinizde kalır.
+        oncelik: 1
+      - id: otel_site
+        ad: Çok Dilli Otel Web Sitesi
+        aciklama: Odalar, fotoğraflar, olanaklar, konum ve rezervasyon; Türkçe, İngilizce, Almanca ve Rusça.
+        fayda: Yabancı misafir sizi kendi dilinde bulur ve doğrudan rezerve eder.
+        oncelik: 1
+        durum: [yok]
+      - id: kanal_yonetici
+        ad: Kanal Yöneticisi Entegrasyonu
+        aciklama: Booking, Airbnb, Expedia ve sitenizdeki müsaitlik tek panelden yönetilir.
+        fayda: Overbooking biter, fiyat güncellemesi tek yerden yapılır.
+        oncelik: 2
+      - id: google_otel
+        ad: Google Otel Fiyat Bağlantıları
+        aciklama: Google Haritalar'daki otel listenizde sitenize giden ücretsiz fiyat bağlantısı.
+        fayda: Google'da sizi bulan misafir platform yerine sitenize gelir.
+        oncelik: 2
+      - id: misafir_asistani
+        ad: WhatsApp Misafir Asistanı (Çok Dilli)
+        aciklama: Giriş bilgileri, Wi-Fi, kahvaltı saatleri ve transfer taleplerine otomatik yanıt.
+        fayda: Resepsiyon yükü azalır, misafir memnuniyeti ve yorum puanı artar.
+        oncelik: 3
+    paketler:
+      baslangic: [Google İşletme Profili + otel bilgileri, WhatsApp Business çok dilli otomatik yanıtlar, Rezervasyon talep formu]
+      profesyonel: [Çok dilli otel sitesi + kendi alan adı (1 yıl), Direkt rezervasyon motoru + online ödeme, Google Otel fiyat bağlantıları, Aylık bakım ve fiyat güncelleme]
+      premium: [Profesyonel paketteki her şey, Kanal yöneticisi entegrasyonu, WhatsApp misafir asistanı, Yorum yönetimi, SEO + aylık doluluk raporu]
+    basari_olcutleri: [Direkt rezervasyon oranı, Ödenmeyen platform komisyonu, Doluluk oranı, Ortalama yorum puanı]
+    roi: {hesap: "Ayda 30 gece × ~600 TL platform komisyonu", aylik_kazanc: 18000, aciklama: Rezervasyonların bir kısmını komisyonsuz direkt kanala taşımak}
+    mesaj: |-
+      Merhaba {firma} 🏨 Ben {gonderen} ({ajans}). {bolge} bölgesindeki konaklama işletmelerini incelerken sizi gördüm; {durum}.
+      Oteller ve pansiyonlar için komisyonsuz direkt rezervasyon alan, çok dilli bir site ve rezervasyon motoru kuruyoruz; platformlara giden komisyon cebinizde kalıyor.
+      Kısa bir örnek göndermemi ister misiniz?
+
+  - id: spor
+    ad: Spor Salonu, Pilates & Yoga
+    ikon: "🏋️"
+    takma_adlar: [spor, spor-salonu, gym, fitness, pilates, yoga]
+    oncelik: 7
+    fiyat_carpani: 1.0
+    eslesme:
+      guclu: [spor salonu, fitness, gym$, pilates, yoga, crossfit, kick boks, boks$, dovus, karate, taekwondo, judo, aikido, muay thai, wing tsun, dans okulu, dans$, dance, zumba, yuzme, tenis, personal trainer, reformer, spor merkezi, spor akademi]
+      zayif: [spor$, sport, athletic, club$]
+      kategoriler: [gym, pilates_studio, yoga_studio, dance_studio, martial_arts_club, fitness_trainer, swimming_pool, sport_or_fitness_facility, fitness_studio, sport_or_recreation_club, fitness_center, sports_club, leisure=fitness_centre, leisure=sports_centre, leisure=dance]
+    google_sorgulari: [spor salonu, pilates]
+    giris: Spor işletmelerinde kazanç yeni üyeden çok mevcut üyeyi tutmaktan gelir. Üyelik bitişleri, ödemeler ve ders kontenjanları elle takip edildikçe hem üye hem gelir kaçıyor.
+    sorunlar:
+      - Üyelik bitişleri ve ödemeler elle takip ediliyor; yenilemeler kaçıyor.
+      - Grup derslerine kayıt WhatsApp gruplarında; kontenjan karışıyor.
+      - Deneme dersi talepleri dağınık; yeni üye kazanımı tavsiyeye bağlı.
+    cozumler:
+      - id: uyelik_yonetimi
+        ad: Üyelik & Ödeme Takibi
+        aciklama: Üyelik başlangıç-bitiş, taksit/ödeme hatırlatma, dondurma işlemleri ve üye kartı.
+        fayda: Yenileme oranı artar, tahsilat düzenli olur.
+        oncelik: 1
+      - id: ders_rezervasyon
+        ad: Grup Dersi Rezervasyonu (Kontenjanlı)
+        aciklama: Pilates, yoga, kick-box gibi dersler için online kayıt, bekleme listesi ve iptal kuralları.
+        fayda: Kontenjan karmaşası biter, dersler tam kapasite çalışır.
+        oncelik: 1
+      - id: spor_site
+        ad: Salon Web Sitesi + Ders Programı
+        aciklama: Branşlar, eğitmenler, ders programı, fiyatlar ve deneme dersi butonu.
+        fayda: '"{bolge} spor salonu/pilates" aramalarında yeni üye kazanırsınız.'
+        oncelik: 1
+        durum: [yok]
+      - id: deneme_dersi
+        ad: Deneme Dersi & Üyelik Teklif Formu
+        aciklama: Ücretsiz/indirimli deneme dersi kaydı ve otomatik takip mesajları.
+        fayda: Meraklı ziyaretçi üyeye dönüşür.
+        oncelik: 2
+      - id: qr_giris
+        ad: QR ile Giriş & Doluluk Takibi
+        aciklama: Üye telefonundaki QR ile giriş; anlık doluluk ve yoğun saat raporu.
+        fayda: Kart/defter derdi biter, kapasite planlaması kolaylaşır.
+        oncelik: 3
+    paketler:
+      baslangic: [Grup dersi rezervasyonu, Google İşletme Profili düzenleme, WhatsApp Business kurulumu]
+      profesyonel: [Salon web sitesi + kendi alan adı (1 yıl), Üyelik & ödeme takibi, Grup dersi rezervasyonu (kontenjanlı), Deneme dersi formu, Aylık bakım]
+      premium: [Profesyonel paketteki her şey, QR ile giriş & doluluk takibi, Kişisel program/ölçüm takibi, Online ödeme, Yerel SEO]
+    basari_olcutleri: [Üyelik yenileme oranı, Aylık yeni üye sayısı, Ders doluluk oranı]
+    roi: {hesap: "Ayda 8 yeni veya yenilenen üye × 2.500 TL", aylik_kazanc: 20000, aciklama: Kaçan yenilemeleri ve deneme dersi taleplerini üyeliğe dönüştürmek}
+    mesaj: |-
+      Merhaba {firma} 💪 Ben {gonderen} ({ajans}). {bolge} bölgesindeki spor salonlarını incelerken sizi gördüm; {durum}.
+      Salonlar için üyelik/ödeme takibi ve kontenjanlı online ders rezervasyonu kuruyoruz; yenilemeler kaçmıyor, WhatsApp grup karmaşası bitiyor.
+      Kısa bir örnek göndermemi ister misiniz?
+
+  - id: egitim
+    ad: Kurs, Etüt, Sürücü Kursu & Kreş
+    ikon: "🎓"
+    takma_adlar: [egitim, kurs, etut, surucu-kursu, kres, anaokulu, dil-kursu]
+    oncelik: 7
+    fiyat_carpani: 1.0
+    eslesme:
+      guclu: [kurs$, kursu, kurslari, etut, dershane, lisesi, ilkokulu, ortaokulu, okullari, ozel ders, dil okulu, dil kursu, english, ingilizce, almanca, surucu kursu, kres, anaokulu, cocuk kulubu, muzik okulu, muzik kursu, sanat atolyesi, robotik, kodlama, matematik, lgs, yks, koleji, kolej, akademi, academy, egitim merkezi, egitim kurumlari, okul oncesi, montessori, gunduz bakim, yaz okulu, satranc]
+      zayif: [egitim, atolye, okul$]
+      kategoriler: [language_school, driving_school, preschool, elementary_school, middle_school, high_school, school, primary_school, secondary_school, amenity=school, tutoring_service, music_school, art_school, educational_service, vocational_and_technical_school, private_school, day_care_preschool, specialty_school, education, school_district_offices, child_care, amenity=driving_school, amenity=language_school, amenity=music_school, amenity=kindergarten, amenity=childcare, amenity=prep_school]
+    google_sorgulari: [kurs, sürücü kursu, kreş]
+    giris: Veliler ve öğrenciler kurum seçerken önce internette program, kadro ve başarılara bakıyor; kayıt döneminde telefona yetişemeyen kurum talebi rakibe kaptırıyor.
+    sorunlar:
+      - Kayıt dönemlerinde gelen talepler telefon ve WhatsApp'ta kayboluyor.
+      - Velilere ödeme, devamsızlık ve duyuru bildirimi elle yapılıyor.
+      - Ders programı ve sınıf doluluğu güncel paylaşılamıyor.
+    cozumler:
+      - id: online_kayit
+        ad: Online Ön Kayıt & Bilgi Formu
+        aciklama: Program seçimi, seviye tespiti/deneme dersi talebi ve veli iletişim bilgileri tek formda; otomatik geri dönüş mesajı.
+        fayda: Kayıt döneminde hiçbir talep kaybolmaz.
+        oncelik: 1
+      - id: egitim_site
+        ad: Kurum Web Sitesi (Programlar, Kadro, Başarılar)
+        aciklama: Programlar, eğitmen kadrosu, başarılar, fotoğraf galerisi ve kayıt butonu.
+        fayda: '"{bolge} kurs/kreş" aramalarında veliler sizi bulur ve güven duyar.'
+        oncelik: 1
+        durum: [yok]
+      - id: veli_bilgilendirme
+        ad: Veli Bilgilendirme Sistemi
+        aciklama: Devamsızlık, ödeme hatırlatma, duyuru ve gelişim raporları WhatsApp/SMS ile otomatik.
+        fayda: Veli memnuniyeti artar, idari yük azalır.
+        oncelik: 2
+      - id: odeme_takip_egitim
+        ad: Taksit & Ödeme Takibi
+        aciklama: Öğrenci bazlı taksit planı, otomatik hatırlatma ve tahsilat raporu.
+        fayda: Geciken ödemeler azalır.
+        oncelik: 2
+      - id: ders_programi
+        ad: Online Ders Programı & Sınıf Doluluğu
+        aciklama: Güncel ders programı, sınıf/kur doluluğu ve bekleme listesi.
+        fayda: Sınıflar dengeli dolar, bilgi talebi telefonları azalır.
+        oncelik: 3
+    paketler:
+      baslangic: [Online ön kayıt formu, Google İşletme Profili düzenleme, WhatsApp Business kurulumu]
+      profesyonel: [Kurum web sitesi + kendi alan adı (1 yıl), Online ön kayıt & deneme dersi formu, Taksit & ödeme takibi, Online ders programı, Aylık bakım]
+      premium: [Profesyonel paketteki her şey, Veli bilgilendirme sistemi, Online sınav/ödev modülü, Kayıt dönemi kampanya sayfaları, Yerel SEO]
+    basari_olcutleri: [Kayıt dönemi talep sayısı, Talepten kayda dönüşüm oranı, Geciken ödeme oranı]
+    roi: {hesap: "Ayda 5 ek kayıt × 8.000 TL", aylik_kazanc: 40000, aciklama: Kayıt döneminde kaybolan talepleri online forma ve hızlı geri dönüşe taşımak}
+    mesaj: |-
+      Merhaba {firma} 🎓 Ben {gonderen} ({ajans}). {bolge} bölgesindeki eğitim kurumlarını incelerken sizi gördüm; {durum}.
+      Kurslar ve kreşler için online ön kayıt, veli bilgilendirme ve ödeme takip sistemi kuruyoruz; kayıt döneminde hiçbir talep kaybolmuyor.
+      Kısa bir örnek göndermemi ister misiniz?
+
+  - id: veteriner_pet
+    ad: Veteriner & Pet Shop
+    ikon: "🐾"
+    takma_adlar: [veteriner, pet, petshop, pet-shop]
+    oncelik: 7
+    fiyat_carpani: 1.0
+    eslesme:
+      guclu: [veteriner, vet$, veterinary, petshop, pet shop, pet$, pet kuafor, pet otel, hayvan hastanesi, akvaryum, kedi, kopek, mama$]
+      zayif: [yem$, hayvan]
+      kategoriler: [veterinarian, pet_store, pet_groomer, animal_or_pet_service, animal_and_pet_store, pet_boarding, veterinary_care, pet_care, amenity=veterinary, shop=pet, shop=pet_grooming]
+    google_sorgulari: [veteriner, pet shop]
+    giris: Evcil hayvan sahipleri dostları için en iyisini istiyor ve veterinerini/pet shopunu internette araştırıyor. Aşı zamanını hatırlatan klinik, sahibinin gözünde güvenilir klinik oluyor.
+    sorunlar:
+      - Aşı ve parazit zamanları hayvan sahiplerine elle hatırlatılıyor ya da hiç hatırlatılmıyor.
+      - Randevu ve acil talepler telefonda.
+      - Pet shopta tekrar eden mama siparişleri takip edilmiyor; müşteri internetten alıyor.
+    cozumler:
+      - id: asi_hatirlatma
+        ad: Aşı & Kontrol Hatırlatma Sistemi
+        aciklama: Her hayvanın aşı karnesi dijitalde; zamanı gelen aşı ve parazit uygulamaları için otomatik mesaj.
+        fayda: Müşteri her aşıda size geri gelir; hayvan sağlığı aksamaz.
+        oncelik: 1
+      - id: vet_randevu
+        ad: Online Randevu
+        aciklama: Muayene, aşı, tıraş/bakım randevuları; otomatik onay ve hatırlatma.
+        fayda: Telefon yükü azalır, bekleme süresi kısalır.
+        oncelik: 1
+      - id: vet_site
+        ad: Klinik / Pet Shop Web Sitesi
+        aciklama: Hizmetler, ekip, acil iletişim, konum ve randevu butonu.
+        fayda: '"{bolge} veteriner/pet shop" aramalarında görünürsünüz.'
+        oncelik: 1
+        durum: [yok]
+      - id: mama_abonelik
+        ad: Mama Abonelik & Tekrar Sipariş
+        aciklama: Mama bitmeden "yeniden sipariş" hatırlatması; WhatsApp'tan tek tıkla sipariş ve kapıya teslim.
+        fayda: Düzenli ve öngörülebilir satış; müşteri internete kaçmaz.
+        oncelik: 2
+      - id: pet_kuafor_otel
+        ad: Pet Kuaför & Pansiyon Rezervasyonu
+        aciklama: Bakım ve konaklama için tarih/saat seçimi, kapora ve fotoğraflı bilgilendirme.
+        fayda: Yüksek kârlı hizmetler planlı dolar.
+        oncelik: 3
+    paketler:
+      baslangic: [Online randevu sistemi, Google İşletme Profili düzenleme, WhatsApp Business ürün kataloğu]
+      profesyonel: [Klinik/pet shop web sitesi + kendi alan adı (1 yıl), Aşı & kontrol hatırlatma sistemi, Dijital hasta (hayvan) kartı, Online randevu, Aylık bakım]
+      premium: [Profesyonel paketteki her şey, Mama abonelik & tekrar sipariş, Pet kuaför & pansiyon rezervasyonu, Online ödeme, Yerel SEO]
+    basari_olcutleri: [Hatırlatmayla gelen aşı/kontrol sayısı, Aylık randevu sayısı, Tekrar eden mama siparişi]
+    roi: {hesap: "Ayda 25 ek aşı/kontrol × 800 TL", aylik_kazanc: 20000, aciklama: Unutulan aşı ve kontrolleri otomatik hatırlatmayla geri getirmek}
+    mesaj: |-
+      Merhaba {firma} 🐾 Ben {gonderen} ({ajans}). {bolge} bölgesindeki veteriner ve pet shopları incelerken sizi gördüm; {durum}.
+      Aşı zamanı gelen hayvanların sahiplerine otomatik hatırlatma giden, online randevulu bir sistem kuruyoruz; müşteri her aşıda size geri geliyor.
+      Kısa bir örnek göndermemi ister misiniz?
+
+  - id: hukuk_finans
+    ad: Hukuk, Mali Müşavir, Sigorta & Danışmanlık
+    ikon: "⚖️"
+    takma_adlar: [hukuk, avukat, muhasebe, mali-musavir, sigorta, danismanlik]
+    oncelik: 6
+    fiyat_carpani: 1.1
+    eslesme:
+      guclu: [avukat, hukuk, law$, attorney, mali musavir, smmm, ymm, muhasebe, muhasebeci, bagimsiz denetim, sigorta, insurance, tercume, ceviri, yeminli, osgb, is guvenligi, patent, marka tescil, insan kaynaklari, kredi danisman, finans danisman]
+      zayif: [danismanlik, consulting, musavirlik, ofis$]
+      kategoriler: [attorney_or_law_firm, legal_service, accountant, financial_advising, insurance_agency, translating_and_interpreting_service, employment_agency, occupational_safety, financial_service, auto_insurance, investing, trusts, lawyer, accounting, office=lawyer, office=accountant, office=insurance, office=tax_advisor, office=consulting, office=financial, office=employment_agency, office=translator]
+    google_sorgulari: [avukat, mali müşavir, sigorta acentesi]
+    giris: Hizmet sektöründe müşteri, birlikte çalışacağı profesyoneli seçmeden önce internette araştırıyor. Evrak alışverişinin WhatsApp ve e-posta arasında dağılması ise hem zaman kaybı hem güvenlik riski.
+    uyari: Avukatlar için reklam yasağı (Avukatlık Kanunu md. 55 ve TBB Reklam Yasağı Yönetmeliği), mali müşavirler için meslek odası kuralları geçerlidir; site yalnızca bilgilendirme amaçlı olmalı, iş getirme amaçlı reklam yapılmamalıdır.
+    sorunlar:
+      - Müvekkil ve mükellef evrakları WhatsApp ile e-posta arasında dağılıyor.
+      - Beyanname, duruşma, poliçe yenileme ve ödeme tarihlerinin hatırlatılması elle yapılıyor.
+      - Bilgilendirici, güven veren ve mevzuata uygun bir web varlığı yok.
+    cozumler:
+      - id: kurumsal_bilgi_site
+        ad: Bilgilendirici Kurumsal Site (Mevzuata Uygun)
+        aciklama: Uzmanlık alanları, ekip, iletişim, sık sorulan sorular ve rehber içerikler; reklam içermeyen yapı.
+        fayda: Sizi araştıran müşteri profesyonel ve güven veren bir tabloyla karşılaşır.
+        oncelik: 1
+        durum: [yok]
+      - id: evrak_portali
+        ad: Müvekkil/Mükellef Evrak Portalı
+        aciklama: Belgelerin güvenli yüklenmesi, eksik evrak listesi ve KVKK uyumlu saklama.
+        fayda: Evrak kovalamak biter, veriler güvende olur.
+        oncelik: 1
+      - id: tarih_hatirlatma
+        ad: Beyanname, Duruşma & Yenileme Hatırlatmaları
+        aciklama: Müşteri bazlı kritik tarihler için otomatik WhatsApp/e-posta hatırlatmaları.
+        fayda: Kaçan tarih ve ceza riski azalır.
+        oncelik: 2
+      - id: sigorta_teklif
+        ad: Online Sigorta Teklif Talep Formu
+        aciklama: Kasko, trafik, DASK, konut ve sağlık için hızlı teklif talebi; poliçe yenileme hatırlatması.
+        fayda: Yenileme dönemindeki müşteri rakibe gitmez.
+        oncelik: 2
+      - id: ofis_randevu
+        ad: Online Görüşme Randevusu
+        aciklama: Yüz yüze veya online görüşme için uygun saat seçimi.
+        fayda: Telefon trafiği azalır, takvim düzenlenir.
+        oncelik: 3
+    paketler:
+      baslangic: [Google İşletme Profili düzenleme, Online görüşme randevusu, WhatsApp Business kurulumu]
+      profesyonel: [Bilgilendirici kurumsal site + kendi alan adı (1 yıl), Online görüşme randevusu, Kritik tarih hatırlatmaları, KVKK aydınlatma metni ve çerez yapısı, Aylık bakım]
+      premium: [Profesyonel paketteki her şey, Müvekkil/mükellef evrak portalı, Online teklif/talep formları, Rehber içerik yazımı (ayda 2), SEO]
+    basari_olcutleri: [Siteden gelen görüşme talebi, Evrak tamamlama süresi, Kaçırılan kritik tarih sayısı]
+    roi: {hesap: "Ayda 2 ek müşteri × 10.000 TL", aylik_kazanc: 20000, aciklama: Profesyonel dijital varlıkla güven kazanıp yeni müşteri almak}
+    mesaj: |-
+      Merhaba {firma} 👋 Ben {gonderen} ({ajans}). {bolge} bölgesindeki ofisleri incelerken sizi gördüm; {durum}.
+      Hukuk, mali müşavirlik ve danışmanlık ofisleri için mevzuata uygun bilgilendirme sitesi ve güvenli evrak portalı kuruyoruz; evrak kovalamak bitiyor.
+      Kısa bir örnek göndermemi ister misiniz?
+
+  - id: yapi_tadilat
+    ad: Yapı, Tadilat & Usta Hizmetleri
+    ikon: "🔧"
+    takma_adlar: [yapi, tadilat, tesisat, insaat, usta, hirdavat, boya, elektrikci]
+    oncelik: 8
+    fiyat_carpani: 1.0
+    eslesme:
+      guclu: [insaat, yapi market, yapi$, hirdavat, nalbur, boya$, boyaci, badana, seramik, fayans, parke, laminat, alci, siva, izolasyon, yalitim, cati$, tesisat, tesisatci, dogalgaz, kombi, klima, elektrikci, elektrik$, cilingir, aluminyum, pvc, pimapen, dograma, celik kapi, kapi$, mermer, granit, tadilat, mimarlik, mimari, muhendislik, peyzaj, havuz, asansor, jenerator, gunes enerji, solar, ilaclama, kepenk, panjur, cam balkon, sineklik, su kacak, tikaniklik, kaynak$, demir dograma, ferforje, cam$, ayna$]
+      zayif: [usta$, dekorasyon, teknik$, metal$, yapi]
+      kategoriler: [building_or_construction_service, contractor, hardware_store, building_supply_store, home_improvement_store, hvac_service, electrician, plumbing, windows_installation, glass_and_mirror_sales_service, elevator_service, home_security, solar_installation, damage_restoration, handyman, carpenter, landscaping, pest_control_service, key_and_locksmith, architectural_designer, engineering_service, home_service, paint_store, roofing, flooring_store, general_contractor, plumber, painter, roofing_contractor, locksmith, shop=hardware, shop=doityourself, shop=paint, shop=tiles, shop=bathroom_furnishing, shop=glaziery, shop=locksmith, craft=electrician, craft=plumber, craft=painter, craft=tiler, craft=hvac, craft=roofer, craft=glaziery, craft=metal_construction, office=architect]
+    google_sorgulari: [tesisatçı, hırdavat, inşaat firması, boya badana]
+    giris: Usta ve tadilat hizmeti arayan müşteri önce Google'a "yakınımdaki tesisatçı/boyacı" yazıyor ve ilk çıkanları arıyor. Sitesi ve iş fotoğrafları olmayan usta, işinde ne kadar iyi olursa olsun bu listeye giremiyor.
+    sorunlar:
+      - '"Yakınımdaki tesisatçı/boyacı" aramalarında sitesi ve düzenli profili olmayan usta görünmüyor.'
+      - Keşif talepleri ve fiyat teklifleri telefonda, kâğıtta kalıyor.
+      - Yapılan işlerin önce/sonra fotoğrafları referans olarak kullanılmıyor.
+    cozumler:
+      - id: hizmet_sitesi
+        ad: Hizmet Sitesi + Yerel SEO
+        aciklama: '"{bolge} tesisatçı" gibi aramalarda çıkan, hizmet bölgeleri, iş fotoğrafları ve tek tık arama/WhatsApp butonu olan site.'
+        fayda: Reklam vermeden bölgenizdeki aramalardan iş gelir.
+        oncelik: 1
+        durum: [yok]
+      - id: kesif_formu
+        ad: Online Keşif & Fiyat Teklif Formu
+        aciklama: Müşteri fotoğraf ve ölçü yükleyerek keşif ister; teklif PDF olarak hazırlanıp WhatsApp'tan gönderilir.
+        fayda: Boşa giden keşif ziyaretleri azalır, teklifler profesyonel görünür.
+        oncelik: 1
+      - id: is_galerisi
+        ad: Önce/Sonra İş Galerisi & Referanslar
+        aciklama: Tamamlanan işlerin fotoğrafları ve müşteri referansları düzenli bir galeride.
+        fayda: Yeni müşteri işinizi görerek güvenir, fiyat pazarlığı azalır.
+        oncelik: 2
+      - id: yapi_market_stok
+        ad: Yapı Market / Hırdavat Stok & Cari Takibi
+        aciklama: Barkodlu stok, usta ve firma cari hesapları, tahsilat hatırlatmaları.
+        fayda: Stok kaybı ve unutulan alacak azalır.
+        oncelik: 2
+      - id: periyodik_bakim
+        ad: Periyodik Bakım Hatırlatma
+        aciklama: Kombi, klima ve asansör gibi periyodik işler için müşteriye otomatik hatırlatma.
+        fayda: Her yıl tekrar eden iş garantilenir.
+        oncelik: 3
+    paketler:
+      baslangic: [Google İşletme Profili + iş fotoğrafları, WhatsApp Business hızlı teklif şablonları, Online keşif talep formu]
+      profesyonel: [Hizmet sitesi + kendi alan adı (1 yıl), Online keşif & fiyat teklif formu, Önce/sonra iş galerisi, Google yorum toplama sistemi, Aylık bakım]
+      premium: [Profesyonel paketteki her şey, Yerel SEO (5 hizmet bölgesi sayfası), Periyodik bakım hatırlatma, Stok & cari takibi (mağazalar için), Aylık rapor]
+    basari_olcutleri: [Aylık keşif talebi, Tekliften işe dönüşüm oranı, Google'dan gelen arama sayısı]
+    roi: {hesap: "Ayda 2 ek iş × 20.000 TL", aylik_kazanc: 40000, aciklama: Bölge aramalarından ve online keşif formundan ek iş almak}
+    mesaj: |-
+      Merhaba {firma} 🔧 Ben {gonderen} ({ajans}). {bolge} bölgesindeki ustaları ve yapı firmalarını incelerken sizi gördüm; {durum}.
+      "Yakınımdaki tesisatçı/usta" aramalarında çıkan bir hizmet sitesi ve fotoğraflı online keşif formu kuruyoruz; reklam vermeden bölgenizden iş geliyor.
+      Kısa bir örnek göndermemi ister misiniz?
+
+  - id: temizlik_terzi
+    ad: Kuru Temizleme, Halı Yıkama & Terzi
+    ikon: "🧺"
+    takma_adlar: [temizlik, kuru-temizleme, hali-yikama, terzi]
+    oncelik: 6
+    fiyat_carpani: 0.8
+    eslesme:
+      guclu: [kuru temizleme, camasir, laundry, hali yikama, koltuk yikama, yorgan yikama, temizlik, utu$, terzi, tadilat terzi, lostra, ayakkabi tamir, fermuar, dry clean]
+      zayif: [yikama$]
+      kategoriler: [dry_cleaning, laundry_service, carpet_cleaning, sewing_and_alterations, shoe_repair, home_cleaning, tailor, laundry, dry_cleaner, shop=dry_cleaning, shop=laundry, shop=tailor, craft=tailor, craft=shoemaker]
+    google_sorgulari: [kuru temizleme, halı yıkama, terzi]
+    giris: Bu işlerde müşteri memnuniyeti "zamanında ve kaybolmadan" teslime bağlı. Fiş ve defterle yürüyen takip, karışıklık ve sürekli "hazır mı" telefonları demek.
+    sorunlar:
+      - Teslim alınan ürünler fiş ve defterle takip ediliyor; karışıklık ve kayıp riski var.
+      - '"Halım/elbisem hazır mı?" telefonları bitmiyor.'
+      - Adresten alım ve teslim randevuları dağınık.
+    cozumler:
+      - id: siparis_takip_qr
+        ad: Sipariş & Teslim Takibi (QR Fiş)
+        aciklama: Her siparişe QR'lı dijital fiş; ürün, fiyat, teslim tarihi ve aşama bilgisi.
+        fayda: Karışıklık ve kayıp biter, müşteri durumu kendisi görür.
+        oncelik: 1
+      - id: hazir_mesaji
+        ad: '"Siparişiniz Hazır" Otomatik Mesajı'
+        aciklama: Sipariş hazır olduğunda müşteriye otomatik WhatsApp/SMS gider.
+        fayda: '"Hazır mı?" telefonları biter, ürünler daha hızlı teslim alınır.'
+        oncelik: 1
+      - id: temizlik_site
+        ad: Hizmet Sitesi + Fiyat Listesi
+        aciklama: Hizmetler, fiyatlar, hizmet bölgeleri ve sipariş butonu.
+        fayda: '"{bolge} halı yıkama/kuru temizleme" aramalarında görünürsünüz.'
+        oncelik: 1
+        durum: [yok]
+      - id: adresten_alim
+        ad: Adresten Alım/Teslim Randevusu
+        aciklama: Müşteri uygun alım saatini seçer; günlük servis rotası listesi çıkar.
+        fayda: Servis aracı verimli kullanılır, yeni müşteri kazanılır.
+        oncelik: 2
+      - id: kurumsal_abonelik
+        ad: Kurumsal Abonelik Hizmetleri
+        aciklama: Otel, restoran ve ofisler için düzenli yıkama/temizlik aboneliği ve aylık faturalama.
+        fayda: Düzenli, öngörülebilir gelir.
+        oncelik: 3
+    paketler:
+      baslangic: ['"Siparişiniz hazır" mesajı', Google İşletme Profili düzenleme, WhatsApp Business fiyat kataloğu]
+      profesyonel: [Hizmet sitesi + kendi alan adı (1 yıl), Sipariş & teslim takibi (QR fiş), Otomatik hazır mesajı, Adresten alım randevusu, Aylık bakım]
+      premium: [Profesyonel paketteki her şey, Kurumsal abonelik modülü, Servis rota listesi, Online ödeme, Yerel SEO]
+    basari_olcutleri: [Aylık sipariş sayısı, '"Hazır mı" arama sayısı', Adresten alım talebi]
+    roi: {hesap: "Ayda 40 ek sipariş × 450 TL", aylik_kazanc: 18000, aciklama: Online görünürlük ve adresten alım hizmetiyle yeni müşteri kazanmak}
+    mesaj: |-
+      Merhaba {firma} 👋 Ben {gonderen} ({ajans}). {bolge} bölgesindeki işletmeleri incelerken sizi gördüm; {durum}.
+      Kuru temizleme, halı yıkama ve terziler için QR fişli sipariş takibi ve "siparişiniz hazır" otomatik mesajı kuruyoruz; karışıklık ve "hazır mı" telefonları bitiyor.
+      Kısa bir örnek göndermemi ister misiniz?
+
+  - id: kuyumcu
+    ad: Kuyumcu & Döviz
+    ikon: "💍"
+    takma_adlar: [kuyumcu, altin, doviz]
+    oncelik: 7
+    fiyat_carpani: 1.1
+    eslesme:
+      guclu: [kuyumcu, kuyum, altin$, pirlanta, mucevher, jewelry, jewellery, gold$, sarraf, doviz, saat$, saatci, gumus]
+      zayif: []
+      kategoriler: [jewelry_store, jewelry_and_watches_manufacturer, watch_store, currency_exchange, shop=jewelry, shop=watches, amenity=bureau_de_change]
+    google_sorgulari: [kuyumcu]
+    giris: Kuyumcu müşterisi güven ve güncel fiyat ister. Vitrindeki fiyat ekranı ve ürünler internette görünmediğinde, özellikle nişan-düğün müşterisi araştırmasını başka kuyumcuda tamamlıyor.
+    sorunlar:
+      - Güncel altın fiyatları sürekli telefonla soruluyor; fiyat ekranı elle güncelleniyor.
+      - Ürünler sadece vitrinde; müşteri internetten bakıp gelmek istiyor.
+      - Nişan, düğün, doğum gibi özel gün müşterileri sonradan geri çağrılmıyor.
+    cozumler:
+      - id: canli_altin
+        ad: Canlı Altın/Döviz Fiyat Ekranı & Web Fiyat Tablosu
+        aciklama: Mağaza TV'sinde ve sitenizde otomatik güncellenen altın ve döviz fiyatları; kendi kâr marjınızla.
+        fayda: Fiyat soruları azalır, müşteri güncel fiyatı görerek gelir.
+        oncelik: 1
+      - id: kuyumcu_site
+        ad: Kuyumcu Web Sitesi + Ürün Kataloğu
+        aciklama: Koleksiyonlar, alyans/tektaş katalogları, fiyat ekranı ve WhatsApp'tan bilgi butonu.
+        fayda: '"{bolge} kuyumcu" aramalarında güven veren bir vitrin.'
+        oncelik: 1
+        durum: [yok]
+      - id: katalog_kuyum
+        ad: WhatsApp & Instagram Ürün Kataloğu
+        aciklama: Ürün kodlu katalog; müşteri ürünü seçip WhatsApp'tan sorar.
+        fayda: Mağazaya gelmeden ürün seçen hazır müşteri gelir.
+        oncelik: 2
+      - id: ozel_gun_kart
+        ad: Özel Gün Hatırlatma & Müşteri Kartı
+        aciklama: Evlilik yıl dönümü, doğum günü gibi tarihler için izinli hatırlatma mesajları.
+        fayda: Özel günlerde müşteri ilk sizi hatırlar.
+        oncelik: 2
+      - id: kuyum_stok
+        ad: Gram Bazlı Ürün & Stok Takibi
+        aciklama: Ürün, ayar, gram ve işçilik bazlı stok; tamir/sipariş takibi.
+        fayda: Stok sayımı ve kayıp riski azalır.
+        oncelik: 3
+    paketler:
+      baslangic: [Canlı altın/döviz fiyat ekranı (mağaza TV'si), Google İşletme Profili düzenleme, WhatsApp Business ürün kataloğu]
+      profesyonel: [Kuyumcu web sitesi + kendi alan adı (1 yıl), Sitede canlı fiyat tablosu, Ürün kataloğu (100 ürün), Özel gün hatırlatma, Aylık bakım]
+      premium: [Profesyonel paketteki her şey, Gram bazlı stok & tamir takibi, Sınırsız ürün, Online ödeme / kapora, Yerel SEO]
+    basari_olcutleri: [Katalogdan gelen ürün talebi, Fiyat soran arama sayısı, Özel gün dönüşleri]
+    roi: {hesap: "Ayda 5 ek satış × 10.000 TL ciro", aylik_kazanc: 50000, aciklama: İnternette araştırma yapan nişan/düğün müşterisini mağazaya çekmek}
+    mesaj: |-
+      Merhaba {firma} 💍 Ben {gonderen} ({ajans}). {bolge} bölgesindeki kuyumcuları incelerken sizi gördüm; {durum}.
+      Kuyumcular için mağaza ekranında ve sitede canlı altın fiyatı gösteren, ürün katalogu olan bir sistem kuruyoruz; fiyat soran telefonlar azalıyor.
+      Kısa bir örnek göndermemi ister misiniz?
+
+  - id: optik
+    ad: Optik
+    ikon: "👓"
+    takma_adlar: [optik, gozluk, lens]
+    oncelik: 6
+    fiyat_carpani: 1.0
+    eslesme:
+      guclu: [optik, optic, gozluk, gunes gozlugu, lens$, kontakt lens, optisyen]
+      zayif: []
+      kategoriler: [eyewear_store, optometry, optician, eyewear_and_optician, shop=optician]
+    google_sorgulari: [optik]
+    giris: Gözlük alacak müşteri modelleri internetten inceliyor; lens kullanıcıları ise yenileme zamanında en kolay ulaştığı yerden alıyor.
+    sorunlar:
+      - Reçeteli gözlük ve lens siparişlerinin hazır olduğu elle bildiriliyor.
+      - Lens yenileme zamanı gelen müşteri hatırlatılmıyor; internetten alıyor.
+      - Çerçeve modelleri internette görünmüyor.
+    cozumler:
+      - id: cerceve_katalog
+        ad: Çerçeve & Güneş Gözlüğü Kataloğu
+        aciklama: Marka, model ve renk filtreli katalog; "Mağazada dene" randevusu.
+        fayda: Müşteri modeli seçip gelir, satış hızlanır.
+        oncelik: 1
+      - id: optik_site
+        ad: Optik Web Sitesi
+        aciklama: Markalar, hizmetler, konum ve randevu butonu olan site.
+        fayda: '"{bolge} optik" aramalarında görünürsünüz.'
+        oncelik: 1
+        durum: [yok]
+      - id: lens_hatirlatma
+        ad: Lens Yenileme & Kontrol Hatırlatma
+        aciklama: Lens kullanım süresine göre otomatik yenileme hatırlatması ve WhatsApp'tan sipariş.
+        fayda: Lens müşterisi internete kaçmaz, düzenli satış olur.
+        oncelik: 2
+      - id: gozluk_hazir
+        ad: Gözlük Sipariş Takibi & "Hazır" Mesajı
+        aciklama: Sipariş aşamaları ve hazır olunca otomatik mesaj.
+        fayda: Telefon trafiği azalır, teslim hızlanır.
+        oncelik: 2
+      - id: sanal_deneme
+        ad: Sanal Gözlük Deneme
+        aciklama: Müşteri çerçeveleri telefon kamerasıyla yüzünde dener.
+        fayda: Online kararsızlık azalır.
+        oncelik: 3
+    paketler:
+      baslangic: [Google İşletme Profili + marka fotoğrafları, WhatsApp Business katalog, '"Hazır" mesajı şablonları']
+      profesyonel: [Optik web sitesi + kendi alan adı (1 yıl), Çerçeve kataloğu, Lens yenileme hatırlatma, Gözlük sipariş takibi, Aylık bakım]
+      premium: [Profesyonel paketteki her şey, Sanal gözlük deneme (seçili modeller), Online lens satışı, Yerel SEO]
+    basari_olcutleri: [Lens yenileme satışı, Katalogdan gelen talep, Aylık randevu]
+    roi: {hesap: "Ayda 10 ek satış × 3.000 TL", aylik_kazanc: 30000, aciklama: Lens yenilemelerini ve internetten bakan müşteriyi mağazaya çekmek}
+    mesaj: |-
+      Merhaba {firma} 👓 Ben {gonderen} ({ajans}). {bolge} bölgesindeki optikleri incelerken sizi gördüm; {durum}.
+      Optikler için çerçeve kataloğu ve lens yenileme hatırlatma sistemi kuruyoruz; lens müşterisi internete kaçmıyor.
+      Kısa bir örnek göndermemi ister misiniz?
+
+  - id: cicek_hediye
+    ad: Çiçekçi, Hediyelik & Hobi
+    ikon: "💐"
+    takma_adlar: [cicekci, cicek, hediyelik, oyuncak, hobi]
+    oncelik: 7
+    fiyat_carpani: 0.9
+    eslesme:
+      guclu: [cicek, cicekci, flower, florist, hediyelik, hediye, oyuncak, hobi, parti malzeme, balon, mum$, el yapimi, nakis, orgu, kitap kafe, zuccaciye, souvenir]
+      zayif: [gift, sanat$]
+      kategoriler: [florist, flowers_and_gifts_store, gift_shop, souvenir_store, party_supply_store, toy_store, hobby_shop, arts_crafts_and_hobby_store, nursery_and_gardening_store, candle_store, shop=florist, shop=gift, shop=toys, shop=craft, shop=party, shop=garden_centre]
+    google_sorgulari: [çiçekçi, hediyelik eşya]
+    giris: Çiçek ve hediye alışverişi çoğu zaman son dakikada ve telefondan yapılır; siparişini en kolay verebildiği yeri seçen müşteri, komisyonlu platformlara gidiyor.
+    sorunlar:
+      - Siparişler telefonda ve WhatsApp'ta; adres, kart notu ve teslim saati karışıyor.
+      - Sevgililer Günü, Anneler Günü gibi yoğun günlerde sipariş yönetimi zorlaşıyor.
+      - Çiçeksepeti gibi platformların komisyonu yüksek.
+    cozumler:
+      - id: online_cicek
+        ad: Online Sipariş Sitesi (Aynı Gün Teslimat)
+        aciklama: Ürünler, teslimat bölgesi ve saat aralığı, kart notu ve online ödeme.
+        fayda: Komisyonsuz 7/24 sipariş alırsınız.
+        oncelik: 1
+      - id: siparis_paneli_cicek
+        ad: Sipariş & Teslimat Paneli
+        aciklama: Tüm siparişler (telefon, WhatsApp, site) tek ekranda; kurye listesi ve teslim fotoğrafı.
+        fayda: Yoğun günlerde hata ve gecikme azalır.
+        oncelik: 1
+      - id: ozel_gun_servisi
+        ad: Özel Gün Hatırlatma Servisi
+        aciklama: Müşterinin önemli tarihlerinden önce (izinli) hatırlatma ve tek tık sipariş.
+        fayda: Müşteri her özel günde size döner.
+        oncelik: 2
+      - id: kurumsal_cicek
+        ad: Kurumsal Abonelik (Ofis Çiçekleri, Açılış Çelenkleri)
+        aciklama: Firmalara düzenli çiçek, açılış ve tebrik siparişleri için kurumsal hesap.
+        fayda: Düzenli ve yüksek tutarlı siparişler.
+        oncelik: 3
+      - id: hediye_katalog
+        ad: WhatsApp Hediye Kataloğu
+        aciklama: Fiyatlı ürün kataloğu ve hızlı sipariş şablonu.
+        fayda: Mesajdan siparişe geçiş hızlanır.
+        oncelik: 2
+        durum: [yok]
+    paketler:
+      baslangic: [WhatsApp hediye kataloğu, Google İşletme Profili düzenleme, Sipariş mesaj şablonları]
+      profesyonel: [Online sipariş sitesi + kendi alan adı (1 yıl), Teslimat bölgesi ve saat seçimi, Sipariş & teslimat paneli, Online ödeme, Aylık bakım]
+      premium: [Profesyonel paketteki her şey, Özel gün hatırlatma servisi, Kurumsal abonelik modülü, Yoğun gün kampanya sayfaları, Yerel SEO]
+    basari_olcutleri: [Aylık online sipariş, Ödenmeyen platform komisyonu, Özel gün tekrar siparişi]
+    roi: {hesap: "Ayda 30 ek sipariş × 900 TL", aylik_kazanc: 27000, aciklama: Platformlara giden siparişleri komisyonsuz kendi sitenize çekmek}
+    mesaj: |-
+      Merhaba {firma} 💐 Ben {gonderen} ({ajans}). {bolge} bölgesindeki çiçekçi ve hediyelikçileri incelerken sizi gördüm; {durum}.
+      Aynı gün teslimatlı, komisyonsuz online sipariş sitesi ve sipariş-teslimat paneli kuruyoruz; yoğun günlerde siparişler karışmıyor.
+      Kısa bir örnek göndermemi ister misiniz?
+
+  - id: teknoloji_servis
+    ad: Telefon, Elektronik & Teknik Servis
+    ikon: "📱"
+    takma_adlar: [telefoncu, gsm, elektronik, bilgisayar, teknik-servis]
+    oncelik: 6
+    fiyat_carpani: 0.9
+    eslesme:
+      guclu: [gsm$, telefon, iphone, elektronik, bilgisayar, computer, teknik servis, teknoloji, beyaz esya, guvenlik kamera, kamera sistem, uydu, ses sistem, notebook, laptop, tablet, playstation tamir, ekran degisim, cep telefon]
+      zayif: [iletisim$, teknik$, tamir]
+      kategoriler: [mobile_phone_store, electronics_store, computer_store, it_service_and_computer_repair, appliance_repair_service, appliance_store, electronics_repair_shop, camera_and_photography_store, audio_visual_equipment_store, telecommunications_company, computer_hardware_company, cell_phone_store, electronics_repair, shop=mobile_phone, shop=electronics, shop=computer, shop=appliance, shop=hifi, craft=electronics_repair]
+    google_sorgulari: [telefoncu, teknik servis, bilgisayar tamiri]
+    giris: Cihazı bozulan müşteri en hızlı ve en şeffaf servisi arar. Kâğıt fişle yürüyen takip, "cihazım hazır mı" telefonları ve güven sorunu demek.
+    sorunlar:
+      - Tamire gelen cihazların takibi kâğıt fişle; "cihazım hazır mı" telefonları bitmiyor.
+      - İkinci el alım-satım ilanları dağınık, internette görünmüyor.
+      - Aksesuar ve parça stoğu takip edilmiyor.
+    cozumler:
+      - id: teknik_servis_takip
+        ad: Teknik Servis Takip Sistemi (QR Fiş)
+        aciklama: Cihaz kabul formu, arıza-onay-hazır aşamaları; müşteri durumu QR ile görür, hazır olunca mesaj alır.
+        fayda: Telefon trafiği biter, şeffaflık güven ve tavsiye getirir.
+        oncelik: 1
+      - id: online_ariza
+        ad: Online Arıza Kaydı & Ön Fiyat
+        aciklama: Müşteri arızayı ve cihaz modelini yazar; ön fiyat ve randevu alır.
+        fayda: Dükkâna gelmeden önce iş garantilenir.
+        oncelik: 2
+      - id: teknoloji_site
+        ad: Servis & Mağaza Web Sitesi
+        aciklama: Hizmetler, fiyat aralıkları, markalar ve iletişim.
+        fayda: '"{bolge} telefon tamiri/teknik servis" aramalarında görünürsünüz.'
+        oncelik: 1
+        durum: [yok]
+      - id: ikinci_el_vitrin
+        ad: İkinci El Cihaz Vitrin Sayfası
+        aciklama: Satılık cihazlar fotoğraf, durum ve garanti bilgisiyle; "Cihazımı sat" formu.
+        fayda: İkinci el alım-satım hızlanır.
+        oncelik: 2
+      - id: aksesuar_stok
+        ad: Aksesuar & Parça Stok Takibi
+        aciklama: Barkodlu stok, kritik stok uyarısı ve satış raporu.
+        fayda: Stok kaybı azalır, doğru ürün sipariş edilir.
+        oncelik: 3
+    paketler:
+      baslangic: [Servis "cihazınız hazır" mesajı, Google İşletme Profili düzenleme, WhatsApp Business kurulumu]
+      profesyonel: [Servis & mağaza web sitesi + kendi alan adı (1 yıl), Teknik servis takip sistemi (QR fiş), Online arıza kaydı, Aylık bakım]
+      premium: [Profesyonel paketteki her şey, İkinci el cihaz vitrin sayfası, Aksesuar & parça stok takibi, Yerel SEO]
+    basari_olcutleri: [Aylık servis kaydı, '"Hazır mı" arama sayısı', Online arıza talebi]
+    roi: {hesap: "Ayda 20 ek servis kaydı × 1.200 TL", aylik_kazanc: 24000, aciklama: Şeffaf takip ve online görünürlükle servis müşterisini artırmak}
+    mesaj: |-
+      Merhaba {firma} 📱 Ben {gonderen} ({ajans}). {bolge} bölgesindeki teknik servisleri incelerken sizi gördüm; {durum}.
+      Müşterinin cihaz durumunu QR fişle kendisinin görebildiği bir servis takip sistemi kuruyoruz; "cihazım hazır mı" telefonları bitiyor.
+      Kısa bir örnek göndermemi ister misiniz?
+
+  - id: organizasyon_foto
+    ad: Düğün, Organizasyon & Fotoğraf
+    ikon: "📸"
+    takma_adlar: [organizasyon, dugun, fotograf, fotografci]
+    oncelik: 7
+    fiyat_carpani: 1.0
+    eslesme:
+      guclu: [organizasyon, dugun, nikah, kina$, davet, fotograf, foto$, photography, photo$, drone cekim, dj$, ses isik, catering, ikram, balon susleme, nisan, sunnet, after party, etkinlik]
+      zayif: [event, studio$, studyo, film$, video$]
+      kategoriler: [wedding_planning, event_photography_service, photographer, wedding_venue, event_venue, party_and_event_planning, event_planning, banquet_hall, videographer, shop=photo, craft=photographer, amenity=events_venue]
+    google_sorgulari: [düğün organizasyon, fotoğrafçı]
+    giris: Düğün ve organizasyon müşterisi aylar önceden araştırıyor, portfolyoyu inceliyor ve tarih müsaitliğini soruyor. Bu soruya anında cevap veren, işlerini sergileyen firma kaporayı alıyor.
+    sorunlar:
+      - Tarih müsaitliği sürekli soruluyor; çift rezervasyon riski var.
+      - Kapora, sözleşme ve ödeme planı elle takip ediliyor.
+      - Portfolyo sadece Instagram'da; Google'da görünmüyor.
+    cozumler:
+      - id: musaitlik_takvimi
+        ad: Online Müsaitlik Takvimi & Kaporalı Rezervasyon
+        aciklama: Dolu/boş tarihler, paket seçimi ve online kapora ile kesin rezervasyon.
+        fayda: Tarih soruları ve çift rezervasyon riski biter.
+        oncelik: 1
+      - id: portfolyo_site_org
+        ad: Portfolyo Web Sitesi (Galeri & Video)
+        aciklama: Düğün/organizasyon galerileri, videolar, paketler ve referanslar.
+        fayda: '"{bolge} düğün fotoğrafçısı/organizasyon" aramalarında görünürsünüz.'
+        oncelik: 1
+        durum: [yok]
+      - id: dijital_davetiye
+        ad: Dijital Davetiye & Katılım (LCV) Sayfası
+        aciklama: Çiftlere/ev sahiplerine özel davetiye sayfası; katılım bildirimi ve konum.
+        fayda: Pakete eklenecek, yüksek kârlı yeni bir ürün.
+        oncelik: 2
+      - id: foto_teslim
+        ad: Online Fotoğraf Seçim & Teslim Galerisi
+        aciklama: Müşteri fotoğrafları şifreli galeride görür, albüm seçimini online yapar.
+        fayda: Teslim ve seçim süreci hızlanır, USB/disk derdi biter.
+        oncelik: 2
+      - id: sozlesme_odeme
+        ad: Online Sözleşme & Ödeme Planı
+        aciklama: Paket sözleşmesi online onay, taksit planı ve ödeme hatırlatma.
+        fayda: Tahsilat düzenli olur, anlaşmazlık azalır.
+        oncelik: 3
+    paketler:
+      baslangic: [Google İşletme Profili + portfolyo fotoğrafları, WhatsApp Business paket kataloğu, Müsaitlik sorgu formu]
+      profesyonel: [Portfolyo web sitesi + kendi alan adı (1 yıl), Online müsaitlik takvimi & kaporalı rezervasyon, Online fotoğraf teslim galerisi, Aylık bakım]
+      premium: [Profesyonel paketteki her şey, Dijital davetiye & LCV sayfası modülü, Online sözleşme & ödeme planı, Yerel SEO]
+    basari_olcutleri: [Aylık rezervasyon sayısı, Kapora ile kesinleşen işler, Portfolyodan gelen talep]
+    roi: {hesap: "Ayda 2 ek organizasyon × 25.000 TL", aylik_kazanc: 50000, aciklama: Müsaitliği anında gösterip kaporayı rakipten önce almak}
+    mesaj: |-
+      Merhaba {firma} 📸 Ben {gonderen} ({ajans}). {bolge} bölgesindeki organizasyon ve fotoğraf işletmelerini incelerken sizi gördüm; {durum}.
+      Online müsaitlik takvimi, kaporalı rezervasyon ve portfolyo sitesi kuruyoruz; "şu tarih boş mu" soruları bitiyor, kapora rakipten önce sizde oluyor.
+      Kısa bir örnek göndermemi ister misiniz?
+
+  - id: matbaa_kirtasiye
+    ad: Matbaa, Tabela & Kırtasiye
+    ikon: "🖨️"
+    takma_adlar: [matbaa, kirtasiye, tabela, baski, kitapci]
+    oncelik: 6
+    fiyat_carpani: 0.9
+    eslesme:
+      guclu: [matbaa, baski, basim, printing, tabela, kirtasiye, fotokopi, kitabevi, kitapci, promosyon, dijital baski, branda, etiket, kartvizit, ofset, serigrafi, kutu harf, totem]
+      zayif: [reklam$, reklamcilik, yayin]
+      kategoriler: [printing_service, office_supply_store, bookstore, packing_supply_store, publisher, sign_making, print_shop, book_store, stationery_store, shop=stationery, shop=books, shop=copyshop, craft=printer, craft=signmaker]
+    google_sorgulari: [matbaa, kırtasiye]
+    giris: Baskı ve kırtasiye siparişlerinin çoğu artık dosya ile geliyor; sipariş, ölçü ve adet bilgisinin mesajlarda dağılması hem zaman kaybı hem hatalı iş demek.
+    sorunlar:
+      - Siparişler e-posta/WhatsApp'ta; dosya, ölçü ve adet bilgisi karışıyor.
+      - Fiyat sorularına tek tek cevap vermek zaman alıyor.
+      - Okul dönemi kırtasiye listeleri elle hazırlanıyor.
+    cozumler:
+      - id: online_baski
+        ad: Online Sipariş & Dosya Yükleme
+        aciklama: Ürün (kartvizit, broşür, afiş, etiket) seçimi, ölçü/adet, dosya yükleme ve ödeme.
+        fayda: Hatalı iş ve yazışma trafiği azalır.
+        oncelik: 1
+      - id: fiyat_hesaplayici
+        ad: Anlık Fiyat Hesaplayıcı
+        aciklama: Ürün, kâğıt, ebat ve adede göre otomatik fiyat.
+        fayda: Fiyat soruları biter, müşteri kararını hemen verir.
+        oncelik: 1
+      - id: matbaa_site
+        ad: Matbaa/Kırtasiye Web Sitesi
+        aciklama: Hizmetler, örnek işler, fiyatlar ve sipariş butonu.
+        fayda: '"{bolge} matbaa/kırtasiye" aramalarında görünürsünüz.'
+        oncelik: 1
+        durum: [yok]
+      - id: okul_listesi
+        ad: Okul Listesi Sipariş Sistemi
+        aciklama: Veliler okul/sınıf listesini seçer, paket hazırlanır ve haber verilir.
+        fayda: Okul döneminde kuyruk ve hata azalır.
+        oncelik: 2
+      - id: siparis_durum_matbaa
+        ad: Sipariş Durum Takibi
+        aciklama: Tasarım onayı, baskı ve teslim aşamaları müşteriye otomatik bildirilir.
+        fayda: '"Ne zaman hazır" soruları biter.'
+        oncelik: 3
+    paketler:
+      baslangic: [WhatsApp Business ürün & fiyat kataloğu, Google İşletme Profili düzenleme, Sipariş formu]
+      profesyonel: [Matbaa/kırtasiye web sitesi + kendi alan adı (1 yıl), Online sipariş & dosya yükleme, Anlık fiyat hesaplayıcı (10 ürün), Aylık bakım]
+      premium: [Profesyonel paketteki her şey, Okul listesi sipariş sistemi, Sipariş durum takibi, Online ödeme, Yerel SEO]
+    basari_olcutleri: [Aylık online sipariş, Fiyat sorusu yazışma süresi, Okul dönemi paket siparişi]
+    roi: {hesap: "Ayda 15 ek sipariş × 1.500 TL", aylik_kazanc: 22500, aciklama: Online sipariş ve anlık fiyatla daha fazla işi hızla kapatmak}
+    mesaj: |-
+      Merhaba {firma} 🖨️ Ben {gonderen} ({ajans}). {bolge} bölgesindeki matbaa ve kırtasiyeleri incelerken sizi gördüm; {durum}.
+      Online sipariş, dosya yükleme ve anlık fiyat hesaplayıcı kuruyoruz; WhatsApp'taki dosya-ölçü karmaşası bitiyor.
+      Kısa bir örnek göndermemi ister misiniz?
+
+  - id: turizm_seyahat
+    ad: Seyahat, Tur, Transfer & Taksi
+    ikon: "✈️"
+    takma_adlar: [turizm, seyahat, tur, transfer, taksi, vize]
+    oncelik: 6
+    fiyat_carpani: 1.1
+    eslesme:
+      guclu: [turizm, seyahat, travel, tur$, turlari, tours, vize, transfer, taksi, taxi, ucak bileti, bilet$, rent a boat, tekne turu, yat kiralama, umre, hac]
+      zayif: [tour, trip]
+      kategoriler: [travel_service, tour_operator, travel_agent, sightseeing_tour_agency, passport_and_visa_service, travel_company, boat_rental_and_training, taxi_service, ferry_boat_company, travel_agency, tour_agency, taxi_stand, shop=travel_agency, office=travel_agent, amenity=taxi]
+    google_sorgulari: [seyahat acentesi, transfer]
+    giris: Tatil ve tur müşterisi seçeneklerini internette karşılaştırıyor; programı PDF'te, rezervasyonu telefonda olan acente bu karşılaştırmaya giremiyor.
+    sorunlar:
+      - Tur programları PDF veya WhatsApp ile gönderiliyor; online rezervasyon yok.
+      - Vize ve transfer talepleri dağınık takip ediliyor.
+      - Yabancı müşteri için çok dilli içerik yok.
+    cozumler:
+      - id: tur_katalog
+        ad: Tur & Paket Kataloğu + Online Rezervasyon
+        aciklama: Tarihli turlar, kontenjan, fiyat, program ve online kapora.
+        fayda: Müşteri 7/24 rezervasyon yapar, kontenjan otomatik düşer.
+        oncelik: 1
+      - id: turizm_site
+        ad: Çok Dilli Acente Sitesi
+        aciklama: Turlar, hizmetler, belgeler (TÜRSAB no.), iletişim ve WhatsApp butonu.
+        fayda: Google'da güven veren, karşılaştırmaya giren bir acente olursunuz.
+        oncelik: 1
+        durum: [yok]
+      - id: transfer_rezervasyon
+        ad: Transfer/Taksi Rezervasyon Formu
+        aciklama: Güzergâh, tarih, kişi ve bagaj bilgisiyle anında fiyat ve rezervasyon.
+        fayda: Telefon trafiği azalır, havalimanı transferleri planlı olur.
+        oncelik: 2
+      - id: vize_takip
+        ad: Vize Başvuru Takip & Evrak Listesi
+        aciklama: Ülkeye göre evrak listesi, randevu tarihi ve başvuru durumu takibi.
+        fayda: Eksik evrak ve kaçan randevu azalır.
+        oncelik: 2
+      - id: coklu_dil_bot
+        ad: Çok Dilli WhatsApp Otomatik Yanıt
+        aciklama: Sık sorulan sorulara Türkçe, İngilizce ve Almanca otomatik yanıt.
+        fayda: Yabancı müşteriye anında dönüş.
+        oncelik: 3
+    paketler:
+      baslangic: [Google İşletme Profili düzenleme, WhatsApp Business tur kataloğu, Rezervasyon talep formu]
+      profesyonel: [Çok dilli acente sitesi + kendi alan adı (1 yıl), Tur & paket kataloğu + online rezervasyon, Transfer rezervasyon formu, Aylık bakım]
+      premium: [Profesyonel paketteki her şey, Vize başvuru takibi, Online ödeme/kapora, Çok dilli otomatik yanıt, SEO]
+    basari_olcutleri: [Aylık online rezervasyon, Tur doluluk oranı, Transfer talebi]
+    roi: {hesap: "Ayda 6 ek satış × 6.000 TL", aylik_kazanc: 36000, aciklama: Online katalog ve rezervasyonla karşılaştırma yapan müşteriyi kazanmak}
+    mesaj: |-
+      Merhaba {firma} ✈️ Ben {gonderen} ({ajans}). {bolge} bölgesindeki acenteleri incelerken sizi gördüm; {durum}.
+      Tur kataloğu, online rezervasyon ve transfer formu olan çok dilli bir site kuruyoruz; müşteri 7/24 rezervasyon yapabiliyor.
+      Kısa bir örnek göndermemi ister misiniz?
+
+  - id: nakliyat_lojistik
+    ad: Nakliyat, Kargo & Lojistik
+    ikon: "🚚"
+    takma_adlar: [nakliyat, nakliye, evden-eve, lojistik, kurye]
+    oncelik: 7
+    fiyat_carpani: 1.0
+    eslesme:
+      guclu: [nakliyat, nakliye, evden eve, tasimacilik, lojistik, logistics, kurye, depolama, vinc, asansorlu tasima, parca esya, kargo$]
+      zayif: [tasima, transport]
+      kategoriler: [freight_and_cargo_service, mover, moving_company, storage_facility, shipping_center, shipping_or_delivery_service, b2b_transportation_and_storage_service, courier_service, storage, shop=storage_rental, office=moving_company, office=logistics]
+    google_sorgulari: [nakliyat]
+    giris: Taşınacak müşteri "evden eve nakliyat + semt" diye arıyor ve ilk birkaç firmadan fiyat alıyor. Sitesi ve hızlı fiyat formu olmayan firma bu yarışa hiç katılamıyor.
+    sorunlar:
+      - '"Evden eve nakliyat" aramalarında sitesi olmayan firma görünmüyor.'
+      - Fiyat teklifi için ekspertiz randevuları telefonla ayarlanıyor.
+      - Taşıma günü müşteri bilgilendirmesi elle yapılıyor.
+    cozumler:
+      - id: nakliyat_site
+        ad: Nakliyat Web Sitesi + Yerel SEO
+        aciklama: Hizmetler, araç filosu, sigorta bilgisi, referanslar ve semt sayfaları.
+        fayda: '"{bolge} evden eve nakliyat" aramalarında görünürsünüz.'
+        oncelik: 1
+        durum: [yok]
+      - id: online_fiyat_nakliyat
+        ad: Online Fiyat Teklifi Formu
+        aciklama: Oda sayısı, kat, asansör, mesafe ve tarih bilgisiyle ön fiyat talebi.
+        fayda: Hızlı fiyat veren firma işi alır.
+        oncelik: 1
+      - id: video_ekspertiz
+        ad: Görüntülü Ekspertiz Randevusu
+        aciklama: Eve gitmeden görüntülü görüşmeyle eşya tespiti ve fiyatlandırma.
+        fayda: Ekspertiz için yol ve zaman harcanmaz.
+        oncelik: 2
+      - id: tasima_bilgilendirme
+        ad: Taşıma Günü Takip & Bilgilendirme
+        aciklama: Ekip yola çıktı, yükleme tamamlandı gibi aşamalarda otomatik mesaj.
+        fayda: Müşteri güveni ve yorum puanı artar.
+        oncelik: 3
+      - id: depolama_rezervasyon
+        ad: Eşya Depolama Rezervasyonu
+        aciklama: Depo alanı, süre ve fiyat seçimi ile online rezervasyon.
+        fayda: Depolama gelirini artırır.
+        oncelik: 3
+    paketler:
+      baslangic: [Google İşletme Profili + araç fotoğrafları, WhatsApp Business fiyat talep şablonu, Google yorum toplama]
+      profesyonel: [Nakliyat web sitesi + kendi alan adı (1 yıl), Online fiyat teklifi formu, Görüntülü ekspertiz randevusu, Aylık bakım]
+      premium: [Profesyonel paketteki her şey, Yerel SEO (10 semt sayfası), Taşıma günü bilgilendirme, Depolama rezervasyonu, Aylık rapor]
+    basari_olcutleri: [Aylık fiyat talebi, Talepten işe dönüşüm, Google'dan gelen arama sayısı]
+    roi: {hesap: "Ayda 3 ek taşıma × 15.000 TL", aylik_kazanc: 45000, aciklama: Bölge aramalarından gelen fiyat taleplerini işe dönüştürmek}
+    mesaj: |-
+      Merhaba {firma} 🚚 Ben {gonderen} ({ajans}). {bolge} bölgesindeki nakliyat firmalarını incelerken sizi gördüm; {durum}.
+      "Evden eve nakliyat" aramalarında çıkan bir site ve online fiyat teklifi formu kuruyoruz; hızlı fiyat veren firma işi alıyor.
+      Kısa bir örnek göndermemi ister misiniz?
+
+  - id: uretim_toptan
+    ad: Üretim, Sanayi & Toptan
+    ikon: "🏭"
+    takma_adlar: [uretim, sanayi, imalat, toptan, fabrika]
+    oncelik: 8
+    fiyat_carpani: 1.5
+    eslesme:
+      guclu: [sanayi, san tic, imalat, uretim, fabrika, makina, makine, plastik, ambalaj, toptan, ithalat, ihracat, dis ticaret, kimya, dokum, kalip, cnc, tarim urunleri, ciftlik, zeytinyagi, tekstil sanayi, konfeksiyon atolyesi, matbaa makine, metal sanayi]
+      zayif: [tekstil, tarim, metal$, ltd sti]
+      kategoriler: [manufacturer, industrial_equipment_manufacturer, textile_manufacturer, metal_fabricator, machine_shop, plastics_company, chemical_plant, appliance_manufacturer, supplier_or_distributor, wholesaler, food_beverage_distributor, industrial_company, commercial_industrial, agricultural_service, farm, agricultural_cooperative, b2b_service, metal_supplier, electronic_equipment_supplier, b2b_industrial_and_machine_service, b2b_science_and_technology_service, b2b_office_and_professional_service, industrial_facility_or_service, shop=wholesale, craft=metal_construction, man_made=works]
+    google_sorgulari: [imalat, toptan]
+    giris: Bayiler, toptan alıcılar ve yurt dışındaki firmalar tedarikçilerini internetten araştırıyor. Kurumsal sitesi ve dijital kataloğu olmayan üretici, kalitesi ne olursa olsun bu aramalarda yok sayılıyor.
+    sorunlar:
+      - Bayiler ve toptan müşteriler sipariş için telefonla arıyor; fiyat listeleri güncel değil.
+      - Yurt dışı alıcılar firmayı internette bulamıyor.
+      - Ürün kataloğu PDF'te kalıyor, güncellenmesi zor.
+    cozumler:
+      - id: kurumsal_ihracat_site
+        ad: Çok Dilli Kurumsal Site (İhracat Odaklı)
+        aciklama: Firma, üretim kapasitesi, sertifikalar, ürün grupları; Türkçe, İngilizce ve Arapça/Almanca.
+        fayda: Yurt dışı alıcı sizi bulur ve güven duyar.
+        oncelik: 1
+        durum: [yok]
+      - id: b2b_portal
+        ad: Bayi / B2B Sipariş Portalı
+        aciklama: Bayiye özel fiyat listesi, stok görünümü, online sipariş ve cari ekstre.
+        fayda: Telefonla sipariş trafiği biter, siparişler hatasız gelir.
+        oncelik: 1
+      - id: dijital_katalog_uretim
+        ad: Dijital Ürün Kataloğu & Teknik Föyler
+        aciklama: Filtrelenebilir ürün kataloğu, teknik föy ve PDF indirme.
+        fayda: Satış ekibi ve bayiler her zaman güncel bilgiyle çalışır.
+        oncelik: 2
+      - id: teklif_crm_uretim
+        ad: Teklif & Müşteri Takip (CRM)
+        aciklama: Gelen talepler, verilen teklifler ve takip görevleri tek panelde.
+        fayda: Takip edilmeyen teklif kalmaz, dönüşüm artar.
+        oncelik: 2
+      - id: uretim_takip
+        ad: İş Emri & Stok Takibi
+        aciklama: Üretim iş emirleri, hammadde stoğu ve sevkiyat takibi.
+        fayda: Termin sapmaları ve stok sürprizleri azalır.
+        oncelik: 3
+    paketler:
+      baslangic: [Google İşletme Profili düzenleme, Dijital ürün kataloğu (PDF + WhatsApp), LinkedIn şirket sayfası]
+      profesyonel: [Çok dilli kurumsal site + kendi alan adı (1 yıl), Dijital ürün kataloğu & teknik föyler, Teklif talep formu + CRM, Aylık bakım]
+      premium: [Profesyonel paketteki her şey, Bayi / B2B sipariş portalı, İş emri & stok takibi, İhracat odaklı SEO, Aylık rapor]
+    basari_olcutleri: [Aylık teklif talebi, Yurt dışından gelen talep, Portal üzerinden gelen sipariş oranı]
+    roi: {hesap: "Ayda 1 yeni bayi/ihracat müşterisi × 100.000 TL ciro", aylik_kazanc: 100000, aciklama: Dijitalde bulunur olup yeni bayi ve ihracat bağlantısı kazanmak}
+    mesaj: |-
+      Merhaba {firma} 🏭 Ben {gonderen} ({ajans}). {bolge} bölgesindeki üretici ve toptancıları incelerken sizi gördüm; {durum}.
+      Üreticiler için çok dilli kurumsal site, dijital ürün kataloğu ve bayi sipariş portalı kuruyoruz; yurt dışı alıcılar sizi buluyor, telefonla sipariş trafiği bitiyor.
+      Kısa bir tanıtım göndermemi ister misiniz?
+
+  - id: diger
+    ad: Diğer İşletmeler
+    ikon: "🏪"
+    takma_adlar: [diger, genel]
+    oncelik: 4
+    fiyat_carpani: 1.0
+    eslesme:
+      guclu: []
+      zayif: []
+      kategoriler: []
+    google_sorgulari: []
+    giris: Müşteriler artık hangi işletmeye gideceğine Google'da arayarak karar veriyor. Web sitesi, güncel Google profili ve hızlı iletişim kanalı olan işletme bu kararda öne geçiyor.
+    sorunlar:
+      - Google'da arayan müşteri işletme hakkında yeterli bilgi bulamıyor.
+      - Talepler telefon ve mesajlarda dağılıyor, takip edilemiyor.
+      - Rakipler dijitalde daha görünür.
+    cozumler:
+      - id: talep_formu
+        ad: Online Talep / Randevu Formu
+        aciklama: Müşterinin hizmet seçip talep veya randevu bıraktığı form; talepler tek yerde toplanır.
+        fayda: Mesai dışında gelen talepler kaybolmaz.
+        oncelik: 2
+    paketler:
+      baslangic: [Google İşletme Profili düzenleme, WhatsApp Business kurulumu, Online talep formu]
+      profesyonel: [Mobil uyumlu web sitesi + kendi alan adı (1 yıl), Online talep / randevu formu, Google yorum toplama sistemi, Aylık bakım]
+      premium: [Profesyonel paketteki her şey, 'Sektörünüze özel yönetim aracı (stok, randevu veya sipariş)', Yerel SEO, Aylık rapor]
+    basari_olcutleri: [Aylık gelen talep sayısı, Google profil görüntülenme, Yorum sayısı]
+    roi: {hesap: "Ayda 10 yeni müşteri × 1.000 TL", aylik_kazanc: 10000, aciklama: Dijital görünürlükle yeni müşteri kazanmak}
+    mesaj: |-
+      Merhaba {firma} 👋 Ben {gonderen} ({ajans}). {bolge} bölgesindeki işletmeleri incelerken sizi gördüm; {durum}.
+      İşletmeler için Google'da öne çıkan bir web sitesi ve talepleri tek yerde toplayan basit bir sistem kuruyoruz.
+      Kısa bir örnek göndermemi ister misiniz?
