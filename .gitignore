@@ -8,6 +8,8 @@ venv/
 # Çıktılar: gerçek işletme listeleri (telefon/e-posta) repoya girmesin.
 # Repo herkese açıksa bu listeler herkese açık olur!
 cikti/
+# ...ama aynı adı taşıyan kod klasörü (Excel/HTML/teklif üreten paket) repoda olmalı
+!radar/cikti/
 
 # Kişisel ayarlar ve anahtarlar
 ayarlar.yaml
