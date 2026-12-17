@@ -19,3 +19,6 @@ ayarlar.yaml
 .idea/
 .vscode/
 .DS_Store
+
+# web uygulaması veri paketi ve derleme çıktıları
+build/

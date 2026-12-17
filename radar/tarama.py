@@ -66,6 +66,15 @@ class BuyukAlanHatasi(ValueError):
             "Daha küçük bir bölge (mahalle/semt) yazın, --yaricap verin ya da --buyuk-alan ile onaylayın.")
 
 
+UCRETSIZ_ALAN_SORUNU = "Ücretsiz alt alan adı kullanılıyor (kendi alan adınız yok, kurumsal görünmüyor)"
+
+
+def kontrolsuz_site(i: Isletme) -> None:
+    """Site canlı denetlenmediğinde (--site-kontrol-yok, web uygulaması veri paketi) site durumu."""
+    i.site = {"durum": "kontrol_edilmedi", "sorunlar": [UCRETSIZ_ALAN_SORUNU] if i.web_turu == "ucretsiz" else []}
+    i.site_degerlendirme = degerlendirme(None, i.web_turu)
+
+
 def _hazirla(bilgi: Bilgi) -> Callable[[Isletme], None]:
     def hazirla(i: Isletme) -> None:
         i.sosyal, i.platformlar, i.eski_site = {}, {}, ""
@@ -206,10 +215,7 @@ def tara(sec: Secenekler, bilgi: Bilgi, ayar: dict[str, Any], log: Log = print,
                             "olarak işaretlendi. İnternet bağlantınızı kontrol edip tekrar deneyin.")
     else:
         for i in siteli:
-            i.site = {"durum": "kontrol_edilmedi", "sorunlar": (
-                ["Ücretsiz alt alan adı kullanılıyor (kendi alan adınız yok, kurumsal görünmüyor)"]
-                if i.web_turu == "ucretsiz" else [])}
-            i.site_degerlendirme = degerlendirme(None, i.web_turu)
+            kontrolsuz_site(i)
 
     # 7) Çözüm, puan, mesaj
     for i in hedefler:
