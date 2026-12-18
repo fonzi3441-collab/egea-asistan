@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/preact';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/preact';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ayarBirlestir, VARSAYILAN_AYAR } from '../src/lib/ayarlar.js';
 import { onerilenPaketId, paketTablosu } from '../src/lib/fiyat.js';
@@ -163,6 +163,60 @@ describe('SonucEkrani', () => {
     const ilk = sonuc.kayitlar.filter((k) => !k.w)[0];
     expect(d.takipKaydet).toHaveBeenCalledWith(ilk.id, { durum: 'mesaj', not: '' }, expect.objectContaining({ ad: guzelAd(ilk.ad), tel: '+905321234567', ilce: 'Bornova' }));
   });
+
+  it('Excel indir: sonuç, ayar ve ekip takipleriyle dosya üretilir', async () => {
+    const excelIndir = vi.fn(async () => {});
+    const sonuc = sonucYap(10);
+    const takipler = new Map([[sonuc.kayitlar[0].id, { durum: 'arandi', not: '' }]]);
+    render(<SonucEkrani sonuc={sonuc} ayar={AYAR} takipler={takipler} depo={depo()} excelIndir={excelIndir} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Excel indir' }));
+    expect(await screen.findByText('Excel indirildi.')).toBeTruthy();
+    expect(excelIndir).toHaveBeenCalledWith(sonuc, AYAR, { takipler });
+  });
+
+  it('Excel üretilemezse hata söylenir', async () => {
+    const excelIndir = vi.fn(async () => {
+      throw new Error('bellek yetmedi');
+    });
+    render(<SonucEkrani sonuc={sonucYap(3)} ayar={AYAR} takipler={new Map()} depo={depo()} excelIndir={excelIndir} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Excel indir' }));
+    expect((await screen.findByRole('alert')).textContent).toContain('Excel oluşturulamadı: bellek yetmedi');
+  });
+
+  it('HTTPS yoklaması: yalnız sitesi olanlar yoklanır, sonuç puanları günceller, özet dürüstçe yazılır', async () => {
+    const sonuc = sonucYap(30);
+    const siteliler = sonuc.kayitlar.filter((k) => k.w);
+    let bitir;
+    const yokla = vi.fn((kayitlar, { ilerleme }) => {
+      ilerleme(2, kayitlar.length);
+      return new Promise((r) => {
+        bitir = () => r(new Map(kayitlar.map((k, i) => [k.id, i === 0 ? 'acilmadi' : 'aciliyor'])));
+      });
+    });
+    const onSonucGuncelle = vi.fn();
+    const props = { ayar: AYAR, takipler: new Map(), depo: depo(), yokla, onSonucGuncelle };
+    const { rerender } = render(<SonucEkrani sonuc={sonuc} {...props} />);
+    expect(screen.getByText(/Yalnız güvenli bağlantı \(https\) denenir/)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: `Siteleri yokla (${siteliler.length})` }));
+    expect(await screen.findByText(`Yoklanıyor: 2 / ${siteliler.length}`)).toBeTruthy();
+    expect(yokla.mock.calls[0][0]).toEqual(siteliler);
+    bitir();
+    await waitFor(() => expect(onSonucGuncelle).toHaveBeenCalledTimes(1));
+    const [yeni, eski] = onSonucGuncelle.mock.calls[0];
+    expect(eski).toBe(sonuc);
+    expect(yeni.kayitlar.find((k) => k.id === siteliler[0].id).site).toBe('acilmadi');
+    expect(yeni.yoklama).toEqual({ aciliyor: siteliler.length - 1, acilmadi: 1 });
+    rerender(<SonucEkrani sonuc={yeni} {...props} />);
+    expect(screen.getByText(`HTTPS yoklaması: ${siteliler.length - 1} site açıldı, 1 site açılmadı.`)).toBeTruthy();
+  });
+
+  it('sitesi olan kayıt yoksa yoklama düğmesi çıkmaz', () => {
+    const sonuc = sonucYap(5);
+    const sitesiz = { ...sonuc, kayitlar: sonuc.kayitlar.filter((k) => !k.w) };
+    render(<SonucEkrani sonuc={{ ...sitesiz, ozet: ozetle(sitesiz.kayitlar, 1) }} ayar={AYAR} takipler={new Map()} depo={depo()} />);
+    expect(screen.queryByRole('button', { name: /Siteleri yokla/ })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Excel indir' })).toBeTruthy();
+  });
 });
 
 describe('GirisEkrani', () => {
@@ -312,6 +366,47 @@ describe('Uygulama', () => {
     const menu = screen.getByRole('navigation', { name: 'Ana menü' });
     expect(within(menu).getAllByRole('link').map((a) => a.textContent)).toEqual(['Tara', 'Takip', 'Sektörler', 'Ayarlar']);
     expect(await screen.findByLabelText('Mahalle, ilçe ya da il')).toBeTruthy();
+  });
+
+  it('#/teklif/<id>: sayfa yenilense de son tarama yeniden yapılıp teklif açılır; bilinmeyen kimlikte uyarı', async () => {
+    sessionStorage.setItem('isletme-radari:son-tarama', JSON.stringify({ hedef: { tur: 'ilce', ilceKod: 'izmir/bornova' }, sektorler: [] }));
+    window.location.hash = '#/teklif/00000001eeee4fff';
+    try {
+      render(<Uygulama depo={depo({ durum: 'hazir', kullanici: { eposta: 'yerel', ad: 'Bu cihaz' }, rol: 'sahip' })} kaynak={fiksturKaynagi().kaynak} />);
+      expect(await screen.findByRole('button', { name: 'Numara al ve kaydet' })).toBeTruthy();
+      expect(screen.getByRole('heading', { level: 1 }).textContent).toMatch(/^Makas Erkek Kuaförü için /);
+      window.location.hash = '#/teklif/ffffffffffffffff';
+      expect(await screen.findByText(/son taramada bulunamadı/)).toBeTruthy();
+    } finally {
+      sessionStorage.clear();
+    }
+  });
+
+  it('yoklama sürerken yeni tarama yapılırsa eski yoklamanın sonucu yeni taramanın üstüne yazılmaz', async () => {
+    sessionStorage.setItem('isletme-radari:son-tarama', JSON.stringify({ hedef: { tur: 'ilce', ilceKod: 'izmir/bornova' }, sektorler: [] }));
+    const bekleyen = [];
+    vi.stubGlobal('fetch', vi.fn(() => new Promise((coz) => bekleyen.push(coz))));
+    window.location.hash = '#/sonuc';
+    try {
+      const d = { ...depo({ durum: 'hazir', kullanici: { eposta: 'yerel', ad: 'Bu cihaz' }, rol: 'sahip' }), taramaEkle: vi.fn(async () => {}) };
+      render(<Uygulama depo={d} kaynak={fiksturKaynagi().kaynak} />);
+      fireEvent.click(await screen.findByRole('button', { name: 'Siteleri yokla (1)' }));
+      await waitFor(() => expect(bekleyen).toHaveLength(1));
+      window.location.hash = '#/';
+      fireEvent.input(await screen.findByLabelText('Mahalle, ilçe ya da il'), { target: { value: 'cumhuriyet' } });
+      fireEvent.click((await screen.findAllByRole('option')).find((o) => o.textContent.includes('Konak')));
+      fireEvent.click(screen.getByRole('button', { name: 'Tara' }));
+      const baslik = 'Cumhuriyet — Konak, İzmir tarama sonucu';
+      expect((await screen.findByRole('heading', { level: 1, name: baslik })).textContent).toBe(baslik);
+      await act(async () => {
+        bekleyen[0]({ ok: true });
+        await new Promise((r) => setTimeout(r, 20));
+      });
+      expect(screen.getByRole('heading', { level: 1 }).textContent).toBe(baslik);
+    } finally {
+      vi.unstubAllGlobals();
+      sessionStorage.clear();
+    }
   });
 
   it('giriş yapılmamışsa giriş ekranı gelir', () => {

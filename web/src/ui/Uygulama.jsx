@@ -10,6 +10,7 @@ import { SektorCozumleri } from './SektorCozumleri.jsx';
 import { SonucEkrani } from './SonucEkrani.jsx';
 import { TakipEkrani } from './TakipEkrani.jsx';
 import { TaraEkrani } from './TaraEkrani.jsx';
+import { TeklifEkrani } from './TeklifEkrani.jsx';
 
 const SON_TARAMA = 'isletme-radari:son-tarama';
 
@@ -47,7 +48,7 @@ function sonTaramaOku() {
 }
 
 /** Sayfa yenilenince (sonuç bellekte yok) son taramayı yeniden yapar; ilçe dosyaları önbellekten gelir. */
-function SonucYukleyici({ kaynak, onSonuc }) {
+function SonucYukleyici({ kaynak, onSonuc, baslik = 'Sonuç' }) {
   const kayitli = useMemo(sonTaramaOku, []);
   const [hata, setHata] = useState('');
   useEffect(() => {
@@ -71,7 +72,7 @@ function SonucYukleyici({ kaynak, onSonuc }) {
 
   return (
     <section>
-      <EkranBasligi>Sonuç</EkranBasligi>
+      <EkranBasligi>{baslik}</EkranBasligi>
       {!kayitli?.hedef ? (
         <p class="bos">
           Henüz tarama yok. <a href="#/">Bir bölge tarayın</a>.
@@ -99,6 +100,8 @@ export function Uygulama({ depo, kaynak }) {
   const [ayarHam, setAyarHam] = useState(null);
   const [takipler, setTakipler] = useState(() => new Map());
   const [sonuc, setSonuc] = useState(null);
+  // Bu oturumda alınan teklif numaraları (işletme kimliği → {no, tarih}); teklif sayfası yeniden açılınca numara korunur.
+  const [teklifler, setTeklifler] = useState(() => new Map());
   const rota = useRota();
   const ilkRota = useRef(true);
 
@@ -133,11 +136,14 @@ export function Uygulama({ depo, kaynak }) {
     window.location.hash = '#/sonuc';
   }
 
+  // HTTPS yoklaması bitene kadar yeni bir tarama yapılmışsa eski taramanın sonucu yenisinin üstüne yazılmaz.
+  const sonucGuncelle = (yeni, eski) => setSonuc((s) => (s === eski ? yeni : s));
+
   let ekran;
   switch (rota.ad) {
     case 'sonuc':
       ekran = sonuc ? (
-        <SonucEkrani sonuc={sonuc} ayar={ayar} takipler={takipler} depo={depo} />
+        <SonucEkrani sonuc={sonuc} ayar={ayar} takipler={takipler} depo={depo} onSonucGuncelle={sonucGuncelle} />
       ) : (
         <SonucYukleyici kaynak={kaynak} onSonuc={setSonuc} />
       );
@@ -157,16 +163,30 @@ export function Uygulama({ depo, kaynak }) {
     case 'ayarlar':
       ekran = <AyarlarEkrani ayar={ayar} depo={depo} oturum={oturum} />;
       break;
-    case 'teklif':
-      ekran = (
+    case 'teklif': {
+      const k = sonuc?.kayitlar.find((x) => x.id === rota.id);
+      ekran = !sonuc ? (
+        <SonucYukleyici kaynak={kaynak} onSonuc={setSonuc} baslik="Teklif" />
+      ) : k ? (
+        <TeklifEkrani
+          key={k.id}
+          kayit={k}
+          ayar={ayar}
+          depo={depo}
+          takip={takipler.get(k.id) ?? null}
+          kayitliTeklif={teklifler.get(k.id) ?? null}
+          onKaydedildi={(id, t) => setTeklifler((m) => new Map(m).set(id, t))}
+        />
+      ) : (
         <section>
           <EkranBasligi>Teklif</EkranBasligi>
           <p class="bos">
-            Teklif sayfası hazırlanıyor. <a href="#/sonuc">Sonuca dön</a>
+            Bu işletme son taramada bulunamadı. <a href="#/sonuc">Sonuca dön</a>
           </p>
         </section>
       );
       break;
+    }
     default:
       ekran = <TaraEkrani kaynak={kaynak} depo={depo} onSonuc={sonucGeldi} sonSonuc={sonuc} />;
   }

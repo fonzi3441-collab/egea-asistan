@@ -672,6 +672,34 @@ input[type='checkbox'] {
   line-height: 1.1;
 }
 
+/* Excel indirme ve HTTPS yoklaması: özetin hemen altında, sekmelerden önce. */
+.araclar {
+  margin: 0 0 1rem;
+}
+
+.arac-dugmeleri {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.arac-not {
+  max-width: 42rem;
+  margin: 0.45rem 0 0;
+  color: var(--soluk);
+  font-size: 0.85rem;
+}
+
+.arac-durum {
+  margin: 0.45rem 0 0;
+  font-size: 0.9rem;
+}
+
+/* Boş durum satırı yer kaplamaz ama ekran okuyucu için canlı bölge olarak yerinde kalır. */
+.arac-durum:empty {
+  margin: 0;
+}
+
 .sekmeler {
   display: flex;
   overflow-x: auto;

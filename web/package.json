@@ -20,6 +20,7 @@
   },
   "dependencies": {
     "@fontsource/barlow-semi-condensed": "^5.3.1",
+    "exceljs": "^4.4.0",
     "firebase": "^13.5.1",
     "leaflet": "^1.9.4",
     "preact": "^11.3.0"

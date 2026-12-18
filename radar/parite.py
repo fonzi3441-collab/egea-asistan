@@ -11,14 +11,16 @@ from __future__ import annotations
 import copy
 import dataclasses
 import datetime as dt
+import html
 import json
+import re
 import sys
 from pathlib import Path
 from typing import Any
 
 from .ayarlar import PAKETLER, VARSAYILAN, _birlestir, ajans_ayarli_mi
 from .cikti import ortak
-from .cikti.teklif import teklif_baglami
+from .cikti.teklif import teklif_baglami, teklif_html
 from .konum import kisa_ad
 from .metin import kucuk, sade, slug
 from .model import Isletme
@@ -109,10 +111,17 @@ def _telefon(t: Any) -> dict[str, Any] | None:
     return dataclasses.asdict(t) if t else None
 
 
+def _gorunen_metin(belge: str) -> str:
+    """Teklif sayfasının görünen metni, boşluklar atılmış (JS sayfasının textContent'i ile karşılaştırılır)."""
+    govde = belge.split('<div class="sayfa">', 1)[1].rsplit('<button class="yazdir"', 1)[0]
+    return re.sub(r"\s+", "", html.unescape(re.sub(r"<[^>]+>", "", govde)))
+
+
 def _teklif(i: Isletme, bilgi: Bilgi, ayar: dict[str, Any]) -> dict[str, Any]:
     b = teklif_baglami(i, bilgi, ayar, "TKL-2026-0001", tarih=TARIH, bolge=i.semt)
     d = {k: v for k, v in b.items() if k not in ("isl", "sektor", "neden_biz", "ajans", "cozumler")}
     d["cozum_idleri"] = [c["id"] for c in b["cozumler"]]   # metinleri kaydın "cozumler" alanında
+    d["metin"] = _gorunen_metin(teklif_html(i, bilgi, ayar, "TKL-2026-0001", tarih=TARIH, bolge=i.semt))
     return d
 
 

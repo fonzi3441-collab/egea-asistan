@@ -1,15 +1,18 @@
-// Tarama sonucu: özet, sekmeler (Sitesi Yok / Sitesi Var / Harita / Sektör Çözümleri / Hariç), süzgeçler, kartlar.
+// Tarama sonucu: özet, Excel ve HTTPS yoklaması araçları, sekmeler (Sitesi Yok / Sitesi Var / Harita /
+// Sektör Çözümleri / Hariç), süzgeçler, kartlar.
 import { useEffect, useId, useMemo, useRef, useState } from 'preact/hooks';
 import { ajansAyarliMi } from '../lib/ayarlar.js';
 import { adresMetni, sayi, tabelaMetni, tarihSaatMetni } from '../lib/bicim.js';
+import { excelDosyaAdi, excelDosyasi } from '../lib/excel.js';
 import { guzelAd, sade } from '../lib/metin.js';
 import { sektor } from '../lib/sektor.js';
 import { oncelik } from '../lib/skor.js';
 import { takipOzeti, TAKIP_DURUMLARI } from '../lib/takip.js';
 import { telefonlar, tercihEdilen } from '../lib/telefon.js';
+import { topluYokla, yoklamayiUygula } from '../lib/yoklama.js';
 import { HaritaGorunumu } from './HaritaGorunumu.jsx';
 import { IsletmeKarti } from './IsletmeKarti.jsx';
-import { Tabela } from './ortak.jsx';
+import { dosyaIndir, Tabela } from './ortak.jsx';
 import { SektorCozumleri } from './SektorCozumleri.jsx';
 
 const PARCA = 50;
@@ -69,6 +72,94 @@ function Ozet({ ozet }) {
         </div>
       ))}
     </dl>
+  );
+}
+
+/** Excel dosyasını üretip indirir (ExcelJS ilk kullanımda yüklenir). */
+export async function varsayilanExcelIndir(sonuc, ayar, secenek) {
+  dosyaIndir(await excelDosyasi(sonuc, ayar, secenek), excelDosyaAdi(sonuc));
+}
+
+const hataMetni = (e) => e?.message || String(e);
+
+/**
+ * Excel indirme ve HTTPS yoklaması. Yoklama bitince yeni sonuç onSonucGuncelle(yeni, eski) ile verilir; üst bileşen,
+ * bu arada başka bir tarama yapılmışsa (eski artık güncel değilse) sonucu yok sayar.
+ */
+function Araclar({ sonuc, ayar, takipler, excelIndir, yokla, onSonucGuncelle }) {
+  const [excel, setExcel] = useState({ durum: '', hata: '' });
+  const [yoklama, setYoklama] = useState(null);
+  const [yoklamaHata, setYoklamaHata] = useState('');
+  const canli = useRef(true);
+  useEffect(
+    () => () => {
+      canli.current = false;
+    },
+    [],
+  );
+  const siteli = sonuc.ozet.webVar;
+
+  async function excelAl() {
+    setExcel({ durum: 'hazirlaniyor', hata: '' });
+    try {
+      await excelIndir(sonuc, ayar, { takipler });
+      if (canli.current) setExcel({ durum: 'indi', hata: '' });
+    } catch (e) {
+      if (canli.current) setExcel({ durum: '', hata: `Excel oluşturulamadı: ${hataMetni(e)}` });
+    }
+  }
+
+  async function yoklaBaslat() {
+    const eski = sonuc;
+    const siteliler = eski.kayitlar.filter((k) => k.w);
+    setYoklamaHata('');
+    setYoklama({ a: 0, b: siteliler.length });
+    try {
+      const sonuclar = await yokla(siteliler, { ilerleme: (a, b) => canli.current && setYoklama({ a, b }) });
+      onSonucGuncelle(yoklamayiUygula(eski, sonuclar), eski);
+    } catch (e) {
+      if (canli.current) setYoklamaHata(`Siteler yoklanamadı: ${hataMetni(e)}`);
+    } finally {
+      if (canli.current) setYoklama(null);
+    }
+  }
+
+  const yoklamaDurumu = yoklama
+    ? `Yoklanıyor: ${sayi(yoklama.a)} / ${sayi(yoklama.b)}`
+    : sonuc.yoklama
+      ? `HTTPS yoklaması: ${sayi(sonuc.yoklama.aciliyor)} site açıldı, ${sayi(sonuc.yoklama.acilmadi)} site açılmadı.`
+      : '';
+
+  return (
+    <div class="araclar">
+      <div class="arac-dugmeleri">
+        <button type="button" class="dugme" onClick={excelAl} disabled={excel.durum === 'hazirlaniyor'}>
+          {excel.durum === 'hazirlaniyor' ? 'Excel hazırlanıyor…' : 'Excel indir'}
+        </button>
+        {siteli ? (
+          <button type="button" class="dugme" onClick={yoklaBaslat} disabled={Boolean(yoklama)}>
+            {`Siteleri yokla (${sayi(siteli)})`}
+          </button>
+        ) : null}
+      </div>
+      {siteli ? <p class="arac-not">Yalnız güvenli bağlantı (https) denenir; açılmayan bir site http ile açılıyor olabilir.</p> : null}
+      <p class="arac-durum" role="status">
+        {excel.durum === 'indi' ? 'Excel indirildi.' : ''}
+      </p>
+      <p class="arac-durum" role="status">
+        {yoklamaDurumu}
+      </p>
+      {excel.hata ? (
+        <p class="uyari uyari--hata" role="alert">
+          {excel.hata}
+        </p>
+      ) : null}
+      {yoklamaHata ? (
+        <p class="uyari uyari--hata" role="alert">
+          {yoklamaHata}
+        </p>
+      ) : null}
+    </div>
   );
 }
 
@@ -177,7 +268,16 @@ function HaricListesi({ haric }) {
   );
 }
 
-export function SonucEkrani({ sonuc, ayar, takipler, depo, onTeklif = teklifeGit }) {
+export function SonucEkrani({
+  sonuc,
+  ayar,
+  takipler,
+  depo,
+  onTeklif = teklifeGit,
+  excelIndir = varsayilanExcelIndir,
+  yokla = topluYokla,
+  onSonucGuncelle = () => {},
+}) {
   const id = useId();
   const [sekme, setSekme] = useState('yok');
   const [suzgec, setSuzgec] = useState(BOS_SUZGEC);
@@ -272,6 +372,7 @@ export function SonucEkrani({ sonuc, ayar, takipler, depo, onTeklif = teklifeGit
       </header>
 
       <Ozet ozet={sonuc.ozet} />
+      <Araclar sonuc={sonuc} ayar={ayar} takipler={takipler} excelIndir={excelIndir} yokla={yokla} onSonucGuncelle={onSonucGuncelle} />
 
       {!ajansAyarliMi(ayar) ? (
         <p class="uyari">

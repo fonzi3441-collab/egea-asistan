@@ -1,4 +1,4 @@
-// Ekranların ortak parçaları: sokak tabelası, Kopyala düğmesi, menü simgeleri.
+// Ekranların ortak parçaları: sokak tabelası, Kopyala düğmesi, dosya indirme, menü simgeleri.
 import { useEffect, useRef, useState } from 'preact/hooks';
 
 /** Seçilen bölgeyi emaye sokak tabelası gibi gösterir. Ekran okuyucu büyük harfli metni değil, adın kendisini okur. */
@@ -63,6 +63,20 @@ export function Kopyala({ metin, etiket = 'Kopyala' }) {
       </span>
     </span>
   );
+}
+
+/** Tarayıcıda üretilen dosyayı (Blob) verilen adla indirir; geçici adres bir dakika sonra bırakılır. */
+export function dosyaIndir(blob, ad) {
+  const adres = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = adres;
+  a.download = ad;
+  a.rel = 'noopener';
+  a.hidden = true;
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(adres), 60_000);
 }
 
 const SIMGELER = {

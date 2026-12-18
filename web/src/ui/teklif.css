@@ -1,0 +1,409 @@
+/* Teklif sayfası. Belge, ajansın müşteriye verdiği evraktır: radar/sablonlar/teklif.html.j2'nin görünümünü
+   taşır, uygulamanın kendi tasarımından ayrıdır. Sınıflar "tb-" önekli; uygulamanın .uyari gibi sınıflarıyla
+   çakışmaz. Yazdırırken menü ve araç çubuğu gizlenir, yalnız belge çıkar (A4). */
+
+.teklif-araclari {
+  margin: 0 0 1rem;
+}
+
+.teklif-geri {
+  margin: 0 0 0.5rem;
+}
+
+.teklif-dugmeler {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0.5rem 0;
+}
+
+.teklif-durum {
+  margin: 0.25rem 0 0;
+  color: var(--soluk);
+  font-size: 0.9rem;
+}
+
+.teklif-belge {
+  --tb-ana: #1f3a5f;
+  --tb-vurgu: #e8590c;
+  --tb-vurgu-yazi: #c2410c;
+  --tb-acik: #f4f7fb;
+  --tb-cizgi: #dbe3ec;
+  --tb-yesil: #2e7d32;
+  --tb-yazi: #1d2733;
+  --tb-soluk: #5b6b7c;
+  max-width: 860px;
+  margin: 0 auto 1.5rem;
+  padding: 40px 48px;
+  background: #fff;
+  color: var(--tb-yazi);
+  font-family: 'Segoe UI', Roboto, 'Helvetica Neue', Arial, system-ui, sans-serif;
+  font-size: 14.5px;
+  line-height: 1.5;
+  box-shadow: 0 2px 16px rgba(0, 0, 0, 0.08);
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
+.tb-ust {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+  padding-bottom: 16px;
+  border-bottom: 3px solid var(--tb-ana);
+}
+
+.tb-ajans {
+  color: var(--tb-ana);
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.tb-ajans small {
+  display: block;
+  color: var(--tb-soluk);
+  font-size: 12.5px;
+  font-weight: 400;
+}
+
+.tb-belge {
+  color: var(--tb-soluk);
+  font-size: 12.5px;
+  text-align: right;
+}
+
+.tb-belge b {
+  display: block;
+  color: var(--tb-vurgu-yazi);
+  font-size: 17px;
+  letter-spacing: 0.5px;
+}
+
+.teklif-belge h1,
+.teklif-belge h2,
+.teklif-belge h3 {
+  font-family: inherit;
+  letter-spacing: normal;
+}
+
+.teklif-belge h1 {
+  margin: 26px 0 6px;
+  color: var(--tb-ana);
+  font-size: 23px;
+}
+
+.teklif-belge h2 {
+  margin: 30px 0 10px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--tb-cizgi);
+  color: var(--tb-ana);
+  font-size: 16.5px;
+}
+
+.tb-no {
+  display: inline-block;
+  width: 26px;
+  height: 26px;
+  margin-right: 8px;
+  border-radius: 50%;
+  background: var(--tb-ana);
+  color: #fff;
+  font-size: 13px;
+  line-height: 26px;
+  text-align: center;
+}
+
+.tb-giris {
+  color: #3c4a59;
+}
+
+.tb-durum {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.tb-durum td {
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--tb-cizgi);
+  vertical-align: top;
+}
+
+.tb-durum td:first-child {
+  width: 34%;
+  color: #3c4a59;
+  font-weight: 600;
+}
+
+.tb-yok {
+  color: #c62828;
+  font-weight: 600;
+}
+
+.tb-var {
+  color: var(--tb-yesil);
+  font-weight: 600;
+}
+
+.tb-uyari {
+  color: #9a5b00;
+  font-weight: 600;
+}
+
+.tb-liste {
+  margin: 6px 0 0;
+  padding-left: 20px;
+}
+
+.tb-liste li {
+  margin: 3px 0;
+}
+
+.tb-cozum {
+  margin: 10px 0;
+  padding: 12px 16px;
+  border: 1px solid var(--tb-cizgi);
+  border-left: 4px solid var(--tb-vurgu);
+  border-radius: 6px;
+}
+
+.tb-cozum h3 {
+  margin: 0 0 4px;
+  font-size: 15.5px;
+}
+
+.tb-cozum p {
+  margin: 4px 0;
+}
+
+.tb-fayda {
+  color: var(--tb-yesil);
+}
+
+.tb-paketler {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+}
+
+.tb-paket {
+  position: relative;
+  padding: 14px;
+  border: 1px solid var(--tb-cizgi);
+  border-radius: 8px;
+  background: #fff;
+}
+
+.tb-paket--onerilen {
+  border: 2px solid var(--tb-vurgu);
+  background: #fff8f3;
+}
+
+.tb-rozet {
+  position: absolute;
+  top: -11px;
+  right: 12px;
+  padding: 2px 9px;
+  border-radius: 10px;
+  background: var(--tb-vurgu-yazi);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.tb-paket h3 {
+  margin: 0;
+  color: var(--tb-ana);
+  font-size: 16px;
+}
+
+.tb-fiyat {
+  margin: 6px 0 0;
+  font-size: 21px;
+  font-weight: 700;
+}
+
+.tb-fiyat small {
+  color: var(--tb-soluk);
+  font-size: 12px;
+  font-weight: 400;
+}
+
+.tb-aylik {
+  margin-bottom: 8px;
+  color: #3c4a59;
+  font-size: 13.5px;
+}
+
+.tb-paket ul {
+  margin: 6px 0;
+  padding-left: 18px;
+  font-size: 13.2px;
+}
+
+.tb-paket li {
+  margin: 3px 0;
+}
+
+.tb-teslim {
+  color: var(--tb-soluk);
+  font-size: 12px;
+}
+
+.tb-roi {
+  padding: 14px 16px;
+  border: 1px solid #cfe6cf;
+  border-radius: 8px;
+  background: #eef7ee;
+}
+
+.tb-roi b {
+  color: var(--tb-yesil);
+}
+
+.tb-adimlar {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+}
+
+.tb-adim {
+  padding: 12px;
+  border-radius: 8px;
+  background: var(--tb-acik);
+  font-size: 13.2px;
+}
+
+.tb-adim b {
+  display: block;
+  margin-bottom: 4px;
+  color: var(--tb-ana);
+}
+
+.tb-kosullar {
+  color: #3c4a59;
+  font-size: 13.2px;
+}
+
+.tb-imza {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px;
+  margin-top: 28px;
+}
+
+.tb-imza div {
+  min-height: 60px;
+  padding-top: 6px;
+  border-top: 1px solid #9aa8b6;
+  color: var(--tb-soluk);
+  font-size: 12.5px;
+}
+
+.tb-alt {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 26px;
+  padding-top: 12px;
+  border-top: 3px solid var(--tb-ana);
+  color: var(--tb-soluk);
+  font-size: 12.5px;
+}
+
+.tb-not {
+  color: var(--tb-soluk);
+  font-size: 11.5px;
+}
+
+@media (max-width: 720px) {
+  .teklif-belge {
+    margin: 0 -1rem 1.5rem;
+    padding: 22px 18px;
+    box-shadow: none;
+  }
+
+  .tb-paketler,
+  .tb-adimlar {
+    grid-template-columns: 1fr;
+  }
+
+  .tb-paket--onerilen {
+    margin-top: 6px;
+  }
+
+  .tb-ust {
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .tb-belge {
+    text-align: left;
+  }
+}
+
+@media print {
+  @page {
+    size: A4;
+    margin: 14mm 14mm 16mm;
+  }
+
+  body {
+    background: #fff;
+  }
+
+  .ana-menu,
+  .teklif-araclari {
+    display: none !important;
+  }
+
+  .kabuk {
+    display: block;
+    min-height: 0;
+    padding: 0;
+  }
+
+  .icerik {
+    max-width: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .teklif-belge {
+    max-width: none;
+    margin: 0;
+    padding: 0;
+    font-size: 12.5px;
+    box-shadow: none;
+  }
+
+  /* A4'ün yazı alanı ~690 px: telefon düzenine düşmesin */
+  .tb-paketler {
+    grid-template-columns: repeat(3, 1fr);
+  }
+
+  .tb-adimlar {
+    grid-template-columns: repeat(4, 1fr);
+  }
+
+  .tb-ust {
+    flex-direction: row;
+  }
+
+  .tb-belge {
+    text-align: right;
+  }
+
+  .teklif-belge h2 {
+    break-after: avoid;
+  }
+
+  .tb-cozum,
+  .tb-paket,
+  .tb-roi,
+  .tb-adim,
+  .tb-imza {
+    break-inside: avoid;
+  }
+}

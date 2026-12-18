@@ -69,7 +69,8 @@ export function hedefGuncelle(hedef, dizin) {
   }
 }
 
-async function sirayla(liste, eszamanli, is) {
+/** liste öğelerini en fazla `eszamanli` iş aynı anda olacak şekilde işler; sonuçlar sırayla döner. */
+export async function sirayla(liste, eszamanli, is) {
   const sonuc = new Array(liste.length);
   let sira = 0;
   const isci = async () => {
