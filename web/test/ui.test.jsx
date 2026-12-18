@@ -1,0 +1,322 @@
+// @vitest-environment jsdom
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/preact';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { ayarBirlestir, VARSAYILAN_AYAR } from '../src/lib/ayarlar.js';
+import { onerilenPaketId, paketTablosu } from '../src/lib/fiyat.js';
+import { guzelAd } from '../src/lib/metin.js';
+import { cozumOner, sektor } from '../src/lib/sektor.js';
+import { sektorBolumleri } from '../src/lib/sektorSablon.js';
+import { ozetle } from '../src/lib/tarama.js';
+import { AyarlarEkrani } from '../src/ui/AyarlarEkrani.jsx';
+import { GirisEkrani } from '../src/ui/GirisEkrani.jsx';
+import { IsletmeKarti } from '../src/ui/IsletmeKarti.jsx';
+import { SektorCozumleri } from '../src/ui/SektorCozumleri.jsx';
+import { SonucEkrani } from '../src/ui/SonucEkrani.jsx';
+import { TakipEkrani } from '../src/ui/TakipEkrani.jsx';
+import { TaraEkrani } from '../src/ui/TaraEkrani.jsx';
+import { Uygulama } from '../src/ui/Uygulama.jsx';
+import { fiksturKaynagi } from './yardimci.js';
+
+afterEach(() => {
+  cleanup();
+  window.location.hash = '';
+});
+
+const AYAR = ayarBirlestir(VARSAYILAN_AYAR, {
+  ajans: { ad: 'Örnek Dijital Ajans', yetkili: 'Deniz Yılmaz', telefon: '0555 000 00 00', e_posta: 'iletisim@ornek-ajans.example' },
+});
+
+function kayit(ek = {}) {
+  return {
+    id: 'a1b2c3d4e5f6a7b8', ad: 'MAKAS ERKEK KUAFÖRÜ', s: 'berber', k: 'barber shop', lat: 38.4601, lon: 27.201, m: 2,
+    a: 'Kazımdirik Mah. 123 Sk. No:4', t: ['+905321234567'], e: [], w: '', wt: '', es: '', os: '', so: {}, pl: {}, dz: {},
+    g: 0.9, d: '', p: 72, ilce: 'Bornova', il: 'İzmir', kod: 'izmir/bornova', mahalle: 'Kazımdirik', site: null, ...ek,
+  };
+}
+
+function sonucYap(adet = 120) {
+  const kayitlar = Array.from({ length: adet }, (_, i) =>
+    kayit({
+      id: `k${String(i).padStart(15, '0')}`,
+      ad: `İşletme ${i}`,
+      s: i % 2 ? 'berber' : 'kafe_pastane',
+      p: 30 + (i % 60),
+      w: i % 6 === 5 ? `https://isletme${i}.example.com` : '',
+      wt: i % 6 === 5 ? 'kendi' : '',
+      t: i % 3 ? ['+905321234567'] : ['+902321234567'],
+    }),
+  ).sort((a, b) => b.p - a.p);
+  const haric = [{ id: 'h1', ad: 'Migros', s: 'market_gida', k: '', lat: 38.46, lon: 27.2, m: 2, h: 'Zincir / marka şubesi (migros)', ilce: 'Bornova', il: 'İzmir', kod: 'izmir/bornova', mahalle: 'Kazımdirik' }];
+  return {
+    etiket: 'Kazımdirik — Bornova, İzmir',
+    hedef: { tur: 'mahalle', ilceKod: 'izmir/bornova', mIndeks: 2, mahalle: 'Kazımdirik' },
+    kayitlar,
+    haric,
+    ozet: ozetle(kayitlar, haric.length),
+    paket: '2026-12-16.0-abc123',
+    veriTarihi: '2026-12-17T00:00:00Z',
+    tarih: '2026-12-18T10:00:00Z',
+  };
+}
+
+const kartProps = (k, ek = {}) => ({ kayit: k, ayar: AYAR, takip: null, onTakip: vi.fn(), onTeklif: vi.fn(), ...ek });
+
+describe('IsletmeKarti', () => {
+  it('IsletmeKarti: cep yoksa WhatsApp yok', () => {
+    render(<IsletmeKarti {...kartProps(kayit({ t: ['+902321234567'] }))} />);
+    const linkler = screen.getAllByRole('link').map((a) => a.getAttribute('href'));
+    expect(linkler.some((h) => h.startsWith('https://wa.me'))).toBe(false);
+    expect(linkler).toContain('tel:+902321234567');
+  });
+
+  it('IsletmeKarti: cep varsa wa.me + mesaj', () => {
+    render(<IsletmeKarti {...kartProps(kayit())} />);
+    const href = screen.getByRole('link', { name: /WhatsApp/ }).getAttribute('href');
+    expect(href.startsWith('https://wa.me/905321234567?text=')).toBe(true);
+    const mesaj = decodeURIComponent(href.split('?text=')[1]);
+    expect(mesaj).toContain(guzelAd('MAKAS ERKEK KUAFÖRÜ'));
+    expect(mesaj).toContain('Örnek Dijital Ajans');
+  });
+
+  it('IsletmeKarti: çözüm ve fiyat', () => {
+    const k = kayit();
+    const { container } = render(<IsletmeKarti {...kartProps(k)} />);
+    for (const c of cozumOner(k).slice(0, 3)) expect(container.textContent).toContain(c.ad);
+    const p = paketTablosu(sektor('berber'), AYAR, onerilenPaketId(k, AYAR)).find((x) => x.onerilen);
+    expect(container.textContent).toContain(p.ad);
+    expect(container.textContent).toContain(p.kurulum_metin);
+    expect(container.textContent).toContain(p.aylik_metin);
+  });
+
+  it('takip durumu seçilince onTakip çağrılır; Teklif düğmesi onTeklif çağırır', () => {
+    const k = kayit();
+    const props = kartProps(k);
+    render(<IsletmeKarti {...props} />);
+    fireEvent.change(screen.getByLabelText('Takip durumu'), { target: { value: 'arandi' } });
+    expect(props.onTakip).toHaveBeenCalledWith(k, { durum: 'arandi', not: '' });
+    fireEvent.click(screen.getByRole('button', { name: 'Teklif hazırla' }));
+    expect(props.onTeklif).toHaveBeenCalledWith(k);
+  });
+
+  it('veri kaynaklı linklerde yalnız http(s) adresleri bağlantı olur', () => {
+    const k = kayit({ w: 'javascript:alert(1)', wt: 'kendi', so: { Instagram: 'javascript:alert(2)', Facebook: 'https://facebook.com/makas' } });
+    render(<IsletmeKarti {...kartProps(k)} />);
+    const linkler = screen.getAllByRole('link').map((a) => a.getAttribute('href'));
+    expect(linkler.some((h) => /^\s*javascript:/i.test(h))).toBe(false);
+    expect(linkler).toContain('https://facebook.com/makas');
+  });
+
+  it('yol tarifi Google Haritalar yön linkiyle açılır', () => {
+    render(<IsletmeKarti {...kartProps(kayit())} />);
+    expect(screen.getByRole('link', { name: 'Yol tarifi' }).getAttribute('href')).toBe('https://www.google.com/maps/dir/?api=1&destination=38.4601,27.201');
+  });
+});
+
+describe('SonucEkrani', () => {
+  const depo = () => ({ takipKaydet: vi.fn(async () => {}) });
+
+  it('SonucEkrani: sekmeler', () => {
+    const sonuc = sonucYap(120);
+    render(<SonucEkrani sonuc={sonuc} ayar={AYAR} takipler={new Map()} depo={depo()} />);
+    expect(screen.getByRole('tab', { name: `Sitesi Yok (${sonuc.ozet.webYok})` })).toBeTruthy();
+    expect(screen.getByRole('tab', { name: `Sitesi Var (${sonuc.ozet.webVar})` })).toBeTruthy();
+    expect(sonuc.ozet.webYok).toBeGreaterThan(50);
+    expect(screen.getAllByRole('article')).toHaveLength(50);
+
+    fireEvent.change(screen.getByLabelText('Öncelik'), { target: { value: 'sicak' } });
+    const beklenen = sonuc.kayitlar.filter((k) => !k.w && k.p >= 70).length;
+    const kartlar = screen.getAllByRole('article');
+    expect(kartlar).toHaveLength(beklenen);
+    for (const kart of kartlar) expect(Number(kart.dataset.puan)).toBeGreaterThanOrEqual(70);
+  });
+
+  it('Daha fazla göster sonraki 50 kartı çizer; Sitesi Var sekmesi yalnız siteli kayıtları gösterir', () => {
+    const sonuc = sonucYap(120);
+    render(<SonucEkrani sonuc={sonuc} ayar={AYAR} takipler={new Map()} depo={depo()} />);
+    fireEvent.click(screen.getByRole('button', { name: /Daha fazla göster/ }));
+    expect(screen.getAllByRole('article')).toHaveLength(Math.min(100, sonuc.ozet.webYok));
+    fireEvent.click(screen.getByRole('tab', { name: /Sitesi Var/ }));
+    expect(screen.getAllByRole('article')).toHaveLength(sonuc.ozet.webVar);
+  });
+
+  it('hariç sekmesi nedeniyle listeler', () => {
+    render(<SonucEkrani sonuc={sonucYap(10)} ayar={AYAR} takipler={new Map()} depo={depo()} />);
+    fireEvent.click(screen.getByRole('tab', { name: 'Hariç (1)' }));
+    expect(screen.getByText('Migros')).toBeTruthy();
+    expect(screen.getByText(/Zincir \/ marka şubesi/)).toBeTruthy();
+  });
+
+  it('ajans ayarı uyarısı', () => {
+    const { unmount } = render(<SonucEkrani sonuc={sonucYap(5)} ayar={ayarBirlestir(VARSAYILAN_AYAR, {})} takipler={new Map()} depo={depo()} />);
+    expect(screen.getByText(/Ajans bilgilerinizi girin/)).toBeTruthy();
+    expect(screen.getByRole('link', { name: /Ayarlar/ }).getAttribute('href')).toBe('#/ayarlar');
+    unmount();
+    render(<SonucEkrani sonuc={sonucYap(5)} ayar={AYAR} takipler={new Map()} depo={depo()} />);
+    expect(screen.queryByText(/Ajans bilgilerinizi girin/)).toBeNull();
+  });
+
+  it('karttaki takip seçimi depoya yazılır', async () => {
+    const d = depo();
+    const sonuc = sonucYap(3);
+    render(<SonucEkrani sonuc={sonuc} ayar={AYAR} takipler={new Map()} depo={d} />);
+    fireEvent.change(within(screen.getAllByRole('article')[0]).getByLabelText('Takip durumu'), { target: { value: 'mesaj' } });
+    const ilk = sonuc.kayitlar.filter((k) => !k.w)[0];
+    expect(d.takipKaydet).toHaveBeenCalledWith(ilk.id, { durum: 'mesaj', not: '' }, expect.objectContaining({ ad: guzelAd(ilk.ad), tel: '+905321234567', ilce: 'Bornova' }));
+  });
+});
+
+describe('GirisEkrani', () => {
+  it('GirisEkrani: izinsiz', () => {
+    const depo = { cikisYap: vi.fn(async () => {}), girisYap: vi.fn(async () => {}) };
+    render(<GirisEkrani oturum={{ durum: 'izinsiz', kullanici: { eposta: 'yabanci@ornek.example', ad: 'Yabancı' }, rol: null }} depo={depo} />);
+    expect(screen.getByText(/Bu hesabın erişim izni yok/)).toBeTruthy();
+    expect(screen.getByText(/yabanci@ornek.example/)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Çıkış yap' }));
+    expect(depo.cikisYap).toHaveBeenCalled();
+  });
+
+  it('girişte Google düğmesi, hata varsa açıklaması görünür', () => {
+    const depo = { cikisYap: vi.fn(), girisYap: vi.fn(async () => {}) };
+    render(<GirisEkrani oturum={{ durum: 'giris', kullanici: null, rol: null, hata: 'Google girişi tamamlanamadı (auth/x).' }} depo={depo} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Google ile giriş yap' }));
+    expect(depo.girisYap).toHaveBeenCalled();
+    expect(screen.getByText(/Google girişi tamamlanamadı/)).toBeTruthy();
+  });
+});
+
+describe('TaraEkrani', () => {
+  let depo;
+  beforeEach(() => {
+    depo = { taramalariGetir: vi.fn(async () => []), taramaEkle: vi.fn(async () => {}) };
+  });
+
+  it('aynı adlı mahalleler ilçe ve il etiketiyle listelenir; seçilen mahalle taranır', async () => {
+    const onSonuc = vi.fn();
+    render(<TaraEkrani kaynak={fiksturKaynagi().kaynak} depo={depo} onSonuc={onSonuc} />);
+    const kutu = await screen.findByLabelText('Mahalle, ilçe ya da il');
+    fireEvent.input(kutu, { target: { value: 'cumhuriyet' } });
+    const secenekler = await screen.findAllByRole('option');
+    const metinler = secenekler.map((s) => s.textContent);
+    expect(metinler.some((m) => m.includes('Cumhuriyet — Bornova, İzmir'))).toBe(true);
+    expect(metinler.some((m) => m.includes('Cumhuriyet — Konak, İzmir'))).toBe(true);
+    fireEvent.click(secenekler.find((s) => s.textContent.includes('Bornova')));
+    expect(screen.getByText('CUMHURİYET MAH.')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Tara' }));
+    await waitFor(() => expect(onSonuc).toHaveBeenCalled());
+    const s = onSonuc.mock.calls[0][0];
+    expect(s.etiket).toBe('Cumhuriyet — Bornova, İzmir');
+    expect(s.kayitlar.map((k) => k.ad).sort()).toEqual(['Cumhuriyet Fırını', 'Sınır Berberi']);
+    expect(depo.taramaEkle).toHaveBeenCalledWith(expect.objectContaining({ etiket: s.etiket, hedef: expect.objectContaining({ tur: 'mahalle', mahalle: 'Cumhuriyet' }) }));
+  });
+
+  it('il seçilince dosya sayısı ve boyut söylenir, onay gelmeden taranmaz', async () => {
+    const onSonuc = vi.fn();
+    render(<TaraEkrani kaynak={fiksturKaynagi().kaynak} depo={depo} onSonuc={onSonuc} />);
+    fireEvent.input(await screen.findByLabelText('Mahalle, ilçe ya da il'), { target: { value: 'izmir' } });
+    fireEvent.click((await screen.findAllByRole('option'))[0]);
+    fireEvent.click(screen.getByRole('button', { name: 'Tara' }));
+    expect(screen.getByText(/2 ilçe dosyası/)).toBeTruthy();
+    expect(onSonuc).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Taramayı başlat' }));
+    await waitFor(() => expect(onSonuc).toHaveBeenCalled());
+    expect(onSonuc.mock.calls[0][0].ozet.hedef).toBe(9);
+  });
+
+  it('koordinat yapıştırılınca yarıçaplı nokta taraması kurulur (varsayılan 1 km)', async () => {
+    render(<TaraEkrani kaynak={fiksturKaynagi().kaynak} depo={depo} onSonuc={vi.fn()} />);
+    await screen.findByLabelText('Mahalle, ilçe ya da il');
+    fireEvent.input(screen.getByLabelText('Harita linki ya da koordinat'), { target: { value: '38.46, 27.196' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Bu noktayı kullan' }));
+    expect(screen.getByRole('button', { name: '1 km', pressed: true })).toBeTruthy();
+    expect(screen.getByText(/1 km çevresi/)).toBeTruthy();
+  });
+
+  it('veri yaşı ekranın altında yazar', async () => {
+    render(<TaraEkrani kaynak={fiksturKaynagi().kaynak} depo={depo} onSonuc={vi.fn()} />);
+    expect(await screen.findByText("Veri: Overture 2026-12-16 · 17.12.2026'da hazırlandı")).toBeTruthy();
+  });
+});
+
+describe('Sektör çözümleri, takip ve ayarlar', () => {
+  beforeEach(() => {
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText: vi.fn(async () => {}) }, configurable: true });
+  });
+
+  it('sektör açılınca A–E bölümleri ve itirazlar görünür; Kopyala ilk mesajı kopyalar', async () => {
+    render(<SektorCozumleri ayar={AYAR} />);
+    fireEvent.click(screen.getByRole('button', { name: /Berber/ }));
+    for (const baslik of ['A. Paket teklifi', 'B. Çözüm odaklı teklif', 'C. İlk mesaj', 'D. Takip mesajı', 'E. Başarı ölçütleri', 'İtirazlara cevaplar']) {
+      expect(screen.getByRole('heading', { name: baslik })).toBeTruthy();
+    }
+    const c = screen.getByRole('heading', { name: 'C. İlk mesaj' }).closest('section');
+    fireEvent.click(within(c).getByRole('button', { name: 'Kopyala' }));
+    await waitFor(() => expect(navigator.clipboard.writeText).toHaveBeenCalledWith(sektorBolumleri(sektor('berber'), AYAR).C));
+  });
+
+  it('takip ekranı kayıtları listeler, durum değişikliğini özetiyle yazar', () => {
+    const ozet = { ad: 'Makas Erkek Kuaförü', sektor: 'berber', tel: '+905321234567', ilce: 'Bornova', mahalle: 'Kazımdirik', il: 'İzmir' };
+    const takipler = new Map([
+      ['x1', { durum: 'arandi', not: 'Akşam ara', ozet, guncelleyen: 'deniz@ornek.example', guncelleme: new Date(2026, 11, 18, 10, 0), gecmis: [] }],
+      ['x2', { durum: 'kazanildi', not: '', ozet: { ...ozet, ad: 'Lezzet Kebap' }, guncelleyen: 'deniz@ornek.example', guncelleme: new Date(2026, 11, 17, 9, 0), gecmis: [] }],
+    ]);
+    const depo = { takipKaydet: vi.fn(async () => {}) };
+    render(<TakipEkrani takipler={takipler} depo={depo} ayar={AYAR} />);
+    const kartlar = screen.getAllByRole('article');
+    expect(kartlar.map((k) => within(k).getByRole('heading').textContent)).toEqual(['Makas Erkek Kuaförü', 'Lezzet Kebap']);
+    fireEvent.change(within(kartlar[0]).getByLabelText('Takip durumu'), { target: { value: 'teklif' } });
+    expect(depo.takipKaydet).toHaveBeenCalledWith('x1', { durum: 'teklif', not: 'Akşam ara' }, ozet);
+  });
+
+  it('ayarlar kaydedilir; ekip bölümü yalnız sahibe görünür', async () => {
+    const depo = { ayarlariKaydet: vi.fn(async () => {}), ekipDinle: vi.fn((cb) => { cb([{ eposta: 'sahip@ornek.example', rol: 'sahip' }]); return () => {}; }), uyeEkle: vi.fn(async () => {}), uyeSil: vi.fn(async () => {}), cikisYap: vi.fn(), mod: 'firebase' };
+    const oturum = { durum: 'hazir', kullanici: { eposta: 'sahip@ornek.example', ad: 'Sahip' }, rol: 'sahip' };
+    const { unmount } = render(<AyarlarEkrani ayar={AYAR} depo={depo} oturum={oturum} />);
+    fireEvent.input(screen.getByLabelText('Ajans adı'), { target: { value: 'Yeni Ajans' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Ayarları kaydet' }));
+    await waitFor(() => expect(depo.ayarlariKaydet).toHaveBeenCalled());
+    const kaydedilen = depo.ayarlariKaydet.mock.calls[0][0];
+    expect(kaydedilen.ajans.ad).toBe('Yeni Ajans');
+    expect(kaydedilen.teklif.fiyatlar).toEqual(AYAR.teklif.fiyatlar);
+    expect(screen.getByRole('heading', { name: 'Ekip' })).toBeTruthy();
+    fireEvent.input(screen.getByLabelText('Eklenecek e-posta'), { target: { value: 'uye@ornek.example' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Ekibe ekle' }));
+    await waitFor(() => expect(depo.uyeEkle).toHaveBeenCalledWith('uye@ornek.example'));
+    unmount();
+    render(<AyarlarEkrani ayar={AYAR} depo={depo} oturum={{ ...oturum, rol: 'uye' }} />);
+    expect(screen.queryByRole('button', { name: 'Ekibe ekle' })).toBeNull();
+  });
+});
+
+describe('Uygulama', () => {
+  const depo = (oturum) => ({
+    mod: 'yerel',
+    oturumDinle: (cb) => {
+      cb(oturum);
+      return () => {};
+    },
+    ayarlariDinle: (cb) => {
+      cb(null);
+      return () => {};
+    },
+    takipleriDinle: (cb) => {
+      cb(new Map());
+      return () => {};
+    },
+    taramalariGetir: async () => [],
+    girisYap: vi.fn(),
+    cikisYap: vi.fn(),
+  });
+
+  it('hazır oturumda Tara ekranı ve alt menü açılır', async () => {
+    render(<Uygulama depo={depo({ durum: 'hazir', kullanici: { eposta: 'yerel', ad: 'Bu cihaz' }, rol: 'sahip' })} kaynak={fiksturKaynagi().kaynak} />);
+    const menu = screen.getByRole('navigation', { name: 'Ana menü' });
+    expect(within(menu).getAllByRole('link').map((a) => a.textContent)).toEqual(['Tara', 'Takip', 'Sektörler', 'Ayarlar']);
+    expect(await screen.findByLabelText('Mahalle, ilçe ya da il')).toBeTruthy();
+  });
+
+  it('giriş yapılmamışsa giriş ekranı gelir', () => {
+    render(<Uygulama depo={depo({ durum: 'giris', kullanici: null, rol: null })} kaynak={fiksturKaynagi().kaynak} />);
+    expect(screen.getByRole('button', { name: 'Google ile giriş yap' })).toBeTruthy();
+    expect(screen.queryByRole('navigation', { name: 'Ana menü' })).toBeNull();
+  });
+});

@@ -84,6 +84,11 @@ export class BolgeDizini {
     return this._mahalleler[ilceKod]?.[n]?.[0] ?? '';
   }
 
+  /** Mahallenin ilçe dosyasındaki sırası (yoksa -1): kayıtlı bir tarama yeni veri paketinde adıyla bulunur. */
+  mahalleIndeksi(ilceKod, ad) {
+    return (this._mahalleler[ilceKod] || []).findIndex(([m]) => m === ad);
+  }
+
   /** Yazdıkça öneri: tam eşleşme 3, önek 2, içerir 1; diğer her kelime ilçe/il adıyla eşleşirse +2;
    * il +0,5, ilçe +0,4; büyük yerler hafifçe önde (log10(hedef+1) × 0,1). */
   ara(metin, adet = 8) {

@@ -49,6 +49,26 @@ export function hedefEtiketi(hedef, dizin) {
   return bolgeEtiketi(dizin.mahalleAdi(hedef.ilceKod, hedef.mIndeks), [ilce.ad, ilce.il]);
 }
 
+/** Kayıtlı bir hedefi (son taramalar, sayfa yenileme) güncel veri paketine uydurur: mahalle sırası adından
+ *  yeniden bulunur. Bölge artık yoksa null. */
+export function hedefGuncelle(hedef, dizin) {
+  switch (hedef?.tur) {
+    case 'mahalle': {
+      if (!dizin.ilce(hedef.ilceKod)) return null;
+      const n = dizin.mahalleIndeksi(hedef.ilceKod, hedef.mahalle);
+      return n < 0 ? null : { ...hedef, mIndeks: n };
+    }
+    case 'ilce':
+      return dizin.ilce(hedef.ilceKod) ? hedef : null;
+    case 'il':
+      return dizin.il(hedef.ilKod) ? hedef : null;
+    case 'nokta':
+      return Number.isFinite(hedef.lat) && Number.isFinite(hedef.lon) && hedef.yaricap > 0 ? hedef : null;
+    default:
+      return null;
+  }
+}
+
 async function sirayla(liste, eszamanli, is) {
   const sonuc = new Array(liste.length);
   let sira = 0;

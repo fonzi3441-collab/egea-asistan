@@ -83,3 +83,92 @@ export function sektorBolumleri(sektor, ayar) {
     E: sektor.basari_olcutleri || [],
   };
 }
+
+// "Kopyala" düğmeleri için A ve B bölümlerinin düz metni (radar/sablon_uret.py sektor_md'deki
+// A ve B bölümlerinin markdown'suz, WhatsApp/e-postaya yapıştırılabilir hâli).
+
+function imza(ayar) {
+  const a = ayar?.ajans || {};
+  return ['Saygılarımızla,', ...[a.yetkili, a.ad, a.telefon, a.e_posta].filter(Boolean)].join('\n');
+}
+
+/** (A) Paket ve fiyat odaklı sektörel teklif. */
+export function paketTeklifiMetni(sektor, ayar) {
+  const { A, nedenSimdi } = sektorBolumleri(sektor, ayar);
+  const paketler = A.paketler.map((p) =>
+    [
+      `${p.ad}${p.onerilen ? ' (önerilen)' : ''}: ${p.kurulum_metin} kurulum + ${p.aylik_metin}/ay` +
+        (p.teslim_gun ? `, ${p.teslim_gun} iş günü` : ''),
+      p.icerik.length ? `İçerik: ${p.icerik.join('; ')}` : '',
+    ].filter(Boolean).join('\n'),
+  );
+  return [
+    `Konu: [Firma Adı] – ${sektor.ad} Dijital Paket Teklifi`,
+    'Tarih: [GG.AA.YYYY]',
+    `Geçerlilik: ${A.gecerlilikGun} gün`,
+    '',
+    'Sayın [Yetkili Adı],',
+    '',
+    `[Bölge] bölgesindeki işletmeler için hazırladığımız dijital paketleri bilgilerinize sunarız. ${nedenSimdi}`.trim(),
+    '',
+    paketler.join('\n\n'),
+    '',
+    `- Fiyatlara ${A.kdvMetni}. Alan adı ve barındırma ilk yıl pakete dahildir.`,
+    `- Ödeme: ${A.odeme}`,
+    '- Tüm hesaplar ve alan adı işletme adına açılır.',
+    '',
+    imza(ayar),
+  ].join('\n');
+}
+
+/** (B) Sorun → çözüm → kazanç akışında çözüm odaklı teklif. */
+export function cozumTeklifiMetni(sektor, ayar) {
+  const { B, E, sorunlar } = sektorBolumleri(sektor, ayar);
+  const pro = B.onerilen;
+  const satirlar = [
+    `Konu: ${B.konu}`,
+    '',
+    'Sayın [Yetkili Adı],',
+    '',
+    '[Bölge] bölgesindeki işletmenizin dijital görünürlüğünü inceledik. Tespitlerimizi ve size özel önerilerimizi aşağıda bulabilirsiniz.',
+    '',
+    'Mevcut durumunuz (tespitlerimiz):',
+    '- Web sitesi: [Yok / Açılmıyor / Mobil uyumlu değil / SSL yok / business.site kapandı]',
+    '- Google profili: [Puan, yorum sayısı] – [eksik bilgiler: saatler, fotoğraflar, ürün/hizmet listesi]',
+    '- Sosyal medya: [Instagram / Facebook var-yok]',
+    '- Online satış / randevu: [Yok / sadece komisyonlu platform]',
+    '',
+  ];
+  if (sorunlar.length) satirlar.push('Sektörünüzde gördüğümüz sorunlar:', ...sorunlar.map((x) => `- ${x}`), '');
+  satirlar.push(
+    'Önerdiğimiz çözümler:',
+    ...B.cozumler.map((c, n) => `${n + 1}. ${c.ad}: ${c.aciklama}\n   Faydası: ${c.fayda}`),
+    '',
+  );
+  if (B.roi) {
+    satirlar.push(
+      'Beklenen kazanç (örnek hesap):',
+      `${B.roi.hesap} ≈ aylık ${B.roi.kazanc_metin} (${B.roi.aciklama}).` +
+        (B.roi.ay ? ` Bu varsayımla ${pro.ad} paket yaklaşık ${B.roi.ay} ayda kendini amorti eder.` : ''),
+      'Not: Sektör ortalamalarına dayanan örnektir; gerçek sonuç işletmeye göre değişir.',
+      '',
+    );
+  }
+  satirlar.push(
+    `Önerilen paket: ${pro.ad} – ${pro.kurulum_metin} kurulum + ${pro.aylik_metin}/ay`,
+    pro.icerik.length ? `İçerik: ${pro.icerik.join('; ')}` : '',
+    '',
+  );
+  if (E.length) satirlar.push(`Başarıyı nasıl ölçeceğiz? ${E.join(', ')}`, '');
+  satirlar.push(
+    `Süreç: Tanışma (15 dk), tasarım onayı, kurulum, teslim ve eğitim (toplam ${B.teslimGun} iş günü)`,
+    '',
+    'Sonraki adım: Size özel örneği 15 dakikada göstermek isteriz. [Gün] veya [Gün] günü hangi saat uygun?',
+    '',
+    imza(ayar),
+  );
+  return satirlar.filter((s, n, l) => !(s === '' && l[n - 1] === '')).join('\n');
+}
+
+/** Sık itirazlar ve cevapları, kopyalanabilir metin. */
+export const itirazlarMetni = () => ITIRAZLAR.map(([itiraz, cevap]) => `İtiraz: ${itiraz}\nCevap: ${cevap}`).join('\n\n');

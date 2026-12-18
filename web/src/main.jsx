@@ -1,3 +1,46 @@
+import '@fontsource/barlow-semi-condensed/latin-600.css';
+import '@fontsource/barlow-semi-condensed/latin-ext-600.css';
+import '@fontsource/barlow-semi-condensed/latin-700.css';
+import '@fontsource/barlow-semi-condensed/latin-ext-700.css';
+import './stil.css';
 import { render } from 'preact';
+import { depoOlustur } from './depo/index.js';
+import { veriKaynagi } from './lib/veri.js';
+import { Tabela } from './ui/ortak.jsx';
+import { Uygulama } from './ui/Uygulama.jsx';
 
-render(<p>İşletme Radarı yükleniyor…</p>, document.getElementById('app'));
+const kok = document.getElementById('app');
+
+function BaslatmaHatasi({ hata }) {
+  const yapilandirmaYok = hata?.message === 'firebase-yapilandirma-yok';
+  return (
+    <main class="giris">
+      <Tabela ad="İşletme Radarı" alt="Açılamadı" />
+      <div class="giris-kutu">
+        <h1>Uygulama başlatılamadı</h1>
+        {yapilandirmaYok ? (
+          <p>
+            Firebase yapılandırması okunamadı. İnternet bağlantınızı kontrol edin; uygulama Firebase Hosting adresinden (…web.app)
+            açılmalıdır. Bilgisayarda denemek için yerel modu kullanın: <code>VITE_YEREL=1 npm run dev</code>
+          </p>
+        ) : (
+          <p>{hata?.message || String(hata)}</p>
+        )}
+        <button type="button" class="dugme dugme--ana" onClick={() => window.location.reload()}>
+          Yeniden dene
+        </button>
+      </div>
+    </main>
+  );
+}
+
+render(
+  <main class="acilis" aria-busy="true">
+    <Tabela ad="İşletme Radarı" alt="Açılıyor…" />
+  </main>,
+  kok,
+);
+
+depoOlustur()
+  .then((depo) => render(<Uygulama depo={depo} kaynak={veriKaynagi('/veri')} />, kok))
+  .catch((hata) => render(<BaslatmaHatasi hata={hata} />, kok));

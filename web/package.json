@@ -19,12 +19,15 @@
     "node": ">=22"
   },
   "dependencies": {
+    "@fontsource/barlow-semi-condensed": "^5.3.1",
     "firebase": "^13.5.1",
+    "leaflet": "^1.9.4",
     "preact": "^11.3.0"
   },
   "devDependencies": {
     "@firebase/rules-unit-testing": "^6.0.0",
     "@preact/preset-vite": "^2.10.6",
+    "@testing-library/preact": "^3.2.6",
     "firebase-tools": "^16.0.1",
     "js-yaml": "^5.6.0",
     "jsdom": "^31.3.0",

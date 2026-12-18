@@ -110,3 +110,12 @@ export function mesafeMetni(m) {
   if (m < 1000) return `${Math.round(m)} m`;
   return `${String(Math.round(m / 100) / 10).replace('.', ',')} km`;
 }
+
+/** Ekrandaki yarıçap seçenekleri (m). */
+export const YARICAPLAR = Object.freeze([500, 1000, 2000, 5000]);
+
+/** Linkin yakınlaştırmasından çıkan yarıçapı en yakın seçeneğe (oran olarak) oturtur. */
+export function yaricapSec(m) {
+  const uzaklik = (x) => Math.abs(Math.log(m / x));
+  return YARICAPLAR.reduce((enIyi, x) => (uzaklik(x) < uzaklik(enIyi) ? x : enIyi));
+}
