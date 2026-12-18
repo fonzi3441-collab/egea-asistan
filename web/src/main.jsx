@@ -4,8 +4,10 @@ import '@fontsource/barlow-semi-condensed/latin-700.css';
 import '@fontsource/barlow-semi-condensed/latin-ext-700.css';
 import './stil.css';
 import { render } from 'preact';
+import { registerSW } from 'virtual:pwa-register';
 import { depoOlustur } from './depo/index.js';
 import { veriKaynagi } from './lib/veri.js';
+import { GuncellemeBildirimi } from './ui/GuncellemeBildirimi.jsx';
 import { Tabela } from './ui/ortak.jsx';
 import { Uygulama } from './ui/Uygulama.jsx';
 
@@ -44,3 +46,9 @@ render(
 depoOlustur()
   .then((depo) => render(<Uygulama depo={depo} kaynak={veriKaynagi('/veri')} />, kok))
   .catch((hata) => render(<BaslatmaHatasi hata={hata} />, kok));
+
+// Service worker (telefona kurulabilir uygulama): yeni sürüm hazır olunca alttaki şerit "Yenile" der.
+render(
+  <GuncellemeBildirimi kaydol={(bildir) => registerSW({ immediate: true, onNeedRefresh: bildir })} />,
+  document.getElementById('guncelleme'),
+);

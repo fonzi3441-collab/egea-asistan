@@ -1,20 +1,85 @@
 # 📡 İşletme Radarı
 
-Bir **konum** yazıyorsunuz (ör. `Kazımdirik, Bornova, İzmir`, bir koordinat ya da Google Haritalar linki); araç o bölgedeki ticari işletmeleri bulup şunları hazırlıyor:
+Bir **bölge** seçiyorsunuz (mahalle, ilçe, il, bulunduğunuz konum ya da bir Google Haritalar linki); İşletme Radarı oradaki ticari işletmeleri bulup şunları hazırlıyor:
 
 - **Web sitesi OLMAYAN işletmeler** ve **web sitesi OLAN işletmeler** ayrı ayrı listelenir (siteli olanlar web adresiyle birlikte).
 - Firma adı, **telefon** (cep ise WhatsApp linki), **e-posta**, Instagram/Facebook, adres, semt ve harita linki.
 - Her işletmenin yanında **"bu işletmeye neler yapılabilir"** listesi: berbere online randevu, restorana QR menü, mobilyacıya online katalog, markete stok takibi gibi sektöre özel çözümler.
-- Siteli işletmelerin sitesi tek tek açılıp kontrol edilir: açılıyor mu, güvenli (HTTPS) mi, telefonda düzgün görünüyor mu, eski mi, "yapım aşamasında" mı.
+- Siteli işletmelerin sitesi açılıp kontrol edilir: açılıyor mu, güvenli (HTTPS) mi; komut satırı aracında ayrıca telefonda düzgün görünüyor mu, eski mi, "yapım aşamasında" mı.
 - Satış önceliğine göre puan (🔥 Sıcak / 🌤️ Ilık / ❄️ Soğuk), işletmeye özel **hazır WhatsApp mesajı**.
-- En iyi fırsatlar için işletmeye özel, yazdırılabilir **teklif** dosyaları.
-- 28 sektör için **sektörel teklif formatı** ve **çözüm odaklı sektörel teklif formatı** ([teklif-sablonlari/](teklif-sablonlari/README.md)).
+- İşletmeye özel, yazdırılabilir **teklif**; 28 sektör için **sektörel** ve **çözüm odaklı sektörel teklif formatı** ([teklif-sablonlari/](teklif-sablonlari/README.md)).
 
-Ücretsiz çalışır: veriler Overture Maps ve OpenStreetMap'ten gelir, API anahtarı gerekmez. İsterseniz Google Places API anahtarı ekleyerek en güncel Google Haritalar verisini de kullanabilirsiniz.
+İki şekilde kullanılır:
+
+- **Web uygulaması (önerilen):** Firebase'in ücretsiz planında canlı çalışır, Google hesabıyla girilir, telefona uygulama gibi kurulur ve ekip birlikte kullanır. Kurulum aşağıda, **1. bölümde**.
+- **Bilgisayarda komut satırı aracı:** Python ile çalışır; Excel/HTML rapor ve teklif dosyaları üretir. **2. bölümden** itibaren anlatılıyor.
+
+İkisi de ücretsizdir ve API anahtarı istemez: veriler Overture Maps'ten (ve komut satırı aracında ayrıca OpenStreetMap'ten) gelir. Komut satırı aracına isterseniz kendi Google Places API anahtarınızı ekleyip Google Haritalar verisini de kullanabilirsiniz.
 
 ---
 
-## 1. Kurulum
+## 1. Web uygulaması (canlı, telefona kurulur)
+
+Uygulamada bölge seçip taratırsınız; sonuç **Sitesi Yok / Sitesi Var / Harita** sekmelerinde gelir. Her kartta **Ara**, **WhatsApp** ve **Teklif** düğmeleri, sektöre göre "neler yapılabilir" listesi vardır. Listeyi Excel olarak indirebilir, siteleri tek düğmeyle yoklayabilir, işletmeleri **Takip** listesinde (arandı, teklif verildi, kazanıldı…) izleyebilirsiniz. **Sektörler** sayfasında her sektörün çözümleri, teklif formatları ve mesaj metinleri durur; **Ayarlar**'da ajans bilgileriniz, fiyatlarınız ve ekibiniz.
+
+### 1.1 Bir kerelik kurulum (yaklaşık 20 dakika)
+
+1. **Firebase projesi:** <https://console.firebase.google.com> → **Proje oluştur** (Create a project). Ad örneğin `isletme-radari`. Google Analytics gerekmez. Proje ücretsiz **Spark** planında kalır; kredi kartı istenmez.
+2. **Google girişi:** Sol menüde **Derleme (Build) → Authentication → Başlayın (Get started) → Sign-in method → Google → Etkinleştir**, destek e-postasını seçip **Kaydet**.
+3. **Veritabanı:** **Derleme → Firestore Database → Veritabanı oluştur** → sorarsa **Standard** sürümü → konum **eur3 (Europe)** → **Üretim modunda başlat** (production mode). Erişim kurallarını uygulama yayınlanırken kendisi yükler.
+4. **Web uygulaması:** **Proje ayarları (⚙️) → Genel → Uygulamalarınız → Web (`</>`)** → takma ad `İşletme Radarı` → **"Bu uygulama için Firebase Hosting'i de ayarla"** kutusunu işaretleyin → **Uygulamayı kaydet**. Sonraki ekranlardaki kodları ve komutları atlayın (**İleri → Konsola devam**): uygulama bu ayarları Hosting'den kendisi okur.
+5. **Servis hesabı anahtarı:** **Proje ayarları → Hizmet hesapları (Service accounts) → Yeni özel anahtar oluştur** → bir JSON dosyası iner. Sonra bu hesaba yayın izni verin: <https://console.cloud.google.com/iam-admin/iam> → üstten projenizi seçin → `firebase-adminsdk-…@<proje>.iam.gserviceaccount.com` satırındaki kalem simgesi → **Başka rol ekle**: **Firebase Admin** ve **Service Usage Consumer** → **Kaydet**.
+   > ⚠️ Bu JSON dosyası projenizin anahtarıdır: repoya koymayın, kimseyle paylaşmayın; 7. adımda secret'a ekledikten sonra silin.
+6. **Google girişinin dönüş adresi:** Uygulama girişte kendi adresini kullanır; bu adresi Google'a tanıtın: <https://console.cloud.google.com/apis/credentials> → **OAuth 2.0 İstemci Kimlikleri** altında **Web client (auto created by Google Service)** → **Yetkilendirilmiş yönlendirme URI'leri → URI ekle**: `https://<proje-kimliği>.web.app/__/auth/handler` → **Kaydet**. Proje kimliği Firebase'de **Proje ayarları → Genel** sayfasında yazar. Değişikliğin geçerli olması birkaç dakika sürebilir.
+7. **GitHub secret'ları:** Bu repoda **Settings → Secrets and variables → Actions → New repository secret** ile iki secret ekleyin:
+   - `FIREBASE_SERVICE_ACCOUNT`: 5. adımda inen JSON dosyasının **tamamı** (Not Defteri ile açıp hepsini kopyalayın).
+   - `SAHIP_EPOSTA`: uygulamanın sahibi olacak Google hesabının e-postası. Ekibi bu hesap yönetir.
+8. **Varsayılan dal:** **Settings → General → Default branch** → ⇄ simgesi → `claude/vibrant-cori-22rax7` → **Update**. Aylık otomatik veri yenileme ve "Run workflow" düğmesi yalnız varsayılan daldaki iş akışında çalışır. Eski Egea Asistan projesi kendi dalında (`claude/turkish-voice-assistant-headunit-47hg1y`) durmaya devam eder.
+9. **İlk yayın:** **Actions → Firebase'e yayınla → Run workflow**. İlk çalışma tüm Türkiye verisini hazırladığı için 15–30 dakika sürebilir; sonrakiler hazır veriyi önbellekten alır. Bitince uygulama `https://<proje-kimliği>.web.app` adresindedir. `SAHIP_EPOSTA` hesabıyla girin ve **Ayarlar**'da ajans adınızı, telefonunuzu ve fiyatlarınızı yazın: mesajlar ve teklifler bu bilgilerle hazırlanır.
+
+Bundan sonra koddaki her değişiklik ve her ayın veri yenilemesi kendiliğinden yayınlanır.
+
+### 1.2 Telefona kurma
+
+- **Android (Chrome):** adresi açın → ⋮ menüsü → **Uygulamayı yükle** (ya da **Ana ekrana ekle**).
+- **iPhone (Safari):** adresi açın → Paylaş simgesi → **Ana Ekrana Ekle**.
+
+Uygulama tam ekran açılır. Taradığınız ilçelerin verisi telefonda saklanır: internet yokken de uygulama açılır ve aynı bölgeleri yeniden tarayabilirsiniz. Yeni sürüm yayınlanınca altta **"Uygulamanın yeni sürümü hazır."** yazar; **Yenile**'ye basın.
+
+### 1.3 Ekip
+
+**Ayarlar → Ekip** bölümünden e-posta ekleyin; yalnız bu listedeki Google hesapları girebilir. Herkes aynı takip listesini ve ayarları görür; işletmenin durumunu kimin ne zaman değiştirdiği kaydedilir. Listeden çıkarılan kişinin erişimi hemen kapanır. Listede olmayan biri girerse "Bu hesabın erişim izni yok" ekranını görür.
+
+### 1.4 Veri nereden geliyor, ne zaman yenileniyor?
+
+- İşletme verisi **Overture Maps Foundation**'ın açık verisidir: Microsoft, Meta, Amazon, TomTom ve OpenStreetMap kaynaklarını birleştirir. Türkiye'de yaklaşık 1,2 milyon işletme içerir.
+- **Google Haritalar, Yandex Haritalar ve Apple Haritalar'dan veri çekilmez.** Üçünün de kullanım şartları toplu veri çekmeyi yasaklar; resmi API'leri ücretlidir ve verinin saklanmasını kısıtlar. Kartlardaki **Yol tarifi** düğmesi ve Excel'deki harita linkleri işletmeyi yalnızca Google Haritalar'da açar. (Komut satırı aracı, kendi Google Places API anahtarınızla Google verisini kullanabilir; bkz. 6. bölüm.)
+- **Yenilenme:** iş akışı her ayın 5'inde 05:23'te (Türkiye saati) en yeni Overture verisiyle yeni paket hazırlayıp yayınlar. Overture ayda bir yayımladığı için veri en fazla 1–1,5 aylıktır. Tara ekranının altında "Veri: Overture … · …'da hazırlandı" yazar.
+- Takip durumları işletmenin kimliğine bağlıdır; veri yenilenince kaybolmaz.
+- Uygulama açıkken yeni veri yayınlanırsa tarama "Bu arada yeni veri yayımlandı" der; **Uygulamayı yenile** düğmesine basın.
+- **Siteleri yokla** düğmesi sitelerin şu an açılıp açılmadığını canlı dener (yalnız güvenli bağlantı, https).
+- Harita verisi kusursuz değildir: her işletme veride olmayabilir, telefon ya da site bilgisi eksik veya eski olabilir. Aramadan önce kısa bir kontrol iyi olur.
+
+### 1.5 Ücretsiz plan (Spark) sınırları
+
+| | Sınır | Bu uygulamada |
+|---|---|---|
+| Hosting depolama | 10 GB | Her yayın yaklaşık 400 MB veri içerir. **Hosting → Release history → ⋮ → Release storage settings** ile en fazla 5 sürüm saklayın. |
+| Hosting aktarım | Günde 360 MB | İlk açılış yaklaşık 1 MB, sonra uygulama telefonda saklanır. Bir ilçe taraması çoğunlukla 1 MB'tan az, bütün bir il birkaç on MB'tır. |
+| Firestore | Günde 50 bin okuma, 20 bin yazma | Küçük bir ekip için fazlasıyla yeterli. |
+
+### 1.6 Sorun giderme (web)
+
+| Durum | Çözüm |
+|---|---|
+| Google ile giriş açılmıyor, `redirect_uri_mismatch` hatası | 1.1'deki 6. adımın adresini ekleyin, birkaç dakika bekleyin. |
+| "Bu hesabın erişim izni yok" | Sahip, **Ayarlar → Ekip**'ten e-postayı eklesin. Sahip hesabı `SAHIP_EPOSTA` ile aynı olmalı. |
+| Actions özetinde "Yayın atlandı" | İki secret'ı da ekleyip iş akışını yeniden çalıştırın (1.1, 7. adım). |
+| Yayın adımında `403` / `Permission denied` | 1.1'deki 5. adımın iki rolünü ekleyin. |
+| "Uygulama başlatılamadı" | Web uygulaması eklenmemiş olabilir (1.1, 4. adım); uygulama `…web.app` adresinden açılmalıdır. |
+| "Run workflow" düğmesi yok | İş akışı varsayılan dalda değil (1.1, 8. adım). |
+
+## 2. Komut satırı aracı: kurulum
 
 1. **Python 3.10 veya daha yenisini** kurun: <https://www.python.org/downloads/>
    Windows'ta kurulumun ilk ekranında **"Add python.exe to PATH"** kutusunu işaretleyin.
@@ -30,7 +95,7 @@ Bir **konum** yazıyorsunuz (ör. `Kazımdirik, Bornova, İzmir`, bir koordinat 
 
 > **Windows kısayolu:** `calistir.bat` dosyasına çift tıklayın. Paketler eksikse kendisi kurar, sonra konumu sorar.
 
-## 2. Kullanım
+## 3. Kullanım
 
 ```bash
 python isletme_bul.py "Kazımdirik, Bornova, İzmir"
@@ -78,7 +143,7 @@ python isletme_bul.py "38.4371, 27.1421" --yaricap 500 --ac
 python isletme_bul.py "Kadıköy, İstanbul" --sektor berber --teklif-sayisi 40
 ```
 
-## 3. Çıktılar
+## 4. Çıktılar
 
 Her tarama `cikti/<bölge>-<tarih-saat>/` klasörüne yazılır:
 
@@ -97,7 +162,7 @@ Her tarama `cikti/<bölge>-<tarih-saat>/` klasörüne yazılır:
 
 Kamu kurumları, bankalar, okullar (özel kurslar ve özel okullar hariç), ibadet yerleri; **zincir/marka şubeleri** (Migros, BİM, Starbucks, yetkili servisler…); **eczaneler** (meslek kuralları tanıtımı kısıtlar); **rakip** ajanslar; verisi çok zayıf kayıtlar. Hepsi gerekçesiyle Excel'in "Hariç Tutulanlar" sayfasında durur.
 
-## 4. "Neler yapılabilir?" ve teklif formatları
+## 5. "Neler yapılabilir?" ve teklif formatları
 
 - **Sektör çözümleri:** Her işletmenin yanında önerilen çözümler; tüm sektörlerin listesi Excel'in "Sektör Çözümleri" sayfasında, raporun "Sektör Çözümleri" sekmesinde ve `teklif-sablonlari/<sektör>.md` dosyalarında.
 - **Genel teklif formatı:** [`teklif-sablonlari/00-genel-teklif.md`](teklif-sablonlari/00-genel-teklif.md)
@@ -120,7 +185,7 @@ python isletme_bul.py --sablonlari-uret
 
 Sektörlerin sorunları, çözümleri, paket içerikleri, fiyat çarpanları ve mesaj metinleri `veri/sektorler.yaml` dosyasındadır; istediğiniz gibi düzenleyebilirsiniz. Eleme kuralları (zincir markalar, kamu kurumları vb.) `veri/kurallar.yaml` içindedir.
 
-## 5. Veri kaynakları
+## 6. Veri kaynakları
 
 | Kaynak | Ücret | Not |
 |---|---|---|
@@ -141,7 +206,7 @@ export GOOGLE_PLACES_API_KEY=ANAHTARINIZ       # Mac/Linux
 
 Harita verileri her zaman eksiksiz değildir: kapanmış bir işletme listede kalabilir ya da bir işletmenin sitesi veride yazmıyor olabilir. Araç bunu azaltmak için kurumsal e-posta adresinin alan adını (ör. `info@firma.com.tr` → `firma.com.tr`) dener ve Google'ın 2024'te kapattığı `business.site` sitelerini "kapanmış" olarak işaretler. Yine de aramadan önce işletmeye bir göz atmanız iyi olur. Overture verisindeki Facebook bağlantıları çoğu işletmede bulunduğundan "dijital varlık" sütununda sık görürsünüz.
 
-## 6. GitHub üzerinden çalıştırma (kurulum yapmadan)
+## 7. GitHub üzerinden çalıştırma (kurulum yapmadan)
 
 `.github/workflows/isletme-tara.yml` iş akışı taramayı GitHub'ın sunucusunda çalıştırır:
 
@@ -150,18 +215,18 @@ Harita verileri her zaman eksiksiz değildir: kapanmış bir işletme listede ka
 3. Bitince çalışma sayfasının altındaki **isletme-listesi** dosyasını (ZIP) indirin. Dosya 3 gün saklanır.
 
 Notlar:
-- "Run workflow" düğmesi, iş akışı dosyası **varsayılan dalda** olduğunda görünür. Bu dalı varsayılan dala birleştirin ya da Settings → Branches'tan bu dalı varsayılan yapın.
+- "Run workflow" düğmesi, iş akışı dosyası **varsayılan dalda** olduğunda görünür. Bu dalı varsayılan dala birleştirin ya da **Settings → General → Default branch**'ten bu dalı varsayılan yapın (1.1, 8. adım).
 - Google verisi kullanmak için anahtarı **Settings → Secrets and variables → Actions** altında `GOOGLE_PLACES_API_KEY` adıyla ekleyin.
 - ⚠️ **Repo herkese açıksa (public)** iş akışı çıktıları da başkaları tarafından indirilebilir. İşletme listeleriniz için repoyu **private** yapmanız önerilir. Bilgisayarınızda ürettiğiniz `cikti/` klasörü ve `ayarlar.yaml` zaten git'e eklenmez.
 
-## 7. Yasal hatırlatmalar
+## 8. Yasal hatırlatmalar
 
 - İşletmelere WhatsApp, SMS veya e-posta ile **ticari ileti** gönderirken 6563 sayılı Elektronik Ticaret Kanunu ve İleti Yönetim Sistemi (İYS) kurallarına uyun; şahıs işletmelerinin bilgileri kişisel veri sayılabilir (KVKK). Mesajları **tek tek, kişisel** gönderin; toplu/otomatik gönderim yapmayın; "RET" diyenleri bir daha aramayın. Hazır mesajların sonundaki RET satırı bu yüzden var.
 - Sağlık, avukatlık, eczane, alkollü içki gibi reklamı kısıtlı sektörlerde mevzuata uygun içerik önerin (şablonlarda bu sektörler için uyarılar var).
 - Veri atıfları: © Overture Maps Foundation (CDLA-Permissive-2.0), © OpenStreetMap katkıcıları (ODbL), Google verisi Google Maps Platform şartlarına tabidir. Raporlarda bu atıflar otomatik yer alır.
 - Teklif şablonlarındaki fiyatlar ve geri dönüş hesapları **örnektir**; kendi fiyatlarınızı `ayarlar.yaml` dosyasına yazın.
 
-## 8. Sorun giderme
+## 9. Sorun giderme (komut satırı aracı)
 
 | Durum | Çözüm |
 |---|---|
@@ -172,7 +237,7 @@ Notlar:
 | Windows'ta Türkçe karakterler bozuk | Windows Terminal kullanın ya da önce `chcp 65001` yazın. |
 | Ayrıntılı hata görmek | `ISLETME_RADARI_HATA_AYIKLA=1` ortam değişkeniyle çalıştırın. |
 
-## 9. Geliştiriciler için
+## 10. Geliştiriciler için
 
 ```
 isletme_bul.py            çalıştırma dosyası
@@ -191,6 +256,15 @@ radar/
 veri/                     sektorler.yaml, kurallar.yaml, ayarlar.ornek.yaml
 teklif-sablonlari/        üretilmiş sektörel teklif formatları
 tests/                    internetsiz çalışan testler
+veri_hazirla.py           web uygulamasının Türkiye veri paketi (radar/veri_paketi.py; GitHub Actions'ta çalışır)
+web/                      web uygulaması (Vite + Preact)
+  src/lib/                veri okuma, bölge arama, tarama; fiyat, mesaj ve teklif (Python ile birebir aynı)
+  src/depo/               Firebase (Firestore + Google girişi) ve Firebase'siz yerel deneme deposu
+  src/ui/                 ekranlar
+  test/, test-kurallar/   birim testleri ve Firestore kural testleri (emülatör)
+  e2e/                    uçtan uca test (Playwright)
+firebase/                 Firestore kural şablonu (sahip e-postası yayında secret'tan yazılır)
+.github/workflows/        firebase-yayinla.yml (yayın), isletme-tara.yml (komut satırı aracı)
 ```
 
 Testler:
@@ -200,4 +274,20 @@ pip install -r requirements-dev.txt
 python -m pytest
 ```
 
-> Bu dal, önceki **Egea Asistan** (Android araç asistanı) projesinin yerini alır. Eski proje, reponun varsayılan dalında (`claude/turkish-voice-assistant-headunit-47hg1y`) olduğu gibi duruyor.
+Web uygulaması (Node 22):
+
+```bash
+python veri_hazirla.py --il izmir   # yalnız İzmir veri paketi (deneme için, yaklaşık 1 dakika)
+cd web
+npm ci
+npm run dev                         # http://localhost:5173 — Firebase olmadan, veriyi tarayıcıda tutan yerel modda açılır
+npm test                            # birim testleri
+npm run test:kurallar               # Firestore kuralları, emülatörde (Java 25 gerekir)
+npx playwright install chromium     # uçtan uca test için bir kez
+npm run e2e                         # uçtan uca test (masaüstü + telefon); İzmir paketini kullanır
+npm run ikon                        # uygulama simgelerini yeniden üretir (web/public)
+```
+
+`npm audit` birkaç bilinen uyarı gösterir: yüksek önemdekiler yalnız Excel indirirken çalışan `exceljs` bağımlılıklarında, orta önemdekiler yalnız derleme araçlarında.
+
+> Bu dal, önceki **Egea Asistan** (Android araç asistanı) projesinin yerini alır. Eski proje `claude/turkish-voice-assistant-headunit-47hg1y` dalında olduğu gibi duruyor.

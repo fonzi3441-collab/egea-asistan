@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/preact';
+import { render as preactRender } from 'preact';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ayarBirlestir, VARSAYILAN_AYAR } from '../src/lib/ayarlar.js';
 import { onerilenPaketId, paketTablosu } from '../src/lib/fiyat.js';
@@ -7,9 +8,11 @@ import { guzelAd } from '../src/lib/metin.js';
 import { cozumOner, sektor } from '../src/lib/sektor.js';
 import { sektorBolumleri } from '../src/lib/sektorSablon.js';
 import { ozetle } from '../src/lib/tarama.js';
+import { VeriHatasi } from '../src/lib/veri.js';
 import { AyarlarEkrani } from '../src/ui/AyarlarEkrani.jsx';
 import { GirisEkrani } from '../src/ui/GirisEkrani.jsx';
 import { IsletmeKarti } from '../src/ui/IsletmeKarti.jsx';
+import { sayfa } from '../src/ui/ortak.jsx';
 import { SektorCozumleri } from '../src/ui/SektorCozumleri.jsx';
 import { SonucEkrani } from '../src/ui/SonucEkrani.jsx';
 import { TakipEkrani } from '../src/ui/TakipEkrani.jsx';
@@ -25,6 +28,12 @@ afterEach(() => {
 const AYAR = ayarBirlestir(VARSAYILAN_AYAR, {
   ajans: { ad: 'Örnek Dijital Ajans', yetkili: 'Deniz Yılmaz', telefon: '0555 000 00 00', e_posta: 'iletisim@ornek-ajans.example' },
 });
+
+function yeniVeriHatasi() {
+  const h = new VeriHatasi('Bu arada yeni veri yayımlandı. Uygulamayı yenileyip yeniden tarayın.');
+  h.yenile = true;
+  return h;
+}
 
 function kayit(ek = {}) {
   return {
@@ -285,6 +294,30 @@ describe('TaraEkrani', () => {
     expect(screen.getByText(/1 km çevresi/)).toBeTruthy();
   });
 
+  it('tarama sırasında yeni veri yayımlandıysa "Uygulamayı yenile" düğmesi çıkar (kurulu uygulamada yenile düğmesi yoktur)', async () => {
+    const yenile = vi.spyOn(sayfa, 'yenile').mockImplementation(() => {});
+    try {
+      const { kaynak } = fiksturKaynagi();
+      render(<TaraEkrani kaynak={{ ...kaynak, ilce: async () => { throw yeniVeriHatasi(); } }} depo={depo} onSonuc={vi.fn()} />);
+      fireEvent.input(await screen.findByLabelText('Mahalle, ilçe ya da il'), { target: { value: 'cumhuriyet' } });
+      fireEvent.click((await screen.findAllByRole('option')).find((o) => o.textContent.includes('Bornova')));
+      fireEvent.click(screen.getByRole('button', { name: 'Tara' }));
+      expect((await screen.findByRole('alert')).textContent).toMatch(/yeni veri yayımlandı/);
+      fireEvent.click(screen.getByRole('button', { name: 'Uygulamayı yenile' }));
+      expect(yenile).toHaveBeenCalledTimes(1);
+    } finally {
+      yenile.mockRestore();
+    }
+  });
+
+  it('bölge listesi yeni veri yüzünden açılamazsa "Tekrar dene" yerine "Uygulamayı yenile" çıkar', async () => {
+    const { kaynak } = fiksturKaynagi();
+    render(<TaraEkrani kaynak={{ ...kaynak, bolgeler: async () => { throw yeniVeriHatasi(); } }} depo={depo} onSonuc={vi.fn()} />);
+    expect((await screen.findByRole('alert')).textContent).toMatch(/yeni veri yayımlandı/);
+    expect(screen.getByRole('button', { name: 'Uygulamayı yenile' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Tekrar dene' })).toBeNull();
+  });
+
   it('veri yaşı ekranın altında yazar', async () => {
     render(<TaraEkrani kaynak={fiksturKaynagi().kaynak} depo={depo} onSonuc={vi.fn()} />);
     expect(await screen.findByText("Veri: Overture 2026-12-16 · 17.12.2026'da hazırlandı")).toBeTruthy();
@@ -406,6 +439,64 @@ describe('Uygulama', () => {
     } finally {
       vi.unstubAllGlobals();
       sessionStorage.clear();
+    }
+  });
+
+  it('ilk çizimle adres dinleyicisinin bağlanması arasında değişen adres kaçırılmaz', async () => {
+    window.location.hash = '#/takip';
+    const kok = document.body.appendChild(document.createElement('div'));
+    try {
+      // act() dışında çizildiği için etkiler (hashchange dinleyicisi) henüz bağlanmadı.
+      preactRender(<Uygulama depo={depo({ durum: 'hazir', kullanici: { eposta: 'yerel', ad: 'Bu cihaz' }, rol: 'sahip' })} kaynak={fiksturKaynagi().kaynak} />, kok);
+      // Adres bu arada değişir ve haber veren olay kaçar (replaceState hiç hashchange göndermez).
+      history.replaceState(null, '', '#/');
+      expect(await within(kok).findByLabelText('Mahalle, ilçe ya da il')).toBeTruthy();
+    } finally {
+      preactRender(null, kok);
+      kok.remove();
+    }
+  });
+
+  it('sayfa yenilenince son tarama yeni veri yüzünden yapılamazsa "Uygulamayı yenile" düğmesi çıkar', async () => {
+    sessionStorage.setItem('isletme-radari:son-tarama', JSON.stringify({ hedef: { tur: 'ilce', ilceKod: 'izmir/bornova' }, sektorler: [] }));
+    window.location.hash = '#/sonuc';
+    try {
+      const { kaynak } = fiksturKaynagi();
+      render(<Uygulama depo={depo({ durum: 'hazir', kullanici: { eposta: 'yerel', ad: 'Bu cihaz' }, rol: 'sahip' })} kaynak={{ ...kaynak, ilce: async () => { throw yeniVeriHatasi(); } }} />);
+      expect((await screen.findByRole('alert')).textContent).toMatch(/yeni veri yayımlandı/);
+      expect(screen.getByRole('button', { name: 'Uygulamayı yenile' })).toBeTruthy();
+    } finally {
+      sessionStorage.clear();
+    }
+  });
+
+  it('menüden ekran değişince odak yeni ekranın başlığına geçer (ekran okuyucu duyurur)', async () => {
+    render(<Uygulama depo={depo({ durum: 'hazir', kullanici: { eposta: 'yerel', ad: 'Bu cihaz' }, rol: 'sahip' })} kaynak={fiksturKaynagi().kaynak} />);
+    within(screen.getByRole('navigation', { name: 'Ana menü' })).getByRole('link', { name: 'Takip' }).focus();
+    window.location.hash = '#/takip';
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('heading', { level: 1, name: 'Takip' })));
+  });
+
+  it('ekran değişince başlığa geçen odak, yeni ekranda çoktan dokunulan kutuyu elinden almaz', async () => {
+    window.location.hash = '#/takip';
+    const kok = document.body.appendChild(document.createElement('div'));
+    try {
+      preactRender(<Uygulama depo={depo({ durum: 'hazir', kullanici: { eposta: 'yerel', ad: 'Bu cihaz' }, rol: 'sahip' })} kaynak={fiksturKaynagi().kaynak} />, kok);
+      await within(kok).findByRole('heading', { level: 1, name: 'Takip' });
+      // Menüden Tara'ya geçilir; ekran çizilir ama "başlığa odaklan" etkisi bir kare sonra çalışır.
+      history.replaceState(null, '', '#/');
+      window.dispatchEvent(new HashChangeEvent('hashchange'));
+      await Promise.resolve();
+      // Yavaş telefonda kişi o arada kutuya dokunup yazmaya başlamıştır.
+      const kutu = within(kok).getByLabelText('Mahalle, ilçe ya da il');
+      kutu.focus();
+      kutu.value = 'kazimdirik';
+      kutu.dispatchEvent(new Event('input', { bubbles: true }));
+      await waitFor(() => expect(within(kok).getAllByRole('option').length).toBeGreaterThan(0));
+      expect(document.activeElement).toBe(kutu);
+    } finally {
+      preactRender(null, kok);
+      kok.remove();
     }
   });
 

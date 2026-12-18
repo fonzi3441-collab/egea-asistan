@@ -58,8 +58,27 @@ export function veriKaynagi(tabanUrl = '/veri', { fetch: getir = (...a) => globa
     } catch {
       throw new VeriHatasi(`Veri indirilemedi (${yol}). İnternet bağlantınızı kontrol edin.`);
     }
-    if (!yanit.ok) throw new VeriHatasi(`Veri indirilemedi (${yol}, HTTP ${yanit.status}).`);
+    if (!yanit.ok) {
+      const hata = new VeriHatasi(`Veri indirilemedi (${yol}, HTTP ${yanit.status}).`);
+      hata.durum = yanit.status;
+      throw hata;
+    }
     return yanit.json();
+  }
+
+  // Uygulama açıkken yeni ay verisi yayımlanırsa eski paketin dosyaları Hosting'den kalkar (HTTP 404). Bölge
+  // dizini eski pakete göre kurulduğundan (mahalle sıraları değişebilir) yeni dosyalara geçilmez; yenilenmesi istenir.
+  async function paketDosyasi(s, yol) {
+    try {
+      return await json(`${s.paket}/${yol}`);
+    } catch (hata) {
+      if (hata.durum !== 404) throw hata;
+      const guncel = await json('surum.json', { cache: 'no-cache' }).catch(() => null);
+      if (!guncel?.paket || guncel.paket === s.paket) throw hata;
+      const yeni = new VeriHatasi('Bu arada yeni veri yayımlandı. Uygulamayı yenileyip yeniden tarayın.');
+      yeni.yenile = true;
+      throw yeni;
+    }
   }
 
   const unutHata = (soz, unut) => {
@@ -76,7 +95,7 @@ export function veriKaynagi(tabanUrl = '/veri', { fetch: getir = (...a) => globa
     },
     bolgeler() {
       bolgeSozu ??= unutHata(
-        kaynak.surum().then((s) => json(`${s.paket}/bolgeler.json`)).then((j) => new BolgeDizini(j)),
+        kaynak.surum().then((s) => paketDosyasi(s, 'bolgeler.json')).then((j) => new BolgeDizini(j)),
         () => {
           bolgeSozu = null;
         },
@@ -91,7 +110,7 @@ export function veriKaynagi(tabanUrl = '/veri', { fetch: getir = (...a) => globa
         g = { adet: 0 };
         g.soz = kaynak
           .surum()
-          .then((s) => json(`${s.paket}/ilce/${kod}.json`))
+          .then((s) => paketDosyasi(s, `ilce/${kod}.json`))
           .then((d) => {
             const n = ilceNesnesi(d);
             g.adet = n.kayitlar.length + n.haric.length;

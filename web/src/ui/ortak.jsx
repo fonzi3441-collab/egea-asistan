@@ -121,6 +121,18 @@ export function Simge({ ad }) {
 }
 
 /** Ekran başlığı: rota değişince odak buraya taşınır (ekran okuyucu yeni ekranı duyurur). */
+/** Sayfayı yeniden yükler (testlerde yerine sahtesi konur). */
+export const sayfa = { yenile: () => window.location.reload() };
+
+/** Telefona kurulu uygulamada tarayıcının yenile düğmesi yoktur; yenilemek gereken hatalarda bu düğme çıkar. */
+export function YenileDugmesi() {
+  return (
+    <button type="button" class="dugme dugme--ince" onClick={() => sayfa.yenile()}>
+      Uygulamayı yenile
+    </button>
+  );
+}
+
 export function EkranBasligi({ children, ...ek }) {
   return (
     <h1 class="ekran-basligi" tabIndex={-1} {...ek}>

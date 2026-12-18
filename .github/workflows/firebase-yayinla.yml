@@ -1,0 +1,167 @@
+name: "Firebase'e yayınla"
+
+# Türkiye veri paketini (Overture) hazırlar, uygulamayı derleyip test eder ve Firebase Hosting'e yayınlar.
+# - Koda dokunan her push'ta, her ayın 5'inde (yeni Overture verisi) ve elle ("Run workflow") çalışır.
+# - Veri paketi önbellekte tutulur: Overture sürümü ve veri hattı değişmedikçe yeniden üretilmez.
+# - FIREBASE_SERVICE_ACCOUNT ve SAHIP_EPOSTA secret'ları yoksa her şey denenir ama yayın atlanır.
+# Not: Zamanlama ve "Run workflow" düğmesi bu dosya reponun varsayılan dalındayken çalışır (README 1.1, 8. adım).
+on:
+  push:
+    branches: [main, master, claude/vibrant-cori-22rax7]
+    paths:
+      - "web/**"
+      - "radar/**"
+      - "veri/**"
+      - "firebase/**"
+      - "firebase.json"
+      - "scripts/**"
+      - "veri_hazirla.py"
+      - "requirements*.txt"
+      - ".github/workflows/firebase-yayinla.yml"
+  schedule:
+    - cron: "23 2 5 * *" # her ayın 5'i, 05:23 (Türkiye saati)
+  workflow_dispatch:
+    inputs:
+      veriyi_yenile:
+        description: "Veri paketini önbellekten almadan yeniden üret"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: firebase-yayinla
+  cancel-in-progress: false
+
+jobs:
+  yayinla:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      # Firestore emülatörü (kural testleri) Java 25 ister.
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "25"
+
+      - name: Python kurulumu
+        run: |
+          python3 -m venv .venv
+          .venv/bin/pip install --quiet -r requirements-dev.txt -r requirements-veri.txt
+
+      # Python testleri JS ile birebir sonuçları da karşılaştırır; bu yüzden önce web bağımlılıkları kurulur.
+      - name: Web bağımlılıkları
+        working-directory: web
+        run: npm ci
+
+      - name: Python testleri
+        run: .venv/bin/python -m pytest -q
+
+      - name: Veri paketi kimliği
+        id: paket
+        run: |
+          kimlik=$(.venv/bin/python veri_hazirla.py --paket-kimligi | tail -n 1)
+          if ! [[ "$kimlik" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}\.[0-9]+-[0-9a-f]{6}$ ]]; then
+            echo "::error::Beklenmeyen paket kimliği: $kimlik"
+            exit 1
+          fi
+          echo "kimlik=$kimlik" >> "$GITHUB_OUTPUT"
+          echo "overture=${kimlik%-*}" >> "$GITHUB_OUTPUT"
+          echo "Veri paketi: $kimlik"
+
+      - name: Veri paketini önbellekten al
+        id: onbellek
+        if: ${{ !inputs.veriyi_yenile }}
+        uses: actions/cache/restore@v6
+        with:
+          path: build/veri
+          key: veri-${{ steps.paket.outputs.kimlik }}
+
+      - name: Veri paketini üret
+        if: steps.onbellek.outputs.cache-hit != 'true'
+        env:
+          KIMLIK: ${{ steps.paket.outputs.kimlik }}
+          OVERTURE: ${{ steps.paket.outputs.overture }}
+        run: |
+          rm -rf build/veri
+          .venv/bin/python veri_hazirla.py --cikti build/veri --overture-surum "$OVERTURE"
+          jq -e --arg p "$KIMLIK" '.paket == $p' build/veri/surum.json
+
+      - name: Veri paketini önbelleğe koy
+        if: steps.onbellek.outputs.cache-hit != 'true'
+        continue-on-error: true # aynı anahtar zaten varsa (veriyi_yenile) uyarı verir, yayını durdurmaz
+        uses: actions/cache/save@v6
+        with:
+          path: build/veri
+          key: veri-${{ steps.paket.outputs.kimlik }}
+
+      - name: Web testleri
+        working-directory: web
+        run: npm test
+
+      - name: Derleme
+        working-directory: web
+        run: npm run build
+
+      - name: Firestore kural testleri
+        working-directory: web
+        run: npm run test:kurallar
+
+      - name: Veriyi yayın klasörüne ekle
+        run: |
+          rm -rf web/dist/veri
+          cp -R build/veri web/dist/veri
+          du -sh web/dist web/dist/veri
+
+      - name: Secret denetimi
+        id: secret
+        env:
+          SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          EPOSTA: ${{ secrets.SAHIP_EPOSTA }}
+        run: |
+          if [ -n "$SA" ] && [ -n "$EPOSTA" ]; then
+            echo "var=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "var=false" >> "$GITHUB_OUTPUT"
+            {
+              echo "## Yayın atlandı"
+              echo
+              echo "Testler ve derleme tamam; ancak \`FIREBASE_SERVICE_ACCOUNT\` ve \`SAHIP_EPOSTA\` secret'larının ikisi birden tanımlı değil."
+              echo "README'deki kurulum adımlarını izleyip iş akışını yeniden çalıştırın."
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Firebase'e yayınla
+        if: steps.secret.outputs.var == 'true'
+        env:
+          SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          SAHIP_EPOSTA: ${{ secrets.SAHIP_EPOSTA }}
+          KIMLIK: ${{ steps.paket.outputs.kimlik }}
+        run: |
+          anahtar="$RUNNER_TEMP/servis-hesabi.json"
+          trap 'rm -f "$anahtar"' EXIT
+          printf '%s' "$SA" > "$anahtar"
+          proje=$(jq -r '.project_id // empty' "$anahtar")
+          if [ -z "$proje" ]; then
+            echo "::error::FIREBASE_SERVICE_ACCOUNT geçerli bir servis hesabı JSON'u değil (project_id yok)."
+            exit 1
+          fi
+          echo "::add-mask::$proje"
+          node scripts/kurallari-hazirla.mjs --eposta "$SAHIP_EPOSTA"
+          export GOOGLE_APPLICATION_CREDENTIALS="$anahtar"
+          ./web/node_modules/.bin/firebase deploy --only hosting,firestore:rules --project "$proje" --non-interactive
+          {
+            echo "## Yayınlandı"
+            echo
+            echo "Uygulama: \`https://<proje-kimliği>.web.app\` (proje kimliği Firebase konsolunda yazar)."
+            echo "Veri paketi: \`$KIMLIK\`"
+          } >> "$GITHUB_STEP_SUMMARY"

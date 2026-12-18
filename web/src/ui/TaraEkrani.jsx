@@ -4,7 +4,7 @@ import { indirmeBoyutu, sayi, tabelaMetni, tarihSaatMetni, veriYasiMetni } from 
 import { haritaLinkiCoz, koordinatCoz, mesafeMetni, VARSAYILAN_YARICAP, YARICAPLAR, yaricapSec } from '../lib/konum.js';
 import { sektor, sektorler as tumSektorler } from '../lib/sektor.js';
 import { hedefEtiketi, hedefGuncelle, tara, taramaPlani } from '../lib/tarama.js';
-import { EkranBasligi, Tabela } from './ortak.jsx';
+import { EkranBasligi, Tabela, YenileDugmesi } from './ortak.jsx';
 
 const TUR_ADI = { mahalle: 'mahalle', ilce: 'ilçe', il: 'il' };
 const yuvarla6 = (x) => Math.round(x * 1e6) / 1e6;
@@ -120,7 +120,7 @@ function BolgeKutusu({ dizin, sorgu, setSorgu, onSec }) {
 export function TaraEkrani({ kaynak, depo, onSonuc, sonSonuc = null }) {
   const id = useId();
   const [dizin, setDizin] = useState(null);
-  const [dizinHata, setDizinHata] = useState('');
+  const [dizinHata, setDizinHata] = useState(null); // {mesaj, yenile}
   const [deneme, setDeneme] = useState(0);
   const [sorgu, setSorgu] = useState('');
   const [hedef, setHedef] = useState(null);
@@ -135,10 +135,10 @@ export function TaraEkrani({ kaynak, depo, onSonuc, sonSonuc = null }) {
 
   useEffect(() => {
     let iptal = false;
-    setDizinHata('');
+    setDizinHata(null);
     kaynak.bolgeler().then(
       (d) => !iptal && setDizin(d),
-      (h) => !iptal && setDizinHata(h.message),
+      (h) => !iptal && setDizinHata({ mesaj: h.message, yenile: Boolean(h.yenile) }),
     );
     return () => {
       iptal = true;
@@ -189,7 +189,7 @@ export function TaraEkrani({ kaynak, depo, onSonuc, sonSonuc = null }) {
       Promise.resolve(depo.taramaEkle?.({ etiket: s.etiket, hedef: h, sektorler: sek, ozet: s.ozet, paket: s.paket })).catch(() => {});
       onSonuc({ ...s, sektorler: sek });
     } catch (hata) {
-      setIs({ durum: 'hata', mesaj: hata.message });
+      setIs({ durum: 'hata', mesaj: hata.message, yenile: Boolean(hata.yenile) });
     }
   }
 
@@ -267,10 +267,14 @@ export function TaraEkrani({ kaynak, depo, onSonuc, sonSonuc = null }) {
 
       {dizinHata ? (
         <p class="uyari uyari--hata" role="alert">
-          {dizinHata}{' '}
-          <button type="button" class="dugme dugme--ince" onClick={() => setDeneme((n) => n + 1)}>
-            Tekrar dene
-          </button>
+          {dizinHata.mesaj}{' '}
+          {dizinHata.yenile ? (
+            <YenileDugmesi />
+          ) : (
+            <button type="button" class="dugme dugme--ince" onClick={() => setDeneme((n) => n + 1)}>
+              Tekrar dene
+            </button>
+          )}
         </p>
       ) : null}
 
@@ -388,6 +392,12 @@ export function TaraEkrani({ kaynak, depo, onSonuc, sonSonuc = null }) {
         {is.durum === 'hata' ? (
           <p class="uyari uyari--hata" role="alert">
             {is.mesaj}
+            {is.yenile ? (
+              <>
+                {' '}
+                <YenileDugmesi />
+              </>
+            ) : null}
           </p>
         ) : null}
       </div>

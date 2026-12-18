@@ -5,7 +5,7 @@ import { ayarBirlestir, VARSAYILAN_AYAR } from '../lib/ayarlar.js';
 import { hedefGuncelle, tara } from '../lib/tarama.js';
 import { AyarlarEkrani } from './AyarlarEkrani.jsx';
 import { GirisEkrani } from './GirisEkrani.jsx';
-import { EkranBasligi, Simge, Tabela } from './ortak.jsx';
+import { EkranBasligi, Simge, Tabela, YenileDugmesi } from './ortak.jsx';
 import { SektorCozumleri } from './SektorCozumleri.jsx';
 import { SonucEkrani } from './SonucEkrani.jsx';
 import { TakipEkrani } from './TakipEkrani.jsx';
@@ -26,6 +26,8 @@ function useRota() {
   useEffect(() => {
     const dinle = () => setHash(window.location.hash);
     window.addEventListener('hashchange', dinle);
+    // İlk çizimden bu ana dek adres değişmiş olabilir (olayı dinleyen yoktu): bir kez yeniden oku.
+    dinle();
     return () => window.removeEventListener('hashchange', dinle);
   }, []);
   return useMemo(() => rotaCoz(hash), [hash]);
@@ -50,7 +52,7 @@ function sonTaramaOku() {
 /** Sayfa yenilenince (sonuç bellekte yok) son taramayı yeniden yapar; ilçe dosyaları önbellekten gelir. */
 function SonucYukleyici({ kaynak, onSonuc, baslik = 'Sonuç' }) {
   const kayitli = useMemo(sonTaramaOku, []);
-  const [hata, setHata] = useState('');
+  const [hata, setHata] = useState(null); // {mesaj, yenile}
   useEffect(() => {
     if (!kayitli?.hedef) return undefined;
     let iptal = false;
@@ -62,7 +64,7 @@ function SonucYukleyici({ kaynak, onSonuc, baslik = 'Sonuç' }) {
         const s = await tara(h, { sektorler: kayitli.sektorler || [], kaynak });
         if (!iptal) onSonuc({ ...s, sektorler: kayitli.sektorler || [] });
       } catch (e) {
-        if (!iptal) setHata(e.message);
+        if (!iptal) setHata({ mesaj: e.message, yenile: Boolean(e.yenile) });
       }
     })();
     return () => {
@@ -79,7 +81,14 @@ function SonucYukleyici({ kaynak, onSonuc, baslik = 'Sonuç' }) {
         </p>
       ) : hata ? (
         <p class="uyari uyari--hata" role="alert">
-          {hata} <a href="#/">Tara ekranına dönün</a>.
+          {hata.mesaj}{' '}
+          {hata.yenile ? (
+            <YenileDugmesi />
+          ) : (
+            <>
+              <a href="#/">Tara ekranına dönün</a>.
+            </>
+          )}
         </p>
       ) : (
         <p role="status">Son tarama yeniden yükleniyor…</p>
@@ -111,14 +120,17 @@ export function Uygulama({ depo, kaynak }) {
   useEffect(() => (hazir ? depo.takipleriDinle(setTakipler) : undefined), [depo, hazir]);
   const ayar = useMemo(() => ayarBirlestir(VARSAYILAN_AYAR, ayarHam), [ayarHam]);
 
-  // Ekran değişince başa kaydır ve odağı yeni ekranın başlığına taşı (ekran okuyucu duyurur).
+  // Ekran değişince başa kaydır ve odağı yeni ekranın başlığına taşı (ekran okuyucu duyurur). Bu iş bir kare
+  // sonra çalışır: kişi o arada yeni ekranda bir alana dokunduysa (yavaş telefon) ne kaydır ne odağı elinden al.
   useEffect(() => {
     if (ilkRota.current) {
       ilkRota.current = false;
       return;
     }
+    const icerik = document.getElementById('icerik');
+    if (icerik?.contains(document.activeElement)) return;
     window.scrollTo?.(0, 0);
-    document.querySelector('#icerik h1')?.focus({ preventScroll: true });
+    icerik?.querySelector('h1')?.focus({ preventScroll: true });
   }, [rota.ad, rota.id]);
 
   if (!oturum || oturum.durum === 'yukleniyor') {

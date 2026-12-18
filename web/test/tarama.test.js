@@ -36,7 +36,34 @@ describe('veriKaynagi', () => {
 
   it('yayınlanmamış veri anlaşılır hata verir', async () => {
     const { kaynak } = fiksturKaynagi();
-    await expect(kaynak.ilce('izmir/yok')).rejects.toThrow(/indirilemedi/);
+    const hata = await kaynak.ilce('izmir/yok').catch((e) => e);
+    expect(hata.message).toMatch(/indirilemedi.*HTTP 404/);
+    expect(hata.yenile).toBeFalsy();
+  });
+
+  it('uygulama açıkken yeni veri yayımlanırsa eski paketle yeni dosyalar karıştırılmaz, yenilemesi istenir', async () => {
+    const s = sahteFetch();
+    const ESKI = '2026-12-16.0-abc123';
+    let yayinda = ESKI;
+    const fetch = async (url, secenek) => {
+      if (String(url) === '/veri/surum.json') {
+        s.istekler.push(url);
+        return { ok: true, status: 200, json: async () => ({ paket: yayinda, overture: '2027-01-14.0', tarih: '2027-01-15T00:00:00Z' }) };
+      }
+      if (String(url).includes(`/${ESKI}/`) && yayinda !== ESKI) {
+        s.istekler.push(url);
+        return { ok: false, status: 404, json: async () => ({}) }; // Hosting eski paketi kaldırdı
+      }
+      return s.fetch(url, secenek);
+    };
+    const kaynak = veriKaynagi('/veri', { fetch });
+    await kaynak.bolgeler();
+    yayinda = '2027-01-14.0-def456';
+    const hata = await kaynak.ilce('izmir/bornova').catch((e) => e);
+    expect(hata.yenile).toBe(true);
+    expect(hata.message).toMatch(/yeni veri yayımlandı/);
+    expect(s.istekler.filter((u) => u === '/veri/surum.json')).toHaveLength(2);
+    expect(s.istekler.some((u) => u.includes('2027-01-14.0-def456'))).toBe(false);
   });
 });
 
