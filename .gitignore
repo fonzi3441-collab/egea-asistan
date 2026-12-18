@@ -27,3 +27,9 @@ build/
 web/node_modules/
 web/dist/
 web/src/uretilen/
+
+# Firebase CLI / emülatör günlükleri ve önbelleği
+firebase-debug.log
+firestore-debug.log
+*-debug.log
+.firebase/
