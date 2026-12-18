@@ -49,3 +49,11 @@ def test_takip_mesaji_turkce_buyuk_i():
     from radar.sablon_uret import takip_mesaji
     metin = takip_mesaji({"cozumler": [{"ad": "Servis İş Emri", "oncelik": 1}]})
     assert "servis iş emri konusunda" in metin and "\u0307" not in metin
+
+
+def test_fikstur_guncel(tmp_path):
+    """web/test/fikstur, Task 2 biçiminin güncel halidir (biçim değişirse yeniden üretin)."""
+    parite.fikstur_uret(tmp_path)
+    kayitli = KOK / "web" / "test" / "fikstur"
+    oku = lambda kok: {p.relative_to(kok).as_posix(): p.read_bytes() for p in kok.rglob("*") if p.is_file()}  # noqa: E731
+    assert oku(kayitli) == oku(tmp_path), "python -m radar.parite --fikstur web/test/fikstur ile yeniden üretin"

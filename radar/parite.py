@@ -1,6 +1,7 @@
 """Web uygulamasının JS mantığı için Python'dan beklenen çıktıları üretir (birebirlik testi).
 
 Kullanım: python -m radar.parite web/test/parite.json
+          python -m radar.parite --fikstur web/test/fikstur   (Task 2 biçiminde iki ilçeli test paketi)
 
 web/test/parite.test.js her değeri JS karşılığıyla karşılaştırır; tests/test_parite.py commit'teki
 dosyanın güncel olduğunu denetler. Python mantığı değişirse bu komut yeniden çalıştırılır.
@@ -208,10 +209,76 @@ def uret(bilgi: Bilgi | None = None) -> str:
     return json.dumps(veriler(bilgi), ensure_ascii=False, indent=1) + "\n"
 
 
+FIKSTUR_PAKET = "2026-12-16.0-abc123"
+FIKSTUR_TARIH = "2026-12-17T00:00:00Z"
+
+
+def _fikstur_isletmeleri() -> dict[tuple[str, str], list[Isletme]]:
+    """Bornova ve Konak sınırına yakın küçük bir örnek; ikisinde de "Cumhuriyet" mahallesi var."""
+    def o(ad: str, n: int, lat: float, lon: float, semt: str, **kw: Any) -> Isletme:
+        kw.setdefault("guven", 0.9)
+        return Isletme(kaynak="overture", kaynak_id=f"{n:08x}-eeee-4fff-8aaa-bbbbbbbbbbbb", ad=ad, lat=lat, lon=lon,
+                       semt=semt, **kw)
+
+    ortak = o("Sınır Berberi", 99, 38.4600, 27.1960, "Cumhuriyet", kategoriler=["barber"],
+              telefonlar_ham=["0532 999 00 99"])
+    bornova = [
+        o("Makas Erkek Kuaförü", 1, 38.4601, 27.2010, "Kazımdirik", kategoriler=["barber"],
+          telefonlar_ham=["0532 111 22 33"]),
+        o("Lezzet Kebap", 2, 38.4605, 27.2050, "Kazımdirik", kategoriler=["restaurant"],
+          telefonlar_ham=["0232 111 22 33"], e_postalar=["lezzetkebap@gmail.com"]),
+        o("Ege Mobilya", 3, 38.4610, 27.2080, "Erzene", kategoriler=["furniture_store"],
+          telefonlar_ham=["0533 222 33 44"], web_adresleri=["https://egemobilya.com.tr"]),
+        o("Cumhuriyet Fırını", 4, 38.4598, 27.1990, "Cumhuriyet", kategoriler=["bakery"],
+          telefonlar_ham=["0232 333 44 55"]),
+        o("Uzak Terzi", 5, 38.4700, 27.2600, "Erzene", kategoriler=["tailor"], telefonlar_ham=["0534 444 55 66"]),
+        o("Migros", 6, 38.4612, 27.2030, "Kazımdirik", kategoriler=["supermarket"], telefonlar_ham=["444 10 00"]),
+        ortak,
+    ]
+    konak = [
+        o("Alsancak Cafe", 11, 38.4590, 27.1900, "Alsancak", kategoriler=["cafe"], telefonlar_ham=["0535 555 66 77"],
+          sosyal_adresler=["https://www.instagram.com/alsancakcafe"]),
+        o("Konak Kuaför Salonu", 12, 38.4595, 27.1930, "Cumhuriyet", kategoriler=["beauty_salon"],
+          telefonlar_ham=["0232 666 77 88"], web_adresleri=["https://konakkuafor.wixsite.com/salon"]),
+        o("Liman Lokantası", 13, 38.4300, 27.1400, "Alsancak", kategoriler=["restaurant"],
+          telefonlar_ham=["0536 777 88 99"]),
+        copy.deepcopy(ortak),
+    ]
+    return {("İzmir", "Bornova"): bornova, ("İzmir", "Konak"): konak}
+
+
+def fikstur_uret(cikti: Path) -> None:
+    """web/test/fikstur: iki ilçeli küçük veri paketi (Task 2 biçimi, sabit tarih)."""
+    import tempfile
+
+    from .veri_paketi import ham_satir, ilceleri_isle
+
+    cikti = Path(cikti)
+    with tempfile.TemporaryDirectory() as gecici:
+        gruplar = {}
+        for (il, ilce), isletmeler in _fikstur_isletmeleri().items():
+            yol = Path(gecici) / f"{ilce}.jsonl"
+            yol.write_text("".join(json.dumps(ham_satir(i), ensure_ascii=False) + "\n" for i in isletmeler),
+                           encoding="utf-8")
+            gruplar[(il, ilce)] = yol
+        ilceleri_isle(gruplar, cikti, FIKSTUR_PAKET, "2026-12-16.0", copy.deepcopy(VARSAYILAN), is_parcacigi=1,
+                      log=lambda m: None)
+    for yol in (cikti / "surum.json", cikti / FIKSTUR_PAKET / "bolgeler.json"):
+        d = json.loads(yol.read_text(encoding="utf-8"))
+        d["tarih"] = FIKSTUR_TARIH
+        ayrac = (",", ":") if yol.name == "bolgeler.json" else None
+        yol.write_text(json.dumps(d, ensure_ascii=False, separators=ayrac), encoding="utf-8")
+
+
 def main(argv: list[str] | None = None) -> int:
     argv = sys.argv[1:] if argv is None else argv
+    if len(argv) == 2 and argv[0] == "--fikstur":
+        fikstur_uret(Path(argv[1]))
+        print(f"Yazıldı: {argv[1]}")
+        return 0
     if len(argv) != 1:
-        print("Kullanım: python -m radar.parite web/test/parite.json", file=sys.stderr)
+        print("Kullanım: python -m radar.parite web/test/parite.json\n"
+              "          python -m radar.parite --fikstur web/test/fikstur", file=sys.stderr)
         return 2
     yol = Path(argv[0])
     yol.parent.mkdir(parents=True, exist_ok=True)

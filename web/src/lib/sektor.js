@@ -1,6 +1,6 @@
 // Sektör bilgisi ve duruma göre çözüm önerisi (radar/sektor.py Bilgi.sektor, durum_anahtarlari, cozum_oner).
 // bilgi.json, veri/*.yaml'dan npm betiğiyle üretilir (scripts/bilgi-hazirla.mjs).
-import bilgi from '../uretilen/bilgi.json';
+import bilgi from '../uretilen/bilgi.json' with { type: 'json' };
 import { bolgeAdi, siteDegerlendirme } from './site.js';
 
 export const sektorler = bilgi.sektorler;

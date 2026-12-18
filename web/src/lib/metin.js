@@ -1,7 +1,8 @@
 // Türkçe metin yardımcıları (radar/metin.py, radar/konum.py kisa_ad ve radar/skor.py guzel_ad karşılığı).
 
 const ASCII = { ı: 'i', i: 'i', ş: 's', ğ: 'g', ü: 'u', ö: 'o', ç: 'c', â: 'a', î: 'i', û: 'u' };
-const GENEL_KELIMELER = new Set([
+/** Yer adlarının sonundaki genel kelimeler (sade biçimde): "Mahallesi", "İlçesi"... */
+export const GENEL_KELIMELER = new Set([
   'mahallesi', 'mahalle', 'mah', 'mh', 'ilcesi', 'ilce', 'ili', 'il', 'sehri', 'merkez', 'koyu', 'koy',
   'beldesi', 'belde', 'semti', 'bolgesi', 'turkiye', 'turkey', 'tr', 'cumhuriyeti',
 ]);
