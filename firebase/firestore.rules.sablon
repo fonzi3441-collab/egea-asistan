@@ -1,0 +1,143 @@
+rules_version = '2';
+
+// İşletme Radarı – Firestore kuralları (şablon).
+// Yayın sırasında scripts/kurallari-hazirla.mjs, GitHub secret SAHIP_EPOSTA değerini ve uygulamadaki takip
+// durumlarını yer tutuculara yazar; çıktı build/firestore.rules olur. Repoda gerçek e-posta bulunmaz.
+service cloud.firestore {
+  match /databases/{veritabani}/documents {
+
+    // ---- Kimlik ----------------------------------------------------------------------------------------
+    function girisli() {
+      return request.auth != null
+        && request.auth.token.email is string
+        && request.auth.token.email_verified == true;
+    }
+    function eposta() {
+      return request.auth.token.email.lower();
+    }
+    function sahip() {
+      return girisli() && eposta() == '__SAHIP_EPOSTA__';
+    }
+    function uye() {
+      return girisli() && exists(/databases/$(veritabani)/documents/izinliler/$(eposta()));
+    }
+    function izinli() {
+      return sahip() || uye();
+    }
+
+    // ---- Yardımcılar -----------------------------------------------------------------------------------
+    function yazi(v, en) {
+      return v is string && v.size() <= en;
+    }
+    function kisaAlan(m, k) {
+      return !(k in m) || m[k] == null || yazi(m[k], 200);
+    }
+    function benYazdim(alan) {
+      return request.resource.data[alan] == eposta();
+    }
+    function simdi(alan) {
+      return request.resource.data[alan] == request.time;
+    }
+
+    // ---- Ekip: yalnız sahip yazar ----------------------------------------------------------------------
+    function gecerliIzin(e) {
+      let d = request.resource.data;
+      return e == e.lower()
+        && e.matches('^[^@\\s]+@[^@\\s]+[.][^@\\s]+$')
+        && d.keys().hasOnly(['rol', 'ekleyen', 'tarih'])
+        && (d.rol == 'uye' || (d.rol == 'sahip' && e == '__SAHIP_EPOSTA__'))
+        && benYazdim('ekleyen')
+        && simdi('tarih');
+    }
+    match /izinliler/{e} {
+      allow read: if izinli();
+      allow create, update: if sahip() && gecerliIzin(e);
+      allow delete: if sahip();
+    }
+
+    // ---- Ajans ayarları --------------------------------------------------------------------------------
+    function gecerliAyar() {
+      let d = request.resource.data;
+      return d.keys().hasOnly(['ajans', 'teklif', 'mesaj', 'guncelleyen', 'guncelleme'])
+        && d.ajans is map && d.ajans.size() <= 20
+        && d.teklif is map && d.teklif.size() <= 20
+        && d.mesaj is map && d.mesaj.size() <= 10
+        && benYazdim('guncelleyen')
+        && simdi('guncelleme');
+    }
+    match /ayarlar/ajans {
+      allow read: if izinli();
+      allow create, update: if izinli() && gecerliAyar();
+    }
+
+    // ---- Takip -----------------------------------------------------------------------------------------
+    function gecerliOzet(o) {
+      return o is map
+        && o.keys().hasOnly(['ad', 'sektor', 'tel', 'ilce', 'mahalle', 'il'])
+        && kisaAlan(o, 'ad') && kisaAlan(o, 'sektor') && kisaAlan(o, 'tel')
+        && kisaAlan(o, 'ilce') && kisaAlan(o, 'mahalle') && kisaAlan(o, 'il');
+    }
+    function gecerliTakip(id) {
+      let d = request.resource.data;
+      return id.matches('^[0-9A-Za-z_-]{1,64}$')
+        && d.size() <= 50
+        && d.keys().hasOnly(['durum', 'not', 'ozet', 'guncelleyen', 'guncelleme', 'gecmis'])
+        && d.durum in [__TAKIP_DURUMLARI__]
+        && yazi(d.not, 2000)
+        && gecerliOzet(d.ozet)
+        && d.gecmis is list && d.gecmis.size() <= 20
+        && benYazdim('guncelleyen')
+        && simdi('guncelleme');
+    }
+    match /takip/{id} {
+      allow read, delete: if izinli();
+      allow create, update: if izinli() && gecerliTakip(id);
+    }
+
+    // ---- Tarama geçmişi --------------------------------------------------------------------------------
+    function gecerliTarama() {
+      let d = request.resource.data;
+      return d.keys().hasOnly(['etiket', 'hedef', 'sektorler', 'ozet', 'paket', 'kim', 'zaman'])
+        && yazi(d.etiket, 200)
+        && d.hedef is map && d.hedef.size() <= 10
+        && d.sektorler is list && d.sektorler.size() <= 60
+        && d.ozet is map && d.ozet.size() <= 20
+        && yazi(d.paket, 100)
+        && benYazdim('kim')
+        && simdi('zaman');
+    }
+    match /taramalar/{id} {
+      allow read, delete: if izinli();
+      allow create: if izinli() && gecerliTarama();
+    }
+
+    // ---- Teklifler ve numara sayacı ---------------------------------------------------------------------
+    function gecerliTeklif(id) {
+      let d = request.resource.data;
+      return id.matches('^TKL-[0-9]{4}-[0-9]{4,6}$')
+        && d.size() <= 40
+        && d.no == id
+        && benYazdim('kim')
+        && simdi('zaman');
+    }
+    match /teklifler/{id} {
+      allow read: if izinli();
+      allow create, update: if izinli() && gecerliTeklif(id);
+    }
+
+    // Numara aynı yıl içinde geri gitmez. Tam +1 şartı konmaz: aynı anda iki işlem olduğunda kural reddi
+    // yeniden denenmez, sürüm çakışması ise SDK tarafından yeniden denenir.
+    function gecerliSayac() {
+      let d = request.resource.data;
+      return d.keys().hasOnly(['yil', 'son'])
+        && d.yil is int && d.son is int && d.son >= 1
+        && (resource == null || d.yil != resource.data.yil || d.son >= resource.data.son);
+    }
+    match /sayaclar/teklif {
+      allow read: if izinli();
+      allow create, update: if izinli() && gecerliSayac();
+    }
+
+    // Başka her yol kapalıdır (kural yoksa erişim yoktur).
+  }
+}

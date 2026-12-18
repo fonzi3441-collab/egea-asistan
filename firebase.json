@@ -1,0 +1,23 @@
+{
+  "hosting": {
+    "public": "web/dist",
+    "ignore": ["firebase.json", "**/.*"],
+    "headers": [
+      { "regex": "^/(index\\.html)?$", "headers": [{ "key": "Cache-Control", "value": "no-cache" }] },
+      { "regex": "^/sw\\.js$", "headers": [{ "key": "Cache-Control", "value": "no-cache" }] },
+      { "regex": "^/veri/surum\\.json$", "headers": [{ "key": "Cache-Control", "value": "no-cache" }] },
+      { "regex": "^/assets/.+$", "headers": [{ "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }] },
+      { "regex": "^/veri/[^/]+/.+$", "headers": [{ "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }] }
+    ]
+  },
+  "firestore": {
+    "rules": "build/firestore.rules"
+  },
+  "emulators": {
+    "firestore": { "host": "127.0.0.1", "port": 8080 },
+    "auth": { "host": "127.0.0.1", "port": 9099 },
+    "hosting": { "host": "127.0.0.1", "port": 5000 },
+    "ui": { "enabled": false },
+    "singleProjectMode": true
+  }
+}

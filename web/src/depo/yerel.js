@@ -1,0 +1,105 @@
+// Yerel mod: giriş yok, veriler bu tarayıcının localStorage'ında durur. Yalnız geliştirmede ve VITE_YEREL=1 ile
+// derlenen test sürümünde kullanılır; üretimde Firebase yapılandırması yoksa uygulama hata gösterir.
+import { ekipEpostasi, takipGuncelle, teklifNumarasi } from '../lib/takip.js';
+
+const ON = 'isletme-radari:';
+const KULLANICI = Object.freeze({ eposta: 'yerel', ad: 'Bu cihaz', foto: null });
+const TARAMA_SINIRI = 200;
+
+const tarih = (v) => (v ? new Date(v) : null);
+const takipNesnesi = (t) => ({ ...t, guncelleme: tarih(t.guncelleme), gecmis: (t.gecmis ?? []).map((g) => ({ ...g, zaman: tarih(g.zaman) })) });
+const ayarNesnesi = (a) => ({ ajans: a?.ajans ?? {}, teklif: a?.teklif ?? {}, mesaj: a?.mesaj ?? {} });
+
+export function yerelDepo({ depolama = globalThis.localStorage, saat = () => new Date() } = {}) {
+  const oku = (ad, varsayilan) => {
+    const v = depolama.getItem(ON + ad);
+    return v == null ? varsayilan : JSON.parse(v);
+  };
+  const yaz = (ad, deger) => depolama.setItem(ON + ad, JSON.stringify(deger));
+
+  const dinleyiciler = { takip: new Set(), ayar: new Set(), ekip: new Set() };
+  const goruntu = {
+    takip: () => new Map(Object.entries(oku('takip', {})).map(([id, t]) => [id, takipNesnesi(t)])),
+    ayar: () => {
+      const a = oku('ayar', null);
+      return a && ayarNesnesi(a);
+    },
+    ekip: () => [
+      { eposta: KULLANICI.eposta, rol: 'sahip', ekleyen: KULLANICI.eposta, tarih: null },
+      ...oku('ekip', [])
+        .map((u) => ({ ...u, tarih: tarih(u.tarih) }))
+        .sort((a, b) => a.eposta.localeCompare(b.eposta)),
+    ],
+  };
+  const dinle = (tur, cb) => {
+    dinleyiciler[tur].add(cb);
+    cb(goruntu[tur]());
+    return () => dinleyiciler[tur].delete(cb);
+  };
+  const bildir = (tur) => {
+    for (const cb of [...dinleyiciler[tur]]) cb(goruntu[tur]());
+  };
+
+  return {
+    mod: 'yerel',
+    oturumDinle(cb) {
+      cb({ durum: 'hazir', kullanici: KULLANICI, rol: 'sahip' });
+      return () => {};
+    },
+    async girisYap() {},
+    async cikisYap() {},
+
+    ekipDinle: (cb) => dinle('ekip', cb),
+    async uyeEkle(eposta) {
+      const e = ekipEpostasi(eposta);
+      const ekip = oku('ekip', []).filter((u) => u.eposta !== e);
+      yaz('ekip', [...ekip, { eposta: e, rol: 'uye', ekleyen: KULLANICI.eposta, tarih: saat().toISOString() }]);
+      bildir('ekip');
+    },
+    async uyeSil(eposta) {
+      const e = ekipEpostasi(eposta);
+      yaz('ekip', oku('ekip', []).filter((u) => u.eposta !== e));
+      bildir('ekip');
+    },
+
+    ayarlariDinle: (cb) => dinle('ayar', cb),
+    async ayarlariKaydet(ayar) {
+      yaz('ayar', ayarNesnesi(ayar));
+      bildir('ayar');
+    },
+
+    takipleriDinle: (cb) => dinle('takip', cb),
+    async takipKaydet(id, deger, ozet) {
+      const hepsi = oku('takip', {});
+      const onceki = hepsi[id] ? takipNesnesi(hepsi[id]) : null;
+      const yeni = takipGuncelle(onceki, deger, ozet, KULLANICI.eposta, saat());
+      hepsi[id] = JSON.parse(JSON.stringify(yeni)); // tarihler ISO metni olarak saklanır
+      yaz('takip', hepsi);
+      bildir('takip');
+    },
+
+    async taramaEkle(t) {
+      const zaman = saat();
+      const liste = oku('taramalar', []);
+      liste.push({ ...JSON.parse(JSON.stringify(t)), id: `${zaman.getTime().toString(36)}-${liste.length}`, kim: KULLANICI.eposta, zaman: zaman.toISOString() });
+      yaz('taramalar', liste.slice(-TARAMA_SINIRI));
+    },
+    async taramalariGetir(adet = 20) {
+      return oku('taramalar', [])
+        .map((t) => ({ ...t, zaman: tarih(t.zaman) }))
+        .sort((a, b) => b.zaman - a.zaman)
+        .slice(0, adet);
+    },
+
+    async teklifNumarasiAl() {
+      const yil = saat().getFullYear();
+      const s = oku('sayac', null);
+      const son = s && s.yil === yil ? s.son + 1 : 1;
+      yaz('sayac', { yil, son });
+      return teklifNumarasi(yil, son);
+    },
+    async teklifKaydet(teklif) {
+      yaz('teklifler', [...oku('teklifler', []), { ...JSON.parse(JSON.stringify(teklif)), kim: KULLANICI.eposta, zaman: saat().toISOString() }]);
+    },
+  };
+}
