@@ -22,3 +22,8 @@ ayarlar.yaml
 
 # web uygulaması veri paketi ve derleme çıktıları
 build/
+
+# Web uygulaması: bağımlılıklar, derleme çıktısı ve YAML'dan üretilen sektör bilgisi
+web/node_modules/
+web/dist/
+web/src/uretilen/

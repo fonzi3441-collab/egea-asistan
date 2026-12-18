@@ -99,8 +99,8 @@ import json  # noqa: E402
 
 from conftest import isletme  # noqa: E402
 from radar import tarama  # noqa: E402
-from radar.veri_paketi import (ALANLAR, HARIC_ALANLAR, ham_satir, ilce_paketi, ilceleri_isle,  # noqa: E402
-                               paket_kimligi)
+from radar.veri_paketi import (ALANLAR, HARIC_ALANLAR, ham_satir, ilce_isle, ilce_paketi,  # noqa: E402
+                               ilceleri_isle, paket_kimligi)
 import test_uctan_uca  # noqa: E402
 
 sahte_isletmeler = test_uctan_uca.sahte_isletmeler
@@ -158,6 +158,19 @@ def test_puan_cli_ile_ayni(sahte_kaynak, bilgi, ayar):
     d = ilce_paketi(isletmeler, bilgi, ayar, kod="izmir/bornova", ilce="Bornova", il="İzmir", paket="P")
     paket = {r[ALANLAR.index("ad")]: r[ALANLAR.index("p")] for r in d["kayitlar"]}
     assert paket == cli and len(paket) >= 5
+
+
+def test_guven_gorunen_iki_basamakla_karar_verir(bilgi, ayar):
+    """Kutucukta görünen (2 basamaklı) güven değeri kullanılır: 0,4972 → 0,50 (−5), 0,3996 → 0,40 (hariç değil).
+    Web uygulaması puanı bu değerden yeniden hesapladığında Python ile birebir aynı sonucu bulur."""
+    def isle(g1, g2):
+        hedef, haric, _ = ilce_isle([
+            isletme("Sınırda Terzi", kaynak_id=_uuid(11), kategoriler=["tailor"], guven=g1),
+            isletme("Eşikte Kunduracı", kaynak_id=_uuid(12), lat=38.47, kategoriler=["shoe_repair"], guven=g2),
+        ], bilgi, ayar)
+        return {i.ad: (i.guven, i.skor) for i in hedef}, [i.ad for i in haric]
+
+    assert isle(0.4972, 0.3996) == isle(0.50, 0.40)
 
 
 def _ham_dosya(yol, isletmeler):

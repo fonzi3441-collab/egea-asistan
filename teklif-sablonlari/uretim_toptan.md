@@ -108,7 +108,7 @@ Kısa bir tanıtım göndermemi ister misiniz?
 ## D) Takip mesajı (3-4 gün sonra, cevap gelmezse)
 
 ```text
-Merhaba [Firma Adı], geçen hafta çok dilli kurumsal site (i̇hracat odaklı) konusunda yazmıştım. Size özel hazırladığım örneği 2 dakikada gösterebilirim; bu hafta uygun bir saatiniz var mı? İlgilenmiyorsanız da yazmanız yeterli, tekrar rahatsız etmem.
+Merhaba [Firma Adı], geçen hafta çok dilli kurumsal site (ihracat odaklı) konusunda yazmıştım. Size özel hazırladığım örneği 2 dakikada gösterebilirim; bu hafta uygun bir saatiniz var mı? İlgilenmiyorsanız da yazmanız yeterli, tekrar rahatsız etmem.
 ```
 
 ## E) Başarı ölçütleri

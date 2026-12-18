@@ -57,6 +57,16 @@ def _mesaj(s: dict[str, Any], ayar: dict[str, Any]) -> str:
     return metin + ("\n" + ret if ret else "")
 
 
+def takip_mesaji(s: dict[str, Any], firma: str = "[Firma Adı]") -> str:
+    """Cevap gelmezse 3-4 gün sonra gönderilen kısa takip mesajı."""
+    cozumler = sorted(s.get("cozumler") or [], key=lambda c: c.get("oncelik", 5))
+    # "İ".lower() birleşik noktalı "i̇" verir; "İş Emri" -> "iş emri" olsun
+    konu = cozumler[0]["ad"].replace("İ", "i").lower() if cozumler else "dijital çözümler"
+    return (f"Merhaba {firma}, geçen hafta {konu} konusunda yazmıştım. Size özel hazırladığım örneği 2 dakikada "
+            "gösterebilirim; bu hafta uygun bir saatiniz var mı? İlgilenmiyorsanız da yazmanız yeterli, tekrar "
+            "rahatsız etmem.")
+
+
 def sektor_md(s: dict[str, Any], bilgi: Bilgi, ayar: dict[str, Any]) -> str:
     t = ayar["teklif"]
     birim = t.get("para_birimi", "TL")
@@ -175,9 +185,7 @@ def sektor_md(s: dict[str, Any], bilgi: Bilgi, ayar: dict[str, Any]) -> str:
         "## D) Takip mesajı (3-4 gün sonra, cevap gelmezse)",
         "",
         "```text",
-        f"Merhaba [Firma Adı], geçen hafta {cozumler[0]['ad'].lower() if cozumler else 'dijital çözümler'} "
-        "konusunda yazmıştım. Size özel hazırladığım örneği 2 dakikada gösterebilirim; bu hafta uygun bir "
-        "saatiniz var mı? İlgilenmiyorsanız da yazmanız yeterli, tekrar rahatsız etmem.",
+        takip_mesaji(s),
         "```",
         "",
         "## E) Başarı ölçütleri",

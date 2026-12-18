@@ -204,7 +204,7 @@ def kayit_kimligi(kaynak_id: str) -> str:
     return re.sub(r"[^0-9A-Za-z]", "", kaynak_id or "")[:16]
 
 
-def _kayit_satiri(i: Isletme, m: int) -> list[Any]:
+def kayit_satiri(i: Isletme, m: int) -> list[Any]:
     so = {k: v for k, v in i.sosyal.items() if k not in _DIZINLER}
     dz = {k: v for k, v in i.sosyal.items() if k in _DIZINLER}
     return [kayit_kimligi(i.kaynak_id), i.ad, i.sektor_id, i.kategori_etiketi, round(i.lat, 5), round(i.lon, 5),
@@ -213,18 +213,20 @@ def _kayit_satiri(i: Isletme, m: int) -> list[Any]:
             "gecici_kapali" if i.durum == "gecici_kapali" else "", i.skor]
 
 
-def _haric_satiri(i: Isletme, m: int) -> list[Any]:
+def haric_satiri(i: Isletme, m: int) -> list[Any]:
     return [kayit_kimligi(i.kaynak_id), i.ad, i.sektor_id, i.kategori_etiketi, round(i.lat, 5), round(i.lon, 5),
             m, i.haric_nedeni]
 
 
-def ilce_paketi(isletmeler: list[Isletme], bilgi: Bilgi, ayar: dict[str, Any], kod: str, ilce: str, il: str,
-                paket: str) -> dict[str, Any]:
+def ilce_isle(isletmeler: list[Isletme], bilgi: Bilgi, ayar: dict[str, Any]
+              ) -> tuple[list[Isletme], list[Isletme], list[str]]:
     """Bir ilçenin ham kayıtlarını komut satırı aracındaki sırayla işler (tarama.tara adımları 3, 5, 6, 7;
-    canlı site denetimi yok) ve web uygulamasının okuduğu sıkıştırılmış sözlüğü döndürür."""
+    canlı site denetimi yok). (hedefler, hariç, sıralı mahalle adları) döndürür."""
     liste = [i for i in isletmeler if i.durum != "kalici_kapali"]
     hazirla = _hazirla(bilgi)
     for i in liste:
+        if i.guven is not None:
+            i.guven = round(i.guven, 2)  # kararlar kutucukta görünen değerle verilir (JS puanı birebir tutar)
         hazirla(i)
     birlesik, _ = birlestir(liste, hazirla)
     min_guven = float((ayar.get("tarama") or {}).get("min_guven") or 0.4)
@@ -241,11 +243,18 @@ def ilce_paketi(isletmeler: list[Isletme], bilgi: Bilgi, ayar: dict[str, Any], k
     hedefler.sort(key=lambda i: (-i.skor, i.sektor_adi, i.ad))
     haric.sort(key=lambda i: (i.haric_nedeni, i.ad))
     mahalleler = sorted({i.semt for i in birlesik if i.semt}, key=lambda m: (sade(m), m))
+    return hedefler, haric, mahalleler
+
+
+def ilce_paketi(isletmeler: list[Isletme], bilgi: Bilgi, ayar: dict[str, Any], kod: str, ilce: str, il: str,
+                paket: str) -> dict[str, Any]:
+    """İlçenin web uygulamasının okuduğu sıkıştırılmış sözlüğü."""
+    hedefler, haric, mahalleler = ilce_isle(isletmeler, bilgi, ayar)
     sira = {m: n for n, m in enumerate(mahalleler)}
     return {
         "v": 1, "paket": paket, "kod": kod, "ilce": ilce, "il": il, "mahalleler": mahalleler,
-        "alanlar": ALANLAR, "kayitlar": [_kayit_satiri(i, sira.get(i.semt, -1)) for i in hedefler],
-        "haric_alanlar": HARIC_ALANLAR, "haric": [_haric_satiri(i, sira.get(i.semt, -1)) for i in haric],
+        "alanlar": ALANLAR, "kayitlar": [kayit_satiri(i, sira.get(i.semt, -1)) for i in hedefler],
+        "haric_alanlar": HARIC_ALANLAR, "haric": [haric_satiri(i, sira.get(i.semt, -1)) for i in haric],
     }
 
 

@@ -112,7 +112,7 @@ Kısa bir örnek göndermemi ister misiniz?
 ## D) Takip mesajı (3-4 gün sonra, cevap gelmezse)
 
 ```text
-Merhaba [Firma Adı], geçen hafta servis i̇ş emri & araç takip sistemi konusunda yazmıştım. Size özel hazırladığım örneği 2 dakikada gösterebilirim; bu hafta uygun bir saatiniz var mı? İlgilenmiyorsanız da yazmanız yeterli, tekrar rahatsız etmem.
+Merhaba [Firma Adı], geçen hafta servis iş emri & araç takip sistemi konusunda yazmıştım. Size özel hazırladığım örneği 2 dakikada gösterebilirim; bu hafta uygun bir saatiniz var mı? İlgilenmiyorsanız da yazmanız yeterli, tekrar rahatsız etmem.
 ```
 
 ## E) Başarı ölçütleri
