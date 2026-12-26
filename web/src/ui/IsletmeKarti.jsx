@@ -10,6 +10,7 @@ import { oncelik } from '../lib/skor.js';
 import { TAKIP_DURUMLARI } from '../lib/takip.js';
 import { telefonlar, telLinki, tercihEdilen, whatsappLinki } from '../lib/telefon.js';
 import { IsletmeDetay } from './IsletmeDetay.jsx';
+import { Simge } from './ortak.jsx';
 
 export const ONCELIK_ADI = { sicak: 'Sıcak', ilik: 'Ilık', soguk: 'Soğuk' };
 
@@ -46,6 +47,16 @@ function Hesaplar({ sozluk, ek = '' }) {
   ));
 }
 
+/** Kartın iletişim satırı: başında türünü gösteren küçük simge. */
+function BilgiSatiri({ simge, soluk = false, children }) {
+  return (
+    <li class={soluk ? 'soluk' : undefined}>
+      <Simge ad={simge} kucuk />
+      <span>{children}</span>
+    </li>
+  );
+}
+
 export function TakipSecimi({ takip, onSec }) {
   return (
     <label class="takip-secim">
@@ -75,8 +86,12 @@ export function IsletmeKarti({ kayit, ayar, takip, onTakip, onTeklif }) {
   const site = guvenliLink(kayit.w);
 
   return (
-    <article class={`kart kart--${o}`} data-puan={kayit.p} aria-labelledby={`${id}-ad`}>
+    <article class="kart kart--ikili" data-puan={kayit.p} aria-labelledby={`${id}-ad`}>
       <div class="kart-ust">
+        <p class={`puan puan--${o}`} title="Satış fırsatı puanı (100 üzerinden)">
+          <span class="puan-sayi">{kayit.p}</span>
+          <span>{ONCELIK_ADI[o]}</span>
+        </p>
         <div class="kart-kimlik">
           <h3 class="kart-ad" id={`${id}-ad`}>
             {guzelAd(kayit.ad)}
@@ -86,89 +101,102 @@ export function IsletmeKarti({ kayit, ayar, takip, onTakip, onTeklif }) {
             {kayit.k ? <span class="soluk"> ({kayit.k})</span> : null}
           </p>
         </div>
-        <p class={`puan puan--${o}`} title="Satış fırsatı puanı (100 üzerinden)">
-          <span class="puan-sayi">{kayit.p}</span>
-          <span>{ONCELIK_ADI[o]}</span>
-        </p>
       </div>
 
-      {adres || yer ? (
-        <p class="kart-adres">
-          {adres}
-          {adres && yer ? ', ' : ''}
-          <span class="soluk">{yer}</span>
-        </p>
-      ) : null}
-      {kayit.d === 'gecici_kapali' ? <p class="kart-not">Geçici olarak kapalı görünüyor.</p> : null}
+      <div class="kart-govde">
+        <div>
+          {kayit.d === 'gecici_kapali' ? <p class="kart-not">Geçici olarak kapalı görünüyor.</p> : null}
+          <ul class="kart-bilgi">
+            {u.tumu.map((t) => (
+              <BilgiSatiri key={t.e164} simge="telefon">
+                <a href={telLinki(t)}>{t.gorunen}</a>
+                {t.mobil ? <span class="etiket">cep</span> : null}
+                {t.ozel ? <span class="etiket">çağrı merkezi</span> : null}
+              </BilgiSatiri>
+            ))}
+            {(kayit.e || []).map((e) => (
+              <BilgiSatiri key={e} simge="eposta">
+                {EPOSTA.test(e) ? <a href={`mailto:${e}`}>{e}</a> : e}
+              </BilgiSatiri>
+            ))}
+            {kayit.w ? (
+              <BilgiSatiri simge="web">
+                {site ? (
+                  <a href={site} target="_blank" rel="noopener noreferrer">
+                    {alanAdi(site) || site}
+                  </a>
+                ) : (
+                  kayit.w
+                )}
+                {kayit.wt === 'ucretsiz' ? <span class="etiket">ücretsiz alt alan</span> : null}
+                {kayit.site === 'acilmadi' ? <span class="etiket etiket--uyari">HTTPS ile açılmadı</span> : null}
+                {kayit.site === 'aciliyor' ? <span class="etiket">HTTPS ile açılıyor</span> : null}
+              </BilgiSatiri>
+            ) : null}
+            {!kayit.w && kayit.es ? (
+              <BilgiSatiri simge="web" soluk>
+                Eski adresi {alanAdi(kayit.es)} (business.site kapandı)
+              </BilgiSatiri>
+            ) : null}
+            {!kayit.w && kayit.os ? (
+              <BilgiSatiri simge="web" soluk>
+                E-posta alan adı {alanAdi(kayit.os)}: sitesi olabilir, önce bakın
+              </BilgiSatiri>
+            ) : null}
+            {Object.keys(kayit.so || {}).length ? (
+              <BilgiSatiri simge="sosyal">
+                <Hesaplar sozluk={kayit.so} />
+              </BilgiSatiri>
+            ) : null}
+            {Object.keys(kayit.pl || {}).length ? (
+              <BilgiSatiri simge="sosyal">
+                <Hesaplar sozluk={kayit.pl} ek="sayfası" />
+              </BilgiSatiri>
+            ) : null}
+            {adres || yer ? (
+              <BilgiSatiri simge="konum">
+                {adres}
+                {adres && yer ? ', ' : ''}
+                <span class="soluk">{yer}</span>
+              </BilgiSatiri>
+            ) : null}
+          </ul>
+        </div>
 
-      <ul class="kart-bilgi">
-        {u.tumu.map((t) => (
-          <li key={t.e164}>
-            <a href={telLinki(t)}>{t.gorunen}</a>
-            {t.mobil ? <span class="etiket">cep</span> : null}
-            {t.ozel ? <span class="etiket">çağrı merkezi</span> : null}
-          </li>
-        ))}
-        {(kayit.e || []).map((e) => (
-          <li key={e}>{EPOSTA.test(e) ? <a href={`mailto:${e}`}>{e}</a> : e}</li>
-        ))}
-        {kayit.w ? (
-          <li>
-            {site ? (
-              <a href={site} target="_blank" rel="noopener noreferrer">
-                {alanAdi(site) || site}
-              </a>
-            ) : (
-              <span>{kayit.w}</span>
-            )}
-            {kayit.wt === 'ucretsiz' ? <span class="etiket">ücretsiz alt alan</span> : null}
-            {kayit.site === 'acilmadi' ? <span class="etiket etiket--uyari">HTTPS ile açılmadı</span> : null}
-            {kayit.site === 'aciliyor' ? <span class="etiket">HTTPS ile açılıyor</span> : null}
-          </li>
-        ) : null}
-        {!kayit.w && kayit.es ? <li class="soluk">Eski adresi {alanAdi(kayit.es)} (business.site kapandı)</li> : null}
-        {!kayit.w && kayit.os ? <li class="soluk">E-posta alan adı {alanAdi(kayit.os)}: sitesi olabilir, önce bakın</li> : null}
-        {Object.keys(kayit.so || {}).length ? (
-          <li>
-            <Hesaplar sozluk={kayit.so} />
-          </li>
-        ) : null}
-        {Object.keys(kayit.pl || {}).length ? (
-          <li>
-            <Hesaplar sozluk={kayit.pl} ek="sayfası" />
-          </li>
-        ) : null}
-      </ul>
-
-      <div class="kart-oneri">
-        <h4 class="kart-alt-baslik">Önerilen çözümler</h4>
-        <ol class="kart-cozumler">
-          {cozumler.map((c) => (
-            <li key={c.id}>{c.ad}</li>
-          ))}
-        </ol>
-        {paket ? (
-          <p class="kart-paket">
-            {paket.ad} paket: <strong>{paket.kurulum_metin}</strong> kurulum, <strong>{paket.aylik_metin}</strong> aylık
-          </p>
-        ) : null}
+        <div class="kart-oneri">
+          <h4 class="kart-alt-baslik">Önerilen çözümler</h4>
+          <ol class="kart-cozumler">
+            {cozumler.map((c) => (
+              <li key={c.id}>{c.ad}</li>
+            ))}
+          </ol>
+          {paket ? (
+            <p class="kart-paket">
+              {paket.ad} paket: <strong>{paket.kurulum_metin}</strong> kurulum, <strong>{paket.aylik_metin}</strong> aylık
+            </p>
+          ) : null}
+        </div>
       </div>
 
       <div class="kart-eylemler">
         {u.whatsapp ? (
           <a class="dugme dugme--wa" href={u.whatsapp} target="_blank" rel="noopener noreferrer">
+            <Simge ad="whatsapp" kucuk />
             WhatsApp
           </a>
         ) : null}
         {u.ara ? (
           <a class="dugme" href={telLinki(u.ara)}>
+            <Simge ad="telefon" kucuk />
             Ara
           </a>
         ) : null}
         <button type="button" class="dugme dugme--ana" onClick={() => onTeklif?.(kayit)}>
+          <Simge ad="gonder" kucuk />
           Teklif hazırla
         </button>
         <a class="dugme" href={yolTarifiLinki(kayit)} target="_blank" rel="noopener noreferrer">
+          <Simge ad="konum" kucuk />
           Yol tarifi
         </a>
       </div>
@@ -180,7 +208,7 @@ export function IsletmeKarti({ kayit, ayar, takip, onTakip, onTeklif }) {
         </button>
       </div>
       {acik ? (
-        <div id={`${id}-detay`}>
+        <div id={`${id}-detay`} class="acilir">
           <IsletmeDetay kayit={kayit} ayar={ayar} takip={takip} onTakip={onTakip} mesaj={u.mesaj} />
         </div>
       ) : null}

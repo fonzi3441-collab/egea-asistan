@@ -4,7 +4,8 @@ import { indirmeBoyutu, sayi, tabelaMetni, tarihSaatMetni, veriYasiMetni } from 
 import { haritaLinkiCoz, koordinatCoz, mesafeMetni, VARSAYILAN_YARICAP, YARICAPLAR, yaricapSec } from '../lib/konum.js';
 import { sektor, sektorler as tumSektorler } from '../lib/sektor.js';
 import { hedefEtiketi, hedefGuncelle, tara, taramaPlani } from '../lib/tarama.js';
-import { EkranBasligi, Tabela, YenileDugmesi } from './ortak.jsx';
+import { EkranBasligi, Simge, Tabela, YenileDugmesi } from './ortak.jsx';
+import { Radar } from './parcalar.jsx';
 
 const TUR_ADI = { mahalle: 'mahalle', ilce: 'ilçe', il: 'il' };
 const yuvarla6 = (x) => Math.round(x * 1e6) / 1e6;
@@ -251,186 +252,203 @@ export function TaraEkrani({ kaynak, depo, onSonuc, sonSonuc = null }) {
 
   return (
     <section class="tara">
-      <EkranBasligi>Tara</EkranBasligi>
+      <div class="tara-sol">
+        <EkranBasligi>Tara</EkranBasligi>
 
-      {sonSonuc ? (
-        <p class="son-sonuc">
-          <a href="#/sonuc">
-            Son sonuca dön: {sonSonuc.etiket}, {sayi(sonSonuc.ozet.hedef)} işletme
-          </a>
-        </p>
-      ) : null}
+        {sonSonuc ? (
+          <p class="son-sonuc">
+            <a href="#/sonuc">
+              Son sonuca dön: {sonSonuc.etiket}, {sayi(sonSonuc.ozet.hedef)} işletme
+            </a>
+          </p>
+        ) : null}
 
-      <div class="tabela-yeri">
-        {tabela ? <Tabela ad={tabela.ad} alt={tabela.alt} /> : <Tabela ad="Bölge seçin" alt="Mahalle, ilçe, il ya da konum" />}
-      </div>
+        {dizinHata ? (
+          <p class="uyari uyari--hata" role="alert">
+            {dizinHata.mesaj}{' '}
+            {dizinHata.yenile ? (
+              <YenileDugmesi />
+            ) : (
+              <button type="button" class="dugme dugme--ince" onClick={() => setDeneme((n) => n + 1)}>
+                Tekrar dene
+              </button>
+            )}
+          </p>
+        ) : null}
 
-      {dizinHata ? (
-        <p class="uyari uyari--hata" role="alert">
-          {dizinHata.mesaj}{' '}
-          {dizinHata.yenile ? (
-            <YenileDugmesi />
-          ) : (
-            <button type="button" class="dugme dugme--ince" onClick={() => setDeneme((n) => n + 1)}>
-              Tekrar dene
+        <div class="tara-form kagit">
+          <BolgeKutusu
+            dizin={dizin}
+            sorgu={sorgu}
+            setSorgu={setSorgu}
+            onSec={(o) => {
+              setSorgu(o.etiket);
+              hedefSec(oneridenHedef(o));
+            }}
+          />
+
+          <div class="nokta-secimi">
+            <button type="button" class="dugme" onClick={konumumuKullan}>
+              <Simge ad="konum" kucuk />
+              Konumumu kullan
             </button>
-          )}
-        </p>
-      ) : null}
-
-      <BolgeKutusu
-        dizin={dizin}
-        sorgu={sorgu}
-        setSorgu={setSorgu}
-        onSec={(o) => {
-          setSorgu(o.etiket);
-          hedefSec(oneridenHedef(o));
-        }}
-      />
-
-      <div class="nokta-secimi">
-        <button type="button" class="dugme" onClick={konumumuKullan}>
-          Konumumu kullan
-        </button>
-        {konumDurumu ? (
-          <p class="soluk kucuk" role="status">
-            {konumDurumu}
-          </p>
-        ) : null}
-        <form class="satir satir--form" onSubmit={noktayiKullan}>
-          <div class="alan">
-            <label for={`${id}-link`}>Harita linki ya da koordinat</label>
-            <input id={`${id}-link`} type="text" inputMode="url" autocomplete="off" value={link}
-              onInput={(e) => setLink(e.currentTarget.value)} placeholder="38.4662, 27.2192 ya da google.com/maps/… linki" />
-          </div>
-          <button type="submit" class="dugme">
-            Bu noktayı kullan
-          </button>
-        </form>
-        {linkHata ? (
-          <p class="uyari uyari--hata" role="alert">
-            {linkHata}
-          </p>
-        ) : null}
-        {hedef?.tur === 'nokta' ? (
-          <div class="yaricaplar" role="group" aria-label="Arama yarıçapı">
-            {YARICAPLAR.map((m) => (
-              <button key={m} type="button" class="cip" aria-pressed={hedef.yaricap === m} onClick={() => hedefSec({ ...hedef, yaricap: m })}>
-                {mesafeMetni(m)}
-              </button>
-            ))}
-          </div>
-        ) : null}
-      </div>
-
-      <div class="sektor-secimi">
-        <button type="button" class="dugme-metin" aria-expanded={sektorAcik || sektorEksik} aria-controls={`${id}-sektorler`}
-          onClick={() => setSektorAcik(!sektorAcik)}>
-          {secili.length ? `Sektörler: ${seciliAdlar.join(', ')}` : 'Sektör seç (boş bırakılırsa hepsi taranır)'}
-        </button>
-        {sektorAcik || sektorEksik ? (
-          <div class="cipler" id={`${id}-sektorler`} role="group" aria-label="Taranacak sektörler">
-            {tumSektorler.map((s) => (
-              <button key={s.id} type="button" class="cip" aria-pressed={secili.includes(s.id)} onClick={() => sektorDegistir(s.id)}>
-                {s.ad}
-              </button>
-            ))}
-            {secili.length ? (
-              <button type="button" class="dugme-metin" onClick={() => setSecili([])}>
-                Seçimi temizle
-              </button>
+            {konumDurumu ? (
+              <p class="soluk kucuk" role="status">
+                {konumDurumu}
+              </p>
             ) : null}
-          </div>
-        ) : null}
-      </div>
-
-      <div class="tara-alt">
-        {plan && !kapsamDisi ? (
-          <p class="plan soluk">
-            {hedef.tur === 'il' || hedef.tur === 'ilce' ? `Yaklaşık ${sayi(plan.tahminiHedef)} işletme; indirilecek veri ` : 'İndirilecek veri '}
-            {indirmeBoyutu(plan.tahminiBayt)}.
-          </p>
-        ) : null}
-        {kapsamDisi ? <p class="uyari">Bu nokta veri kapsamının dışında (Türkiye dışında ya da denizde olabilir).</p> : null}
-        {sektorEksik ? (
-          <p class="uyari">
-            {etiket} ilinin tamamı tek seferde taranamayacak kadar kalabalık ({sayi(plan.tahminiHedef)} işletme). En az bir sektör seçin ya da
-            ilçe seçin.
-          </p>
-        ) : null}
-
-        {onay && plan ? (
-          <div class="onay" role="group" aria-label="Büyük tarama onayı">
-            <p>
-              {etiket} için {plan.ilceKodlari.length} ilçe dosyası indirilecek ({indirmeBoyutu(plan.tahminiBayt)}). Mobil veride bu
-              internetinizden harcanır; aynı bölge ikinci kez taranınca yeniden inmez.
-            </p>
-            <div class="satir">
-              <button type="button" class="dugme dugme--ana" onClick={() => baslat({ onayli: true })}>
-                Taramayı başlat
-              </button>
-              <button type="button" class="dugme" onClick={() => setOnay(false)}>
-                Vazgeç
-              </button>
-            </div>
-          </div>
-        ) : (
-          <button type="button" class="dugme dugme--ana dugme--genis" disabled={!hedef || !dizin || sektorEksik || kapsamDisi || taraniyor}
-            onClick={() => baslat()}>
-            Tara
-          </button>
-        )}
-
-        {taraniyor ? (
-          <div class="ilerleme" role="status">
-            <progress max={is.toplam || 1} value={is.yuklenen} />
-            <span>
-              {is.toplam > 1 ? `${is.yuklenen} / ${is.toplam} ilçe tarandı` : 'Taranıyor…'}
-            </span>
-          </div>
-        ) : null}
-        {is.durum === 'hata' ? (
-          <p class="uyari uyari--hata" role="alert">
-            {is.mesaj}
-            {is.yenile ? (
-              <>
-                {' '}
-                <YenileDugmesi />
-              </>
-            ) : null}
-          </p>
-        ) : null}
-      </div>
-
-      <section class="son-taramalar" aria-labelledby={`${id}-son`}>
-        <h2 id={`${id}-son`}>Son taramalar</h2>
-        {sonTaramalar === null ? (
-          <p class="soluk">Yükleniyor…</p>
-        ) : !sonTaramalar.length ? (
-          <p class="soluk">Henüz tarama yok. Yaptığınız taramalar burada listelenir ve tek dokunuşla tekrarlanır.</p>
-        ) : (
-          <ul class="tarama-listesi">
-            {sonTaramalar.map((t) => (
-              <li key={t.id ?? `${t.etiket}-${tarihSaatMetni(t.zaman)}`}>
-                <div>
-                  <span class="tarama-ad">{t.etiket}</span>
-                  <span class="soluk kucuk">
-                    {sayi(t.ozet?.hedef)} işletme, {tarihSaatMetni(t.zaman)}
-                    {t.sektorler?.length ? `, ${t.sektorler.length} sektör` : ''}
-                    {depo.mod === 'firebase' && t.kim ? `, ${t.kim}` : ''}
-                  </span>
+            <details class="link-kutusu">
+              <summary>Harita linki ya da koordinat yapıştır</summary>
+              <form class="satir satir--form" onSubmit={noktayiKullan}>
+                <div class="alan">
+                  <label for={`${id}-link`}>Harita linki ya da koordinat</label>
+                  <input id={`${id}-link`} type="text" inputMode="url" autocomplete="off" value={link}
+                    onInput={(e) => setLink(e.currentTarget.value)} placeholder="38.4662, 27.2192 ya da google.com/maps/… linki" />
                 </div>
-                <button type="button" class="dugme dugme--ince" disabled={!dizin || taraniyor} aria-label={`${t.etiket} taramasını tekrarla`}
-                  onClick={() => tekrarla(t)}>
-                  Tekrarla
+                <button type="submit" class="dugme">
+                  Bu noktayı kullan
                 </button>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
+              </form>
+              {linkHata ? (
+                <p class="uyari uyari--hata" role="alert">
+                  {linkHata}
+                </p>
+              ) : null}
+            </details>
+            {hedef?.tur === 'nokta' ? (
+              <div class="cipler" role="group" aria-label="Arama yarıçapı">
+                {YARICAPLAR.map((m) => (
+                  <button key={m} type="button" class="cip" aria-pressed={hedef.yaricap === m} onClick={() => hedefSec({ ...hedef, yaricap: m })}>
+                    {mesafeMetni(m)}
+                  </button>
+                ))}
+              </div>
+            ) : null}
+          </div>
 
-      {dizin ? <p class="veri-yasi">{veriYasiMetni(dizin)}</p> : null}
+          <div class="sektor-secimi">
+            <button type="button" class="dugme-metin" aria-expanded={sektorAcik || sektorEksik} aria-controls={`${id}-sektorler`}
+              onClick={() => setSektorAcik(!sektorAcik)}>
+              {secili.length ? `Sektörler: ${seciliAdlar.join(', ')}` : 'Sektör seç (boş bırakılırsa hepsi taranır)'}
+            </button>
+            {sektorAcik || sektorEksik ? (
+              <div class="acilir" id={`${id}-sektorler`}>
+                <div class="cipler" role="group" aria-label="Taranacak sektörler">
+                  {tumSektorler.map((s) => (
+                    <button key={s.id} type="button" class="cip" aria-pressed={secili.includes(s.id)} onClick={() => sektorDegistir(s.id)}>
+                      {s.ad}
+                    </button>
+                  ))}
+                  {secili.length ? (
+                    <button type="button" class="dugme-metin" onClick={() => setSecili([])}>
+                      Seçimi temizle
+                    </button>
+                  ) : null}
+                </div>
+              </div>
+            ) : null}
+          </div>
+
+          <div class="tara-alt">
+            {plan && !kapsamDisi ? (
+              <p class="plan soluk">
+                {hedef.tur === 'il' || hedef.tur === 'ilce' ? `Yaklaşık ${sayi(plan.tahminiHedef)} işletme; indirilecek veri ` : 'İndirilecek veri '}
+                {indirmeBoyutu(plan.tahminiBayt)}.
+              </p>
+            ) : null}
+            {kapsamDisi ? <p class="uyari">Bu nokta veri kapsamının dışında (Türkiye dışında ya da denizde olabilir).</p> : null}
+            {sektorEksik ? (
+              <p class="uyari">
+                {etiket} ilinin tamamı tek seferde taranamayacak kadar kalabalık ({sayi(plan.tahminiHedef)} işletme). En az bir sektör seçin ya da
+                ilçe seçin.
+              </p>
+            ) : null}
+
+            {onay && plan ? (
+              <div class="onay" role="group" aria-label="Büyük tarama onayı">
+                <p>
+                  {etiket} için {plan.ilceKodlari.length} ilçe dosyası indirilecek ({indirmeBoyutu(plan.tahminiBayt)}). Mobil veride bu
+                  internetinizden harcanır; aynı bölge ikinci kez taranınca yeniden inmez.
+                </p>
+                <div class="satir">
+                  <button type="button" class="dugme dugme--ana" onClick={() => baslat({ onayli: true })}>
+                    Taramayı başlat
+                  </button>
+                  <button type="button" class="dugme" onClick={() => setOnay(false)}>
+                    Vazgeç
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <button type="button" class="dugme dugme--ana dugme--genis" disabled={!hedef || !dizin || sektorEksik || kapsamDisi || taraniyor}
+                onClick={() => baslat()}>
+                Tara
+              </button>
+            )}
+
+            {taraniyor ? (
+              <div class="ilerleme" role="status">
+                <progress max={is.toplam || 1} value={is.yuklenen} />
+                <span>
+                  {is.toplam > 1 ? `${is.yuklenen} / ${is.toplam} ilçe tarandı` : 'Taranıyor…'}
+                </span>
+              </div>
+            ) : null}
+            {is.durum === 'hata' ? (
+              <p class="uyari uyari--hata" role="alert">
+                {is.mesaj}
+                {is.yenile ? (
+                  <>
+                    {' '}
+                    <YenileDugmesi />
+                  </>
+                ) : null}
+              </p>
+            ) : null}
+          </div>
+        </div>
+      </div>
+
+      <div class="tara-sag">
+        <div class="tabela-yeri">
+          <Radar doner={taraniyor} />
+          {tabela ? (
+            <Tabela key={`${tabela.ad}|${tabela.alt}`} ad={tabela.ad} alt={tabela.alt} takiliyor />
+          ) : (
+            <Tabela ad="Bölge seçin" alt="Mahalle, ilçe, il ya da konum" />
+          )}
+        </div>
+
+        <section class="son-taramalar" aria-labelledby={`${id}-son`}>
+          <h2 id={`${id}-son`}>Son taramalar</h2>
+          {sonTaramalar === null ? (
+            <p class="soluk">Yükleniyor…</p>
+          ) : !sonTaramalar.length ? (
+            <p class="soluk">Henüz tarama yok. Yaptığınız taramalar burada listelenir ve tek dokunuşla tekrarlanır.</p>
+          ) : (
+            <ul class="tarama-listesi">
+              {sonTaramalar.map((t) => (
+                <li key={t.id ?? `${t.etiket}-${tarihSaatMetni(t.zaman)}`}>
+                  <div>
+                    <span class="tarama-ad">{t.etiket}</span>
+                    <span class="soluk kucuk">
+                      {sayi(t.ozet?.hedef)} işletme, {tarihSaatMetni(t.zaman)}
+                      {t.sektorler?.length ? `, ${t.sektorler.length} sektör` : ''}
+                      {depo.mod === 'firebase' && t.kim ? `, ${t.kim}` : ''}
+                    </span>
+                  </div>
+                  <button type="button" class="dugme dugme--ince" disabled={!dizin || taraniyor} aria-label={`${t.etiket} taramasını tekrarla`}
+                    onClick={() => tekrarla(t)}>
+                    Tekrarla
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+
+        {dizin ? <p class="veri-yasi">{veriYasiMetni(dizin)}</p> : null}
+      </div>
     </section>
   );
 }

@@ -4,7 +4,7 @@ import { sayi } from '../lib/bicim.js';
 import { sektor, sektorler } from '../lib/sektor.js';
 import { cozumTeklifiMetni, ITIRAZLAR, itirazlarMetni, paketTeklifiMetni, sektorBolumleri } from '../lib/sektorSablon.js';
 import { PaketTablosu } from './IsletmeDetay.jsx';
-import { Kopyala } from './ortak.jsx';
+import { Kopyala, Simge } from './ortak.jsx';
 
 function Bolum({ baslik, kopya, children }) {
   return (
@@ -22,7 +22,7 @@ function SektorAyrintisi({ s, ayar }) {
   const b = sektorBolumleri(s, ayar);
   return (
     <div class="sektor-ayrinti">
-      {b.nedenSimdi ? <p class="giris">{b.nedenSimdi}</p> : null}
+      {b.nedenSimdi ? <p class="neden-simdi">{b.nedenSimdi}</p> : null}
       {b.uyari ? <p class="uyari">{b.uyari}</p> : null}
 
       {b.sorunlar.length ? (
@@ -129,9 +129,10 @@ export function SektorCozumleri({ ayar, sayilar }) {
             onClick={() => setAcik(acik === s.id ? null : s.id)}>
             <span class="sektor-ad">{s.ad}</span>
             {n !== null ? <span class="sektor-sayi">{sayi(n)} işletme</span> : null}
+            <Simge ad="sag" kucuk />
           </button>
           {acik === s.id ? (
-            <div id={`${id}-${s.id}`}>
+            <div id={`${id}-${s.id}`} class="acilir">
               <SektorAyrintisi s={s} ayar={ayar} />
             </div>
           ) : null}

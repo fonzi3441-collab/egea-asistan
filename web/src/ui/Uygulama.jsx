@@ -1,11 +1,13 @@
-// Uygulama kabuğu: oturum, ayar ve takip dinleyicileri, hash yönlendirme (#/, #/sonuc, #/takip, #/sektorler,
-// #/ayarlar, #/teklif/<id>) ve ana menü (telefonda altta, geniş ekranda solda).
+// Uygulama kabuğu: oturum ve kayıt dinleyicileri, hash yönlendirme ve menü (telefonda ana menü altta, geniş ekranda
+// solda). Ana menü satışın sırasını izler: Tara → Takip → Olumlu → Kazanılan → Muhasebe.
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { ayarBirlestir, VARSAYILAN_AYAR } from '../lib/ayarlar.js';
+import { bekleyenSayisi } from '../lib/muhasebe.js';
 import { hedefGuncelle, tara } from '../lib/tarama.js';
 import { AyarlarEkrani } from './AyarlarEkrani.jsx';
 import { GirisEkrani } from './GirisEkrani.jsx';
-import { EkranBasligi, Simge, Tabela, YenileDugmesi } from './ortak.jsx';
+import { EkranBasligi, Simge, Tabela, useBugun, YenileDugmesi } from './ortak.jsx';
+import { Bildirimler } from './parcalar.jsx';
 import { SektorCozumleri } from './SektorCozumleri.jsx';
 import { SonucEkrani } from './SonucEkrani.jsx';
 import { TakipEkrani } from './TakipEkrani.jsx';
@@ -14,11 +16,34 @@ import { TeklifEkrani } from './TeklifEkrani.jsx';
 
 const SON_TARAMA = 'isletme-radari:son-tarama';
 
+const MENU = [
+  ['tara', '#/', 'Tara'],
+  ['takip', '#/takip', 'Takip'],
+  ['olumlu', '#/olumlu', 'Olumlu'],
+  ['kazanilan', '#/kazanilan', 'Kazanılan'],
+  ['muhasebe', '#/muhasebe', 'Muhasebe'],
+];
+const YAN_MENU = [
+  ['sektorler', '#/sektorler', 'Sektörler'],
+  ['ayarlar', '#/ayarlar', 'Ayarlar'],
+];
+// Ekranların sırası: ileri giderken yeni ekran sağdan (geniş ekranda alttan), geri dönerken ters yönden gelir.
+const EKRANLAR = ['tara', 'sonuc', 'teklif', 'takip', 'olumlu', 'kazanilan', 'musteri', 'muhasebe', 'sektorler', 'ayarlar'];
+const MENU_YERI = { sonuc: 'tara', teklif: 'tara', musteri: 'kazanilan' };
+
+function kimlikCoz(id) {
+  try {
+    return decodeURIComponent(id);
+  } catch {
+    return id;
+  }
+}
+
 export function rotaCoz(hash) {
   const yol = String(hash || '').replace(/^#/, '') || '/';
-  if (yol.startsWith('/teklif/')) return { ad: 'teklif', id: decodeURIComponent(yol.slice('/teklif/'.length)) };
-  const ad = { '/': 'tara', '/sonuc': 'sonuc', '/takip': 'takip', '/sektorler': 'sektorler', '/ayarlar': 'ayarlar' }[yol];
-  return { ad: ad || 'tara' };
+  const [, bolum, id] = /^\/(teklif|musteri)\/(.+)$/.exec(yol) || [];
+  if (bolum) return { ad: bolum, id: kimlikCoz(id) };
+  return { ad: EKRANLAR.includes(yol.slice(1)) ? yol.slice(1) : 'tara' };
 }
 
 function useRota() {
@@ -97,27 +122,73 @@ function SonucYukleyici({ kaynak, onSonuc, baslik = 'Sonuç' }) {
   );
 }
 
-const MENU = [
-  ['tara', '#/', 'Tara'],
-  ['takip', '#/takip', 'Takip'],
-  ['sektorler', '#/sektorler', 'Sektörler'],
-  ['ayarlar', '#/ayarlar', 'Ayarlar'],
-];
+function AnaMenu({ rota, bekleyen }) {
+  const yer = MENU_YERI[rota.ad] ?? rota.ad;
+  const sira = MENU.findIndex(([ad]) => ad === yer);
+  return (
+    <nav class="ana-menu" aria-label="Ana menü">
+      <span class={sira < 0 ? 'menu-isaret menu-isaret--yok' : 'menu-isaret'} style={{ '--sira': Math.max(sira, 0) }} aria-hidden="true" />
+      {MENU.map(([ad, href, etiket]) => {
+        const n = ad === 'kazanilan' ? bekleyen : 0;
+        return (
+          <a key={ad} href={href} aria-current={yer === ad ? 'page' : undefined} aria-label={n ? `${etiket}, ${n} ödemenin günü geldi` : undefined}>
+            <span class="menu-simge">
+              <Simge ad={ad} />
+              {n ? <span class="rozet">{n > 99 ? '99+' : n}</span> : null}
+            </span>
+            <span>{etiket}</span>
+          </a>
+        );
+      })}
+    </nav>
+  );
+}
+
+function YanMenu({ rota }) {
+  return (
+    <nav class="yan-menu" aria-label="Diğer sayfalar">
+      {YAN_MENU.map(([ad, href, etiket]) => (
+        <a key={ad} href={href} aria-current={rota.ad === ad ? 'page' : undefined}>
+          <Simge ad={ad} />
+          <span>{etiket}</span>
+        </a>
+      ))}
+    </nav>
+  );
+}
+
+/** Yeni ekranı menüdeki yönünden getirir; ilk açılışta hareket yok. */
+function Ekran({ rota, children }) {
+  const onceki = useRef(rota);
+  const yon = useRef(0);
+  if (onceki.current !== rota) {
+    yon.current = Math.sign(EKRANLAR.indexOf(rota.ad) - EKRANLAR.indexOf(onceki.current.ad));
+    onceki.current = rota;
+  }
+  return (
+    <div key={`${rota.ad}/${rota.id ?? ''}`} class={yon.current ? 'ekran ekran--gecis' : 'ekran'} style={{ '--yon': yon.current }}>
+      {children}
+    </div>
+  );
+}
 
 export function Uygulama({ depo, kaynak }) {
   const [oturum, setOturum] = useState(null);
   const [ayarHam, setAyarHam] = useState(null);
   const [takipler, setTakipler] = useState(() => new Map());
+  const [hareketler, setHareketler] = useState([]);
   const [sonuc, setSonuc] = useState(null);
   // Bu oturumda alınan teklif numaraları (işletme kimliği → {no, tarih}); teklif sayfası yeniden açılınca numara korunur.
   const [teklifler, setTeklifler] = useState(() => new Map());
   const rota = useRota();
+  const bugun = useBugun();
   const ilkRota = useRef(true);
 
   useEffect(() => depo.oturumDinle(setOturum), [depo]);
   const hazir = oturum?.durum === 'hazir';
   useEffect(() => (hazir ? depo.ayarlariDinle(setAyarHam) : undefined), [depo, hazir]);
   useEffect(() => (hazir ? depo.takipleriDinle(setTakipler) : undefined), [depo, hazir]);
+  useEffect(() => (hazir ? depo.hareketleriDinle(setHareketler) : undefined), [depo, hazir]);
   const ayar = useMemo(() => ayarBirlestir(VARSAYILAN_AYAR, ayarHam), [ayarHam]);
 
   // Ekran değişince başa kaydır ve odağı yeni ekranın başlığına taşı (ekran okuyucu duyurur). Bu iş bir kare
@@ -128,7 +199,8 @@ export function Uygulama({ depo, kaynak }) {
       return;
     }
     const icerik = document.getElementById('icerik');
-    if (icerik?.contains(document.activeElement)) return;
+    const odak = document.activeElement;
+    if (odak !== icerik && icerik?.contains(odak)) return;
     window.scrollTo?.(0, 0);
     icerik?.querySelector('h1')?.focus({ preventScroll: true });
   }, [rota.ad, rota.id]);
@@ -203,20 +275,23 @@ export function Uygulama({ depo, kaynak }) {
       ekran = <TaraEkrani kaynak={kaynak} depo={depo} onSonuc={sonucGeldi} sonSonuc={sonuc} />;
   }
 
-  const aktifMenu = rota.ad === 'sonuc' || rota.ad === 'teklif' ? 'tara' : rota.ad;
   return (
     <div class="kabuk">
-      <main class="icerik" id="icerik">
-        {ekran}
+      <button type="button" class="atla dugme" onClick={() => document.getElementById('icerik').focus()}>
+        İçeriğe geç
+      </button>
+      <header class="kenar">
+        <a class="marka" href="#/">
+          <Simge ad="tara" />
+          İşletme Radarı
+        </a>
+        <AnaMenu rota={rota} bekleyen={bekleyenSayisi(hareketler, bugun)} />
+        <YanMenu rota={rota} />
+      </header>
+      <main class="icerik" id="icerik" tabIndex={-1}>
+        <Ekran rota={rota}>{ekran}</Ekran>
       </main>
-      <nav class="ana-menu" aria-label="Ana menü">
-        {MENU.map(([ad, href, etiket]) => (
-          <a key={ad} href={href} aria-current={aktifMenu === ad ? 'page' : undefined}>
-            <Simge ad={ad} />
-            <span>{etiket}</span>
-          </a>
-        ))}
-      </nav>
+      <Bildirimler />
     </div>
   );
 }

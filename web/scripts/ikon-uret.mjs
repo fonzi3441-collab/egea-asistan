@@ -9,7 +9,7 @@ import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { deflateSync } from 'node:zlib';
 
-const LACIVERT = '#163e7a';
+const LACIVERT = '#12356b';
 const BEYAZ = '#ffffff';
 const MERKEZ = 256;
 const DIS = 150;

@@ -10,7 +10,7 @@ import { ONCELIK_ADI, ulasim, yolTarifiLinki } from './IsletmeKarti.jsx';
 
 // Telefonda akıcı kalsın diye en yüksek puanlı bu kadar nokta çizilir (kayıtlar puana göre sıralı gelir).
 export const EN_FAZLA_NOKTA = 3000;
-const RENK = { yok: '#c62828', var: '#1e5aa8' };
+const RENK = { yok: '#bf2a2a', var: '#2f6fc4' };
 
 function baglanti(href, metin, yeniSekme = true) {
   const a = document.createElement('a');

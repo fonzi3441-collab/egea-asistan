@@ -1,6 +1,7 @@
 // Giriş, izin yok ve bağlantı hatası ekranları.
 import { useState } from 'preact/hooks';
 import { Tabela } from './ortak.jsx';
+import { Radar } from './parcalar.jsx';
 
 export function GirisEkrani({ oturum, depo }) {
   const [hata, setHata] = useState('');
@@ -31,6 +32,7 @@ export function GirisEkrani({ oturum, depo }) {
 
   return (
     <main class="giris">
+      <Radar />
       <Tabela ad="İşletme Radarı" alt="Ajans saha aracı" />
       {durum === 'izinsiz' ? (
         <div class="giris-kutu">

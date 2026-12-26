@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ayarBirlestir, VARSAYILAN_AYAR } from '../src/lib/ayarlar.js';
 import { onerilenPaketId, paketTablosu } from '../src/lib/fiyat.js';
 import { guzelAd } from '../src/lib/metin.js';
+import { gunYaz } from '../src/lib/gun.js';
 import { cozumOner, sektor } from '../src/lib/sektor.js';
 import { sektorBolumleri } from '../src/lib/sektorSablon.js';
 import { ozetle } from '../src/lib/tarama.js';
@@ -375,30 +376,52 @@ describe('Sektör çözümleri, takip ve ayarlar', () => {
 });
 
 describe('Uygulama', () => {
-  const depo = (oturum) => ({
+  const dinle = (deger) => (cb) => {
+    cb(deger);
+    return () => {};
+  };
+  const depo = (oturum, { takipler = new Map(), musteriler = new Map(), hareketler = [], teklifler = [] } = {}) => ({
     mod: 'yerel',
-    oturumDinle: (cb) => {
-      cb(oturum);
-      return () => {};
-    },
-    ayarlariDinle: (cb) => {
-      cb(null);
-      return () => {};
-    },
-    takipleriDinle: (cb) => {
-      cb(new Map());
-      return () => {};
-    },
+    oturumDinle: dinle(oturum),
+    ayarlariDinle: dinle(null),
+    takipleriDinle: dinle(takipler),
+    musterileriDinle: dinle(musteriler),
+    hareketleriDinle: dinle(hareketler),
+    teklifleriDinle: dinle(teklifler),
     taramalariGetir: async () => [],
     girisYap: vi.fn(),
     cikisYap: vi.fn(),
   });
 
-  it('hazır oturumda Tara ekranı ve alt menü açılır', async () => {
+  it('hazır oturumda Tara ekranı açılır; satış adımları ana menüde, Sektörler ve Ayarlar ayrı menüdedir', async () => {
     render(<Uygulama depo={depo({ durum: 'hazir', kullanici: { eposta: 'yerel', ad: 'Bu cihaz' }, rol: 'sahip' })} kaynak={fiksturKaynagi().kaynak} />);
-    const menu = screen.getByRole('navigation', { name: 'Ana menü' });
-    expect(within(menu).getAllByRole('link').map((a) => a.textContent)).toEqual(['Tara', 'Takip', 'Sektörler', 'Ayarlar']);
+    const linkler = (ad) => within(screen.getByRole('navigation', { name: ad })).getAllByRole('link').map((a) => [a.textContent, a.getAttribute('href')]);
+    expect(linkler('Ana menü')).toEqual([
+      ['Tara', '#/'],
+      ['Takip', '#/takip'],
+      ['Olumlu', '#/olumlu'],
+      ['Kazanılan', '#/kazanilan'],
+      ['Muhasebe', '#/muhasebe'],
+    ]);
+    expect(linkler('Diğer sayfalar')).toEqual([['Sektörler', '#/sektorler'], ['Ayarlar', '#/ayarlar']]);
     expect(await screen.findByLabelText('Mahalle, ilçe ya da il')).toBeTruthy();
+  });
+
+  it('menüde geciken ve bugün vadesi gelen ödemelerin sayısı görünür', () => {
+    const odeme = (id, ek) => ({
+      id, tur: 'gelir', durum: 'bekliyor', tutar: 100_00, vade: '2020-01-01', odemeTarihi: '', yontem: '', kategori: 'aylik', aciklama: '', kdvOrani: 20,
+      musteriId: 'x', musteriAd: 'X', kaynak: 'plan', ...ek,
+    });
+    const hareketler = [
+      odeme('gecikti', {}),
+      odeme('bugun', { vade: gunYaz() }),
+      odeme('ileride', { vade: '2999-01-01' }),
+      odeme('odendi', { durum: 'odendi', odemeTarihi: '2020-01-01' }),
+      odeme('gider', { tur: 'gider', kategori: 'reklam' }),
+    ];
+    render(<Uygulama depo={depo({ durum: 'hazir', kullanici: { eposta: 'yerel', ad: 'Bu cihaz' }, rol: 'sahip' }, { hareketler })} kaynak={fiksturKaynagi().kaynak} />);
+    const menu = screen.getByRole('navigation', { name: 'Ana menü' });
+    expect(within(menu).getByRole('link', { name: 'Kazanılan, 2 ödemenin günü geldi' })).toBeTruthy();
   });
 
   it('#/teklif/<id>: sayfa yenilense de son tarama yeniden yapılıp teklif açılır; bilinmeyen kimlikte uyarı', async () => {
@@ -473,6 +496,15 @@ describe('Uygulama', () => {
   it('menüden ekran değişince odak yeni ekranın başlığına geçer (ekran okuyucu duyurur)', async () => {
     render(<Uygulama depo={depo({ durum: 'hazir', kullanici: { eposta: 'yerel', ad: 'Bu cihaz' }, rol: 'sahip' })} kaynak={fiksturKaynagi().kaynak} />);
     within(screen.getByRole('navigation', { name: 'Ana menü' })).getByRole('link', { name: 'Takip' }).focus();
+    window.location.hash = '#/takip';
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('heading', { level: 1, name: 'Takip' })));
+  });
+
+  it('Safari düğmeye basılınca odağı içerik alanına verir; ekran değişince odak yine yeni başlığa geçer', async () => {
+    render(<Uygulama depo={depo({ durum: 'hazir', kullanici: { eposta: 'yerel', ad: 'Bu cihaz' }, rol: 'sahip' })} kaynak={fiksturKaynagi().kaynak} />);
+    await screen.findByLabelText('Mahalle, ilçe ya da il');
+    screen.getByRole('main').focus();
+    expect(document.activeElement).toBe(screen.getByRole('main'));
     window.location.hash = '#/takip';
     await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('heading', { level: 1, name: 'Takip' })));
   });

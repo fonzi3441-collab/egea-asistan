@@ -1,8 +1,13 @@
+import '@fontsource/barlow/latin-400.css';
+import '@fontsource/barlow/latin-ext-400.css';
+import '@fontsource/barlow/latin-600.css';
+import '@fontsource/barlow/latin-ext-600.css';
 import '@fontsource/barlow-semi-condensed/latin-600.css';
 import '@fontsource/barlow-semi-condensed/latin-ext-600.css';
 import '@fontsource/barlow-semi-condensed/latin-700.css';
 import '@fontsource/barlow-semi-condensed/latin-ext-700.css';
-import './stil.css';
+import './stil/temel.css';
+import './stil/ekranlar.css';
 import { render } from 'preact';
 import { registerSW } from 'virtual:pwa-register';
 import { depoOlustur } from './depo/index.js';

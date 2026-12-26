@@ -24,7 +24,7 @@ function TakipKarti({ id, t, kaydet }) {
   }
 
   return (
-    <article class={`kart takip-kart takip--${t.durum}`}>
+    <article class="kart">
       <div class="kart-ust">
         <div class="kart-kimlik">
           <h2 class="kart-ad">{o.ad || id}</h2>
@@ -34,7 +34,7 @@ function TakipKarti({ id, t, kaydet }) {
             <span class="soluk">{yer}</span>
           </p>
         </div>
-        <p class="durum-etiketi">{durumAdi(t.durum)}</p>
+        <p class="durum">{durumAdi(t.durum)}</p>
       </div>
       {tel ? (
         <p class="kart-eylemler kart-eylemler--sade">
@@ -137,7 +137,7 @@ export function TakipEkrani({ takipler, depo }) {
             </p>
           ) : null}
           {gorunen.length ? (
-            <div class="liste">
+            <div class="liste kart-kutusu">
               {gorunen.map(({ id, t }) => (
                 <TakipKarti key={id} id={id} t={t} kaydet={kaydet} />
               ))}
