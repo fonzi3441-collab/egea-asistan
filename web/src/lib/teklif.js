@@ -1,8 +1,9 @@
 // İşletmeye özel teklif (radar/cikti/teklif.py teklif_baglami ve teklif.html.j2'deki ilk_kucuk süzgeci karşılığı).
 import { onerilenPaketId, paketTablosu, roiHesapla } from './fiyat.js';
-import { guzelAd, kucuk } from './metin.js';
+import { guzelAd } from './metin.js';
 import { cozumOner, sektor } from './sektor.js';
 import { alanAdi, bolgeAdi, siteNesnesi } from './site.js';
+import { gecerlilikGunu, paketleriUyarla } from './teklifForm.js';
 import { telefonlar, tercihEdilen } from './telefon.js';
 
 const iki = (n) => String(n).padStart(2, '0');
@@ -22,22 +23,17 @@ export function siteDurumuMetni(kayit) {
   return 'Kontrol edilmedi';
 }
 
-/** Jinja ilk_kucuk: ilk harf Türkçe kurala göre küçülür; ilk iki harf büyükse (kısaltma) dokunulmaz. */
-export function ilkKucuk(metin) {
-  const m = String(metin ?? '');
-  const bas = m.slice(0, 2);
-  return bas !== bas.toUpperCase() ? kucuk(m.slice(0, 1)) + m.slice(1) : m;
-}
-
 /** Teklif sayfasının bütün verisi. no: "TKL-2026-0001" (taslakta "Taslak"); tarih: Date (varsayılan bugün);
- * bolge: metinlerdeki bölge adı (varsayılan işletmenin mahallesi, ilçesi ya da ili). */
-export function teklifBaglami(kayit, ayar, { no, tarih = new Date(), bolge = '' } = {}) {
+ * bolge: metinlerdeki bölge adı (varsayılan işletmenin mahallesi, ilçesi ya da ili); form: gönderirken değiştirilen
+ * fiyat, paket, geçerlilik ve not (teklifForm.js). Dokunulmamış form belgeyi değiştirmez. */
+export function teklifBaglami(kayit, ayar, { no, tarih = new Date(), bolge = '', form = null } = {}) {
   const s = sektor(kayit.s || 'diger');
   const yer = bolge || bolgeAdi(kayit);
-  const paketler = paketTablosu(s, ayar, onerilenPaketId(kayit, ayar), yer);
-  const onerilen = paketler.find((p) => p.onerilen);
   const t = ayar.teklif;
   const birim = t.para_birimi ?? 'TL';
+  const paketler = paketleriUyarla(paketTablosu(s, ayar, onerilenPaketId(kayit, ayar), yer), form, birim);
+  const onerilen = paketler.find((p) => p.onerilen);
+  const gecerlilikGun = form?.gecerlilikGun ?? gecerlilikGunu(ayar);
   return {
     firma: guzelAd(kayit.ad),
     bolge: yer || 'Bulunduğunuz',
@@ -56,10 +52,11 @@ export function teklifBaglami(kayit, ayar, { no, tarih = new Date(), bolge = '' 
     roi: roiHesapla(s, onerilen, birim),
     nedenBiz: t.neden_biz || [],
     ajans: ayar.ajans,
+    ozelNot: form?.ozelNot?.trim() ?? '',
     teklif: {
       no,
       tarih: gunMetni(tarih),
-      gecerlilik: gunMetni(gunEkle(tarih, Math.trunc(Number(t.gecerlilik_gun)) || 15)),
+      gecerlilik: gunMetni(gunEkle(tarih, gecerlilikGun)),
       kdvDahil: Boolean(t.fiyatlara_kdv_dahil),
       kdvOrani: t.kdv_orani ?? 20,
       odeme: t.odeme_kosullari ?? '',
@@ -68,8 +65,9 @@ export function teklifBaglami(kayit, ayar, { no, tarih = new Date(), bolge = '' 
   };
 }
 
-/** Firestore teklifler/{no} belgesine yazılan özet (kuralda en fazla 40 alan). */
-export function teklifOzeti(kayit, b) {
+/** Firestore teklifler/{no} belgesine yazılan özet (kuralda en fazla 40 alan). gonderim: {form, paylasimId}
+ * verilirse teklif aynı fiyatlarla yeniden açılabilir ve gönderimleri işlenir. */
+export function teklifOzeti(kayit, b, gonderim = null) {
   return {
     no: b.teklif.no,
     isletmeId: kayit.id,
@@ -87,5 +85,6 @@ export function teklifOzeti(kayit, b) {
     kdvOrani: b.teklif.kdvOrani,
     tarih: b.teklif.tarih,
     gecerlilik: b.teklif.gecerlilik,
+    ...(gonderim ? { ...gonderim, gonderimler: [] } : {}),
   };
 }

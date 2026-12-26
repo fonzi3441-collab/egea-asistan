@@ -4,7 +4,8 @@
 import { Fragment } from 'preact';
 import { useMemo, useState } from 'preact/hooks';
 import { ajansAyarliMi } from '../lib/ayarlar.js';
-import { ilkKucuk, teklifBaglami, teklifOzeti } from '../lib/teklif.js';
+import { ilkKucuk } from '../lib/metin.js';
+import { teklifBaglami, teklifOzeti } from '../lib/teklif.js';
 import { durumAdi } from '../lib/takip.js';
 import { kayitOzeti } from './SonucEkrani.jsx';
 import './teklif.css';

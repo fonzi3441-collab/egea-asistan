@@ -2,7 +2,8 @@
 import { describe, expect, it } from 'vitest';
 import { ayarBirlestir, VARSAYILAN_AYAR } from '../src/lib/ayarlar.js';
 import { sektor } from '../src/lib/sektor.js';
-import { ilkKucuk, teklifBaglami, teklifOzeti } from '../src/lib/teklif.js';
+import { ilkKucuk } from '../src/lib/metin.js';
+import { teklifBaglami, teklifOzeti } from '../src/lib/teklif.js';
 import parite from './parite.json';
 
 const TARIH = new Date(2026, 11, 17, 15, 30);

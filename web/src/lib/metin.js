@@ -15,6 +15,19 @@ export function kucuk(s) {
   return String(s ?? '').replace(/I/g, 'ı').replace(/İ/g, 'i').toLowerCase();
 }
 
+/** Cümle başı: ilk harf Türkçe kurala göre büyür ("internet" -> "İnternet"). */
+export function ilkBuyuk(s) {
+  const m = String(s ?? '');
+  return (m[0] === 'i' ? 'İ' : m.slice(0, 1).toUpperCase()) + m.slice(1);
+}
+
+/** Jinja ilk_kucuk: ilk harf Türkçe kurala göre küçülür; ilk iki harf büyükse (kısaltma) dokunulmaz. */
+export function ilkKucuk(metin) {
+  const m = String(metin ?? '');
+  const bas = m.slice(0, 2);
+  return bas !== bas.toUpperCase() ? kucuk(m.slice(0, 1)) + m.slice(1) : m;
+}
+
 /** Eşleştirme için: "Kuaför Şükrü & Oğlu" -> "kuafor sukru oglu". */
 export function sade(s) {
   const t = Array.from(kucuk(s), (c) => ASCII[c] ?? c)
