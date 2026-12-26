@@ -320,12 +320,20 @@ export function firebaseDeposu({ auth, db, yonlendirme = null, eposta = null }) 
       await toplu.commit();
     },
 
-    /** Müşterinin linkten açacağı teklif sayfası. Belgede yazanın adı ya da e-postası bulunmaz. */
-    async paylasimKaydet(id, belge) {
-      await setDoc(doc(db, 'paylasimlar', id), { ...belge, olusturma: serverTimestamp() });
+    /** Müşterinin linkten açacağı teklif sayfası; kimliği teklif kaydına da yazılır. Sayfanın belgesinde yazanın adı ya
+     *  da e-postası bulunmaz. */
+    async paylasimAc(no, id, belge) {
+      const toplu = writeBatch(db);
+      toplu.set(doc(db, 'paylasimlar', id), { ...belge, olusturma: serverTimestamp() });
+      toplu.update(doc(db, 'teklifler', no), { paylasimId: id, kim: benim(), zaman: serverTimestamp() });
+      await toplu.commit();
     },
-    async paylasimSil(id) {
-      await deleteDoc(doc(db, 'paylasimlar', id));
+    /** Linki kapatır: müşterinin sayfası silinir, teklif kaydı kalır. */
+    async paylasimKapat(no, id) {
+      const toplu = writeBatch(db);
+      toplu.delete(doc(db, 'paylasimlar', id));
+      toplu.update(doc(db, 'teklifler', no), { paylasimId: '', kim: benim(), zaman: serverTimestamp() });
+      await toplu.commit();
     },
 
     eposta,

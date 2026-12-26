@@ -73,7 +73,7 @@ test('Kazımdirik: sayılar, WhatsApp bağlantısı, Excel, harita ve teklif', a
   await expect(page.locator('.leaflet-control-attribution')).toContainText('OpenStreetMap');
 
   await page.getByRole('tab', { name: /^Sitesi Yok/ }).click();
-  await page.locator('.kart').first().getByRole('button', { name: 'Teklif hazırla' }).click();
+  await page.locator('.kart').first().getByRole('button', { name: 'Teklif gönder' }).click();
   await page.getByRole('button', { name: 'Numara al ve kaydet' }).click();
   await expect(page.locator('.teklif-durum')).toHaveText(/^TKL-\d{4}-\d{4} numarasıyla kaydedildi\./);
   await expect(page.locator('.teklif-belge')).toContainText(/Teklif No: TKL-\d{4}-\d{4}/);

@@ -83,6 +83,13 @@ a:hover {
   text-decoration-thickness: 2px;
 }
 
+fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
 /* İki renkli odak halkası hem kâğıtta hem laciverdin üstünde görünür. */
 :focus-visible {
   outline: 2px solid var(--murekkep);
@@ -1142,6 +1149,15 @@ input[type='checkbox'] {
   65% {
     transform: translateY(-1px);
   }
+}
+
+/* İkinci dokunuş isteyen düğmenin sorusu. */
+.onay-sorusu {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 0.6rem;
+  font-weight: 600;
 }
 
 /* ---------- Pencere: telefonda alttan gelir, geniş ekranda ortada açılır ---------- */

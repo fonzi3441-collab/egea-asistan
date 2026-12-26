@@ -97,6 +97,46 @@ export function Pencere({ baslik, onKapat, children }) {
   );
 }
 
+/** Geri alınamayan işlerde ikinci dokunuş ister. */
+export function OnayliDugme({ children, soru, onay, onOnay, class: sinif = 'dugme dugme--ince' }) {
+  const [soruluyor, setSoruluyor] = useState(false);
+  const evet = useRef(null);
+  const ilk = useRef(null);
+  const acildi = useRef(false);
+  useLayoutEffect(() => {
+    if (soruluyor) {
+      acildi.current = true;
+      evet.current.focus({ preventScroll: true });
+    } else if (acildi.current) ilk.current.focus({ preventScroll: true });
+  }, [soruluyor]);
+  if (!soruluyor) {
+    return (
+      <button type="button" class={sinif} ref={ilk} onClick={() => setSoruluyor(true)}>
+        {children}
+      </button>
+    );
+  }
+  return (
+    <span class="onay-sorusu" role="group" aria-label={soru}>
+      <span>{soru}</span>
+      <button
+        type="button"
+        class="dugme dugme--ince dugme--kirmizi"
+        ref={evet}
+        onClick={() => {
+          setSoruluyor(false);
+          onOnay();
+        }}
+      >
+        {onay}
+      </button>
+      <button type="button" class="dugme dugme--ince" onClick={() => setSoruluyor(false)}>
+        Vazgeç
+      </button>
+    </span>
+  );
+}
+
 const dinleyenler = new Set();
 let sira = 0;
 

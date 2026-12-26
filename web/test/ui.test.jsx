@@ -104,7 +104,7 @@ describe('IsletmeKarti', () => {
     render(<IsletmeKarti {...props} />);
     fireEvent.change(screen.getByLabelText('Takip durumu'), { target: { value: 'arandi' } });
     expect(props.onTakip).toHaveBeenCalledWith(k, { durum: 'arandi', not: '' });
-    fireEvent.click(screen.getByRole('button', { name: 'Teklif hazırla' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Teklif gönder' }));
     expect(props.onTeklif).toHaveBeenCalledWith(k);
   });
 
@@ -172,6 +172,15 @@ describe('SonucEkrani', () => {
     fireEvent.change(within(screen.getAllByRole('article')[0]).getByLabelText('Takip durumu'), { target: { value: 'mesaj' } });
     const ilk = sonuc.kayitlar.filter((k) => !k.w)[0];
     expect(d.takipKaydet).toHaveBeenCalledWith(ilk.id, { durum: 'mesaj', not: '' }, expect.objectContaining({ ad: guzelAd(ilk.ad), tel: '+905321234567', ilce: 'Bornova' }));
+  });
+
+  it('teklif gönderirken elle yazılan adres, sonradan karttan durum değişince silinmez', () => {
+    const depo = { takipKaydet: vi.fn(async () => {}) };
+    const sonuc = sonucYap(1);
+    const takipler = new Map([[sonuc.kayitlar[0].id, { durum: 'teklif', not: '', ozet: { eposta: 'patron@ornek.example', tel: '+905559998877' } }]]);
+    render(<SonucEkrani sonuc={sonuc} ayar={AYAR} takipler={takipler} depo={depo} />);
+    fireEvent.change(screen.getByLabelText('Takip durumu'), { target: { value: 'olumlu' } });
+    expect(depo.takipKaydet).toHaveBeenCalledWith(sonuc.kayitlar[0].id, { durum: 'olumlu', not: '' }, expect.objectContaining({ eposta: 'patron@ornek.example', tel: '+905559998877' }));
   });
 
   it('Excel indir: sonuç, ayar ve ekip takipleriyle dosya üretilir', async () => {
@@ -373,6 +382,37 @@ describe('Sektör çözümleri, takip ve ayarlar', () => {
     render(<AyarlarEkrani ayar={AYAR} depo={depo} oturum={{ ...oturum, rol: 'uye' }} />);
     expect(screen.queryByRole('button', { name: 'Ekibe ekle' })).toBeNull();
   });
+
+  it('teklifin gideceği Google hesabı bağlanır; hemen kaydedilir, yarım kalan ayarlara dokunmaz', async () => {
+    const bagla = vi.fn().mockResolvedValueOnce('teklif@ornek.example').mockResolvedValueOnce('baska@ornek.example');
+    const depo = { mod: 'firebase', ayarlariKaydet: vi.fn(async () => {}), ekipDinle: () => () => {}, cikisYap: vi.fn(), eposta: { hazirla: vi.fn(), bagli: () => false, bagla } };
+    const oturum = { durum: 'hazir', kullanici: { eposta: 'sahip@ornek.example', ad: 'Sahip' }, rol: 'sahip' };
+    const { rerender } = render(<AyarlarEkrani ayar={AYAR} depo={depo} oturum={oturum} />);
+    expect(depo.eposta.hazirla).toHaveBeenCalled();
+    fireEvent.input(screen.getByLabelText('Ajans adı'), { target: { value: 'Yarım kalan ad' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Google hesabını bağla' }));
+    await waitFor(() => expect(depo.ayarlariKaydet).toHaveBeenCalledWith({ ...AYAR, gonderim: { eposta: 'teklif@ornek.example' } }));
+    expect(bagla).toHaveBeenCalledWith('');
+    const kayitli = { ...AYAR, gonderim: { eposta: 'teklif@ornek.example' } };
+    rerender(<AyarlarEkrani ayar={kayitli} depo={depo} oturum={oturum} />);
+    expect(screen.getByText('teklif@ornek.example')).toBeTruthy();
+    // Sonradan "Ayarları kaydet" denince gönderen adresi eski haline dönmez.
+    fireEvent.click(screen.getByRole('button', { name: 'Ayarları kaydet' }));
+    expect(depo.ayarlariKaydet.mock.calls.at(-1)[0]).toMatchObject({ ajans: { ad: 'Yarım kalan ad' }, gonderim: { eposta: 'teklif@ornek.example' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Başka hesap seç' }));
+    await waitFor(() => expect(depo.ayarlariKaydet.mock.calls.at(-1)[0].gonderim).toEqual({ eposta: 'baska@ornek.example' }));
+  });
+
+  it('hesap bağlanamazsa nedeni ve çözüm sayfası söylenir', async () => {
+    const hata = Object.assign(new Error('Google penceresi tamamlanmadan kapandı.'), { baglanti: 'https://console.cloud.google.com/auth/audience' });
+    const depo = { mod: 'firebase', ayarlariKaydet: vi.fn(), ekipDinle: () => () => {}, eposta: { hazirla: vi.fn(), bagli: () => false, bagla: vi.fn(async () => { throw hata; }) } };
+    render(<AyarlarEkrani ayar={AYAR} depo={depo} oturum={{ durum: 'hazir', kullanici: { eposta: 'a@ornek.example' }, rol: 'uye' }} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Google hesabını bağla' }));
+    const uyari = await screen.findByRole('alert');
+    expect(uyari.textContent).toContain('Google penceresi tamamlanmadan kapandı.');
+    expect(within(uyari).getByRole('link', { name: 'Google sayfasını aç' }).getAttribute('href')).toBe(hata.baglanti);
+    expect(depo.ayarlariKaydet).not.toHaveBeenCalled();
+  });
 });
 
 describe('Uygulama', () => {
@@ -477,6 +517,71 @@ describe('Uygulama', () => {
     } finally {
       preactRender(null, kok);
       kok.remove();
+    }
+  });
+
+  const hazir = { durum: 'hazir', kullanici: { eposta: 'yerel', ad: 'Bu cihaz' }, rol: 'sahip' };
+  const MAKAS = '00000001eeee4fff';
+  const makasTakibi = (ek = {}) => ({
+    durum: 'gorusuldu', not: '', guncelleyen: 'yerel', guncelleme: new Date(2026, 11, 20), gecmis: [],
+    ozet: { ad: 'Makas Erkek Kuaförü', sektor: 'berber', tel: '+905321234567', eposta: 'makas@ornek.example', ilce: 'Bornova', mahalle: 'Kazımdirik', il: 'İzmir' }, ...ek,
+  });
+
+  it('takipteki işletmenin teklifi tarama yapmadan açılır; geri linki gelinen ekrana döner', async () => {
+    window.location.hash = '#/takip';
+    const { kaynak, istekler } = fiksturKaynagi();
+    render(<Uygulama depo={depo(hazir, { takipler: new Map([[MAKAS, makasTakibi()]]) })} kaynak={kaynak} />);
+    await screen.findByRole('heading', { level: 1, name: 'Takip' });
+    window.location.hash = `#/teklif/${MAKAS}`;
+    expect((await screen.findByRole('heading', { level: 1, name: 'Makas Erkek Kuaförü için teklif' })).textContent).toBeTruthy();
+    expect(screen.getByLabelText('E-posta adresi').value).toBe('makas@ornek.example');
+    expect(screen.getByRole('link', { name: 'Takibe dön' }).getAttribute('href')).toBe('#/takip');
+    expect(within(screen.getByRole('navigation', { name: 'Ana menü' })).getByRole('link', { name: 'Takip' }).getAttribute('aria-current')).toBe('page');
+    expect(istekler.filter((u) => u.includes('/ilce/'))).toHaveLength(1); // yalnız kendi ilçesinin dosyası okunur
+  });
+
+  it('veride bulunamayan işletmeye de teklif verilir; takip bilgisi sonradan gelirse ekran kendiliğinden açılır', async () => {
+    window.location.hash = '#/teklif/ffffffffffffffff';
+    let takipGeldi;
+    const d = { ...depo(hazir), takipleriDinle: (cb) => { takipGeldi = cb; return () => {}; } };
+    render(<Uygulama depo={d} kaynak={fiksturKaynagi().kaynak} />);
+    expect(await screen.findByText(/Henüz tarama yok/)).toBeTruthy();
+    await act(async () => takipGeldi(new Map([['ffffffffffffffff', makasTakibi()]])));
+    expect(await screen.findByRole('heading', { level: 1, name: 'Makas Erkek Kuaförü için teklif' })).toBeTruthy();
+    expect(document.querySelector('.teklif-belge').textContent).not.toMatch(/Mevcut Dijital Durumunuz/);
+  });
+
+  it('daha önce gönderilen teklif, teklif ekranında listelenir', async () => {
+    window.location.hash = `#/teklif/${MAKAS}`;
+    const teklifler = [{
+      no: 'TKL-2026-0003', isletmeId: MAKAS, isletme: 'Makas Erkek Kuaförü', paket: 'premium', paketAdi: 'Premium', kurulum: 24000, aylik: 1200, paraBirimi: 'TL',
+      tarih: '20.12.2026', gecerlilik: '04.01.2027', gonderimler: [],
+    }];
+    render(<Uygulama depo={depo(hazir, { takipler: new Map([[MAKAS, makasTakibi()]]), teklifler })} kaynak={fiksturKaynagi().kaynak} />);
+    expect((await screen.findByRole('list', { name: 'Önceki teklifler' })).textContent).toMatch(/TKL-2026-0003.*Premium: 24\.000 TL/);
+    expect(screen.getByLabelText('Premium kurulum fiyatı').value).toBe('24.000');
+  });
+
+  it('site yoklaması biterken yazılmakta olan fiyat ve mesaj kaybolmaz', async () => {
+    sessionStorage.setItem('isletme-radari:son-tarama', JSON.stringify({ hedef: { tur: 'ilce', ilceKod: 'izmir/bornova' }, sektorler: [] }));
+    const bekleyen = [];
+    vi.stubGlobal('fetch', vi.fn(() => new Promise((coz) => bekleyen.push(coz))));
+    window.location.hash = '#/sonuc';
+    try {
+      render(<Uygulama depo={{ ...depo(hazir), taramaEkle: vi.fn(async () => {}) }} kaynak={fiksturKaynagi().kaynak} />);
+      fireEvent.click(await screen.findByRole('button', { name: 'Siteleri yokla (1)' }));
+      await waitFor(() => expect(bekleyen).toHaveLength(1));
+      window.location.hash = `#/teklif/${MAKAS}`;
+      const kutu = await screen.findByLabelText('Profesyonel kurulum fiyatı');
+      fireEvent.input(kutu, { target: { value: '12.750' } });
+      fireEvent.input(screen.getByLabelText('Mesaj'), { target: { value: 'Kendi mesajım' } });
+      await act(async () => bekleyen[0]({ ok: true, status: 200, type: 'opaque' }));
+      expect(screen.getByLabelText('Profesyonel kurulum fiyatı').value).toBe('12.750');
+      expect(screen.getByLabelText('Mesaj').value).toBe('Kendi mesajım');
+      expect(screen.getByRole('link', { name: 'Sonuca dön' })).toBeTruthy();
+    } finally {
+      vi.unstubAllGlobals();
+      sessionStorage.clear();
     }
   });
 

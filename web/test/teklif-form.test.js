@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { ayarBirlestir, VARSAYILAN_AYAR } from '../src/lib/ayarlar.js';
-import { teklifBaglami, teklifOzeti } from '../src/lib/teklif.js';
+import { isletmeTeklifleri, teklifBaglami, teklifGecerliMi, teklifOzeti, teklifTarihi } from '../src/lib/teklif.js';
 import {
-  formDegistiMi, formDogrula, indirimliFiyat, indirimOrani, indirimUygula, listeFiyatlari, OZEL_NOT_SINIRI, teklifFormu, tlOku,
+  formDogrula, indirimliFiyat, indirimOrani, indirimUygula, listeFiyatlari, OZEL_NOT_SINIRI, teklifFormu, tlOku,
 } from '../src/lib/teklifForm.js';
 
 const AYAR = VARSAYILAN_AYAR;
@@ -58,15 +58,6 @@ describe('teklif formu', () => {
     expect(bozuk({ gecerlilikGun: 0 })).toThrow(/Geçerlilik süresi 1 ile 365 gün/);
     expect(bozuk({ ozelNot: 'x'.repeat(OZEL_NOT_SINIRI + 1) })).toThrow(/Not en fazla/);
   });
-
-  it('gönderilenden farklı mı: alan sırası önemsizdir, her değişiklik fark sayılır', () => {
-    const a = teklifFormu(KAYIT, AYAR);
-    const firestore = { ozelNot: '', listeGoster: true, onerilen: 'profesyonel', gecerlilikGun: 15, fiyatlar: { premium: { aylik: 1590, kurulum: 27900 }, profesyonel: { aylik: 790, kurulum: 15900 }, baslangic: { aylik: 390, kurulum: 7900 } } };
-    expect(formDegistiMi(a, firestore)).toBe(false);
-    for (const ek of [{ onerilen: 'premium' }, { gecerlilikGun: 10 }, { ozelNot: 'not' }, { listeGoster: false }, { fiyatlar: { ...LISTE, premium: { kurulum: 27900, aylik: 1500 } } }]) {
-      expect(formDegistiMi(a, { ...a, ...ek }), JSON.stringify(ek)).toBe(true);
-    }
-  });
 });
 
 describe('uyarlanmış teklif', () => {
@@ -103,5 +94,13 @@ describe('uyarlanmış teklif', () => {
       no: 'TKL-2026-0007', isletmeId: 'x1', paket: 'premium', kurulum: 25100, aylik: 1430, form, paylasimId: 'AbC', gonderimler: [],
     });
     expect(teklifOzeti(KAYIT, b0)).not.toHaveProperty('form');
+  });
+
+  it('işletmenin teklifleri: numarası büyük olan önce; süresi son gününde hâlâ geçerlidir', () => {
+    const l = ['TKL-2026-0002', 'TKL-2026-9999', 'TKL-2026-10000', 'TKL-2025-0300'].map((no) => ({ no, isletmeId: 'x1' }));
+    expect(isletmeTeklifleri([...l, { no: 'TKL-2027-0001', isletmeId: 'baska' }], 'x1').map((t) => t.no)).toEqual(['TKL-2026-10000', 'TKL-2026-9999', 'TKL-2026-0002', 'TKL-2025-0300']);
+    expect(teklifGecerliMi({ gecerlilik: '10.01.2027' }, '2027-01-10')).toBe(true);
+    expect(teklifGecerliMi({ gecerlilik: '10.01.2027' }, '2027-01-11')).toBe(false);
+    expect(teklifTarihi({ tarih: '26.12.2026' })).toEqual(new Date(2026, 11, 26));
   });
 });

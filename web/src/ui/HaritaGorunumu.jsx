@@ -37,7 +37,7 @@ function acilirPencere(k, ayar) {
   const u = ulasim(k, ayar);
   if (u.whatsapp) eylem.append(baglanti(u.whatsapp, 'WhatsApp'));
   if (u.ara) eylem.append(baglanti(telLinki(u.ara), 'Ara', false));
-  eylem.append(baglanti(`#/teklif/${encodeURIComponent(k.id)}`, 'Teklif hazırla', false));
+  eylem.append(baglanti(`#/teklif/${encodeURIComponent(k.id)}`, 'Teklif gönder', false));
   eylem.append(baglanti(yolTarifiLinki(k), 'Yol tarifi'));
   kutu.append(ad, bilgi, eylem);
   return kutu;

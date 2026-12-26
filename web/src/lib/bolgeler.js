@@ -72,6 +72,12 @@ export class BolgeDizini {
     return this._ilceler.get(kod) || null;
   }
 
+  /** Adlarıyla ilçe kodu (takip özetinde yalnız adlar durur); yoksa ''. */
+  ilceKodu(il, ad) {
+    for (const i of this._ilceler.values()) if (i.ad === ad && i.il === il) return i.kod;
+    return '';
+  }
+
   ilIlceleri(ilKod) {
     return [...this._ilceler.values()].filter((i) => i.ilKod === ilKod);
   }

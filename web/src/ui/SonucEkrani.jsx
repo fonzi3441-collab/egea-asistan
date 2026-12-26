@@ -4,10 +4,11 @@ import { useEffect, useId, useMemo, useRef, useState } from 'preact/hooks';
 import { ajansAyarliMi } from '../lib/ayarlar.js';
 import { adresMetni, sayi, tabelaMetni, tarihSaatMetni } from '../lib/bicim.js';
 import { excelDosyaAdi, excelDosyasi } from '../lib/excel.js';
+import { kayitOzeti } from '../lib/kayit.js';
 import { guzelAd, sade } from '../lib/metin.js';
 import { sektor } from '../lib/sektor.js';
 import { oncelik } from '../lib/skor.js';
-import { takipOzeti, TAKIP_DURUMLARI } from '../lib/takip.js';
+import { TAKIP_DURUMLARI } from '../lib/takip.js';
 import { telefonlar, tercihEdilen } from '../lib/telefon.js';
 import { topluYokla, yoklamayiUygula } from '../lib/yoklama.js';
 import { HaritaGorunumu } from './HaritaGorunumu.jsx';
@@ -17,18 +18,6 @@ import { SektorCozumleri } from './SektorCozumleri.jsx';
 
 const PARCA = 50;
 const BOS_SUZGEC = { sektor: '', oncelik: '', takip: '', cep: false, eposta: false, metin: '' };
-
-/** Takip kaydına yazılan işletme özeti (takip ekranı taramadan bağımsız gösterebilsin diye). */
-export function kayitOzeti(k) {
-  return takipOzeti({
-    ad: guzelAd(k.ad),
-    sektor: k.s,
-    tel: tercihEdilen(telefonlar(k))?.e164 ?? '',
-    ilce: k.ilce,
-    mahalle: k.mahalle,
-    il: k.il,
-  });
-}
 
 export const teklifeGit = (k) => {
   window.location.hash = `#/teklif/${encodeURIComponent(k.id)}`;
@@ -328,7 +317,7 @@ export function SonucEkrani({
   function onTakip(k, deger) {
     setHata('');
     // Firestore yazısı çevrimdışıyken bağlantı gelince biter; ekranı bekletmeyiz, dinleyici hemen günceller.
-    Promise.resolve(depo.takipKaydet(k.id, deger, kayitOzeti(k))).catch((h) => setHata(`Takip kaydedilemedi: ${h.message}`));
+    Promise.resolve(depo.takipKaydet(k.id, deger, kayitOzeti(k, takipler.get(k.id)?.ozet))).catch((h) => setHata(`Takip kaydedilemedi: ${h.message}`));
   }
 
   function sekmeSec(ad) {

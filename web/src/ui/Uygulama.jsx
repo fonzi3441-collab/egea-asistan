@@ -2,6 +2,7 @@
 // solda). Ana menü satışın sırasını izler: Tara → Takip → Olumlu → Kazanılan → Muhasebe.
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { ayarBirlestir, VARSAYILAN_AYAR } from '../lib/ayarlar.js';
+import { kayitBul } from '../lib/kayit.js';
 import { bekleyenSayisi } from '../lib/muhasebe.js';
 import { hedefGuncelle, tara } from '../lib/tarama.js';
 import { AyarlarEkrani } from './AyarlarEkrani.jsx';
@@ -29,7 +30,11 @@ const YAN_MENU = [
 ];
 // Ekranların sırası: ileri giderken yeni ekran sağdan (geniş ekranda alttan), geri dönerken ters yönden gelir.
 const EKRANLAR = ['tara', 'sonuc', 'teklif', 'takip', 'olumlu', 'kazanilan', 'musteri', 'muhasebe', 'sektorler', 'ayarlar'];
-const MENU_YERI = { sonuc: 'tara', teklif: 'tara', musteri: 'kazanilan' };
+const MENU_YERI = { sonuc: 'tara', musteri: 'kazanilan' };
+// Teklif ekranına bu ekranlardan gelinir; "geri" linki ve menüdeki işaret gelinen yeri gösterir.
+const GERI = { sonuc: 'Sonuca dön', takip: 'Takibe dön', olumlu: 'Olumlu listesine dön', musteri: 'Müşteri kartına dön' };
+
+const menuYeri = (ad) => MENU_YERI[ad] ?? ad;
 
 function kimlikCoz(id) {
   try {
@@ -72,6 +77,37 @@ function sonTaramaOku() {
   } catch {
     return null;
   }
+}
+
+/** Teklif verilecek işletmenin tam kaydı: açık tarama sonucundan, yoksa takipteki özetinden (yalnız kendi ilçesinin
+ *  dosyası okunur), o da yoksa son tarama yeniden yapılarak bulunur. */
+function IsletmeBul({ id, sonuc, ozet, kaynak, onSonuc, children }) {
+  const taramadaki = sonuc?.kayitlar.find((k) => k.id === id);
+  const [bulunan, setBulunan] = useState(null);
+  const ara = Boolean(!taramadaki && !bulunan && ozet);
+  useEffect(() => {
+    if (!ara) return undefined;
+    let iptal = false;
+    kayitBul(id, ozet, kaynak).then((k) => !iptal && setBulunan(k));
+    return () => {
+      iptal = true;
+    };
+  }, [ara, id, kaynak]);
+  const kayit = taramadaki ?? bulunan;
+  if (kayit) return children(kayit);
+  if (!ozet && !sonuc) return <SonucYukleyici kaynak={kaynak} onSonuc={onSonuc} baslik="Teklif" />;
+  return (
+    <section>
+      <EkranBasligi>Teklif</EkranBasligi>
+      {ozet ? (
+        <p role="status">İşletme bilgileri yükleniyor…</p>
+      ) : (
+        <p class="bos">
+          Bu işletme son taramada bulunamadı. <a href="#/sonuc">Sonuca dön</a>
+        </p>
+      )}
+    </section>
+  );
 }
 
 /** Sayfa yenilenince (sonuç bellekte yok) son taramayı yeniden yapar; ilçe dosyaları önbellekten gelir. */
@@ -122,8 +158,7 @@ function SonucYukleyici({ kaynak, onSonuc, baslik = 'Sonuç' }) {
   );
 }
 
-function AnaMenu({ rota, bekleyen }) {
-  const yer = MENU_YERI[rota.ad] ?? rota.ad;
+function AnaMenu({ yer, bekleyen }) {
   const sira = MENU.findIndex(([ad]) => ad === yer);
   return (
     <nav class="ana-menu" aria-label="Ana menü">
@@ -177,10 +212,11 @@ export function Uygulama({ depo, kaynak }) {
   const [ayarHam, setAyarHam] = useState(null);
   const [takipler, setTakipler] = useState(() => new Map());
   const [hareketler, setHareketler] = useState([]);
+  const [teklifler, setTeklifler] = useState([]);
   const [sonuc, setSonuc] = useState(null);
-  // Bu oturumda alınan teklif numaraları (işletme kimliği → {no, tarih}); teklif sayfası yeniden açılınca numara korunur.
-  const [teklifler, setTeklifler] = useState(() => new Map());
   const rota = useRota();
+  const gelinen = useRef({ ad: 'sonuc' });
+  if (GERI[rota.ad]) gelinen.current = rota;
   const bugun = useBugun();
   const ilkRota = useRef(true);
 
@@ -189,6 +225,7 @@ export function Uygulama({ depo, kaynak }) {
   useEffect(() => (hazir ? depo.ayarlariDinle(setAyarHam) : undefined), [depo, hazir]);
   useEffect(() => (hazir ? depo.takipleriDinle(setTakipler) : undefined), [depo, hazir]);
   useEffect(() => (hazir ? depo.hareketleriDinle(setHareketler) : undefined), [depo, hazir]);
+  useEffect(() => (hazir ? depo.teklifleriDinle(setTeklifler) : undefined), [depo, hazir]);
   const ayar = useMemo(() => ayarBirlestir(VARSAYILAN_AYAR, ayarHam), [ayarHam]);
 
   // Ekran değişince başa kaydır ve odağı yeni ekranın başlığına taşı (ekran okuyucu duyurur). Bu iş bir kare
@@ -248,26 +285,15 @@ export function Uygulama({ depo, kaynak }) {
       ekran = <AyarlarEkrani ayar={ayar} depo={depo} oturum={oturum} />;
       break;
     case 'teklif': {
-      const k = sonuc?.kayitlar.find((x) => x.id === rota.id);
-      ekran = !sonuc ? (
-        <SonucYukleyici kaynak={kaynak} onSonuc={setSonuc} baslik="Teklif" />
-      ) : k ? (
-        <TeklifEkrani
-          key={k.id}
-          kayit={k}
-          ayar={ayar}
-          depo={depo}
-          takip={takipler.get(k.id) ?? null}
-          kayitliTeklif={teklifler.get(k.id) ?? null}
-          onKaydedildi={(id, t) => setTeklifler((m) => new Map(m).set(id, t))}
-        />
-      ) : (
-        <section>
-          <EkranBasligi>Teklif</EkranBasligi>
-          <p class="bos">
-            Bu işletme son taramada bulunamadı. <a href="#/sonuc">Sonuca dön</a>
-          </p>
-        </section>
+      const takip = takipler.get(rota.id) ?? null;
+      const g = gelinen.current;
+      ekran = (
+        <IsletmeBul key={rota.id} id={rota.id} sonuc={sonuc} ozet={takip?.ozet} kaynak={kaynak} onSonuc={setSonuc}>
+          {(k) => (
+            <TeklifEkrani kayit={k} ayar={ayar} depo={depo} takip={takip} teklifler={teklifler} bugun={bugun}
+              geri={{ ad: GERI[g.ad], adres: `#/${g.ad}${g.id ? `/${encodeURIComponent(g.id)}` : ''}` }} />
+          )}
+        </IsletmeBul>
       );
       break;
     }
@@ -285,7 +311,7 @@ export function Uygulama({ depo, kaynak }) {
           <Simge ad="tara" />
           İşletme Radarı
         </a>
-        <AnaMenu rota={rota} bekleyen={bekleyenSayisi(hareketler, bugun)} />
+        <AnaMenu yer={menuYeri(rota.ad === 'teklif' ? gelinen.current.ad : rota.ad)} bekleyen={bekleyenSayisi(hareketler, bugun)} />
         <YanMenu rota={rota} />
       </header>
       <main class="icerik" id="icerik" tabIndex={-1}>

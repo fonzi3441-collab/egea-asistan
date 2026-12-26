@@ -31,10 +31,10 @@ const pwa = VitePWA({
   },
   workbox: {
     globPatterns: ['**/*.{js,css,html,woff2}'],
-    globIgnores: ['veri/**'],
+    globIgnores: ['veri/**', 'teklif.html'],
     maximumFileSizeToCacheInBytes: 3 * 1024 * 1024,
     navigateFallback: 'index.html',
-    navigateFallbackDenylist: [/^\/__\//, /^\/veri\//],
+    navigateFallbackDenylist: [/^\/__\//, /^\/veri\//, /^\/teklif\.html/],
     clientsClaim: true,
     cleanupOutdatedCaches: true,
     runtimeCaching: [
@@ -56,8 +56,20 @@ const pwa = VitePWA({
   },
 });
 
+// Müşterinin açtığı teklif.html ayrı bir sayfadır: telefona kurulmaz, uygulamanın manifest linki ona eklenmez.
+const teklifSayfasi = {
+  name: 'teklif-sayfasi',
+  enforce: 'post', // manifest linkini ekleyen eklentiden sonra
+  transformIndexHtml: {
+    order: 'post',
+    handler: (html, { filename }) => (filename.endsWith('teklif.html') ? html.replace(/<link rel="manifest"[^>]*>/g, '') : html),
+  },
+};
+const sayfa = (ad) => fileURLToPath(new URL(ad, import.meta.url));
+
 export default defineConfig({
-  plugins: [preact(), pwa, veriKlasoru(fileURLToPath(new URL('../build/veri', import.meta.url)))],
+  plugins: [preact(), pwa, teklifSayfasi, veriKlasoru(sayfa('../build/veri'))],
+  build: { rolldownOptions: { input: { index: sayfa('index.html'), teklif: sayfa('teklif.html') } } },
   test: {
     environment: 'node',
     include: ['test/**/*.test.{js,jsx}'],

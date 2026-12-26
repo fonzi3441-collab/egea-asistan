@@ -67,9 +67,6 @@ export function formDogrula(form, ayar) {
   if (form.ozelNot.length > OZEL_NOT_SINIRI) throw new Error(`Not en fazla ${OZEL_NOT_SINIRI} karakter olabilir.`);
 }
 
-export const formDegistiMi = (a, b) =>
-  !ayniFiyat(a.fiyatlar, b.fiyatlar) || ['onerilen', 'gecerlilikGun', 'ozelNot', 'listeGoster'].some((k) => a[k] !== b[k]);
-
 /** Paket tablosunu formdaki fiyatlara çevirir; indirimde eski fiyat liste_* alanlarına yazılır. */
 export function paketleriUyarla(paketler, form, birim) {
   if (!form) return paketler;

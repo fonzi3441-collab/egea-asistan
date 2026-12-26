@@ -36,6 +36,7 @@ export function teklifBaglami(kayit, ayar, { no, tarih = new Date(), bolge = '',
   const gecerlilikGun = form?.gecerlilikGun ?? gecerlilikGunu(ayar);
   return {
     firma: guzelAd(kayit.ad),
+    ...(kayit.eksik ? { eksik: true } : {}), // dijital durumu bilinmiyor: belgede tespit bölümü olmaz
     bolge: yer || 'Bulunduğunuz',
     sektor: s,
     siteDurumu: siteDurumuMetni(kayit),
@@ -65,7 +66,19 @@ export function teklifBaglami(kayit, ayar, { no, tarih = new Date(), bolge = '',
   };
 }
 
-/** Firestore teklifler/{no} belgesine yazılan özet (kuralda en fazla 40 alan). gonderim: {form, paylasimId}
+/** İşletmenin teklifleri, son numara önce. */
+export const isletmeTeklifleri = (teklifler, id) =>
+  teklifler.filter((t) => t.isletmeId === id).sort((a, b) => b.no.localeCompare(a.no, 'en', { numeric: true }));
+
+/** Kayıtlı teklifin tarihi ("26.12.2026"), Date olarak. */
+export function teklifTarihi({ tarih }) {
+  const [g, a, y] = tarih.split('.').map(Number);
+  return new Date(y, a - 1, g);
+}
+
+export const teklifGecerliMi = (t, bugun) => t.gecerlilik.split('.').reverse().join('-') >= bugun;
+
+/** Firestore teklifler/{no} belgesine yazılan özet (kuralda en fazla 40 alan). gonderim: {form, iz, paylasimId}
  * verilirse teklif aynı fiyatlarla yeniden açılabilir ve gönderimleri işlenir. */
 export function teklifOzeti(kayit, b, gonderim = null) {
   return {

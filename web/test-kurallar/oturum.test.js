@@ -251,13 +251,19 @@ describe('Firebase deposu: müşteri, hareket, teklif gönderimi', () => {
     expect(l[0].gonderimler.map((g) => [g.kanal, g.kim])).toEqual([['eposta', UYE], ['whatsapp', SAHIP]]);
     expect(l[0].gonderimler[0].zaman).toBeInstanceOf(Date);
 
-    await a.depo.paylasimKaydet('AbCdEfGhIjKlMnOpQrStUv', { no: 'TKL-2026-0001', gecerlilik: '2027-01-10', veri: '{"firma":"Makas"}' });
+    await a.depo.paylasimAc('TKL-2026-0002', 'AbCdEfGhIjKlMnOpQrStUv', { no: 'TKL-2026-0002', gecerlilik: '2027-01-10', veri: '{"firma":"Makas"}' });
     const url = `http://${FIRESTORE.host}:${FIRESTORE.port}/v1/projects/${PROJE}/databases/(default)/documents/paylasimlar/AbCdEfGhIjKlMnOpQrStUv`;
     const acik = await (await fetch(url)).json();
-    expect(acik.fields).toMatchObject({ no: { stringValue: 'TKL-2026-0001' }, veri: { stringValue: '{"firma":"Makas"}' } });
+    expect(acik.fields).toMatchObject({ no: { stringValue: 'TKL-2026-0002' }, veri: { stringValue: '{"firma":"Makas"}' } });
     expect(JSON.stringify(acik)).not.toContain('ornek.example');
-    await a.depo.paylasimSil('AbCdEfGhIjKlMnOpQrStUv');
+    await ortam.withSecurityRulesDisabled(async (c) => {
+      expect((await getDoc(doc(c.firestore(), 'teklifler', 'TKL-2026-0002'))).data()).toMatchObject({ paylasimId: 'AbCdEfGhIjKlMnOpQrStUv', kim: UYE });
+    });
+    await b.depo.paylasimKapat('TKL-2026-0002', 'AbCdEfGhIjKlMnOpQrStUv');
     expect((await fetch(url)).status).toBe(404);
+    await ortam.withSecurityRulesDisabled(async (c) => {
+      expect((await getDoc(doc(c.firestore(), 'teklifler', 'TKL-2026-0002'))).data()).toMatchObject({ no: 'TKL-2026-0002', paylasimId: '', form, kim: SAHIP });
+    });
   });
 
   it('gönderen adresi ayarlarla birlikte ekibe ulaşır', async () => {

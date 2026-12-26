@@ -5,7 +5,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ayarBirlestir, VARSAYILAN_AYAR } from '../src/lib/ayarlar.js';
 import { guzelAd } from '../src/lib/metin.js';
 import { teklifBaglami } from '../src/lib/teklif.js';
-import { TeklifBelgesi, TeklifEkrani } from '../src/ui/TeklifEkrani.jsx';
+import { TeklifBelgesi } from '../src/ui/TeklifBelgesi.jsx';
+import { TeklifEkrani } from '../src/ui/TeklifEkrani.jsx';
 import parite from './parite.json';
 
 afterEach(() => {
@@ -45,9 +46,9 @@ describe('TeklifEkrani', () => {
 
   it('taslak olarak açılır; numara alınınca teklif kaydedilir ve takip durumu "Teklif verildi" olur', async () => {
     const depo = depoYap();
-    const onKaydedildi = vi.fn();
-    render(<TeklifEkrani kayit={kayit} ayar={AYAR} depo={depo} takip={null} onKaydedildi={onKaydedildi} />);
-    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe(`${guzelAd(kayit.ad)} için Mobilya & Ev Dekorasyon odaklı dijital büyüme önerisi`);
+    render(<TeklifEkrani kayit={kayit} ayar={AYAR} depo={depo} takip={null} />);
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe(`${guzelAd(kayit.ad)} için teklif`);
+    expect(screen.getByRole('heading', { level: 2, name: `${guzelAd(kayit.ad)} için Mobilya & Ev Dekorasyon odaklı dijital büyüme önerisi` })).toBeTruthy();
     expect(screen.getByText(/Teklif No: Taslak/)).toBeTruthy();
     expect(depo.teklifNumarasiAl).not.toHaveBeenCalled();
 
@@ -60,7 +61,6 @@ describe('TeklifEkrani', () => {
     expect(depo.takipKaydet).toHaveBeenCalledWith(kayit.id, { durum: 'teklif', not: '' }, expect.objectContaining({ ad: guzelAd(kayit.ad) }));
     expect(screen.getByText(/Teklif No: TKL-2026-0007/)).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Numara al ve kaydet' })).toBeNull();
-    expect(onKaydedildi).toHaveBeenCalledWith(kayit.id, expect.objectContaining({ no: 'TKL-2026-0007' }));
   });
 
   it('"Yazdır / PDF" tarayıcının yazdırma penceresini açar', () => {
@@ -106,13 +106,34 @@ describe('TeklifEkrani', () => {
     expect(screen.getByText(/Teklif No: TKL-2026-0007/)).toBeTruthy();
   });
 
-  it('bu oturumda kaydedilmiş teklif, aynı numara ve tarihle açılır', () => {
-    render(
-      <TeklifEkrani kayit={kayit} ayar={AYAR} depo={depoYap()} takip={null} kayitliTeklif={{ no: 'TKL-2026-0005', tarih: new Date(2026, 11, 17).toISOString() }} />,
-    );
-    expect(screen.getByText(/Teklif No: TKL-2026-0005/)).toBeTruthy();
+  it('kaydedilmiş teklif, aynı numara ve tarihle açılır', async () => {
+    const depo = depoYap();
+    render(<TeklifEkrani kayit={kayit} ayar={AYAR} depo={depo} takip={null} />);
+    numaraAl();
+    await screen.findByText(/numarasıyla kaydedildi/);
+    const kayitli = { ...depo.teklifKaydet.mock.calls[0][0], tarih: '17.12.2026', gecerlilik: '01.01.2027' };
+    cleanup();
+    render(<TeklifEkrani kayit={kayit} ayar={AYAR} depo={depoYap()} takip={null} teklifler={[kayitli]} bugun="2026-12-20" />);
+    expect(screen.getByText(/Teklif No: TKL-2026-0007/)).toBeTruthy();
     expect(screen.getByText(/Tarih: 17\.12\.2026/)).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Numara al ve kaydet' })).toBeNull();
+  });
+
+  it('numara almak için internet gerekir; kapalıyken numara istenmez', async () => {
+    vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+    const depo = depoYap();
+    render(<TeklifEkrani kayit={kayit} ayar={AYAR} depo={depo} takip={null} />);
+    numaraAl();
+    expect((await screen.findByRole('alert')).textContent).toMatch(/İnternet bağlantısı yok/);
+    expect(depo.teklifNumarasiAl).not.toHaveBeenCalled();
+  });
+
+  it('bilgisi eksik işletmede belge tespit yapmaz: web sitesi hakkında bir şey söylenmez, bölümler kaymaz', () => {
+    const b = teklifBaglami({ ...kayit, eksik: true, so: {} }, AYAR, { no: 'x', tarih: TARIH });
+    const { container } = render(<TeklifBelgesi b={b} />);
+    const metin = container.textContent;
+    expect(metin).not.toMatch(/Mevcut Dijital Durumunuz|dijital görünürlüğünü inceledik|web sitesi bulamıyor/);
+    expect([...container.querySelectorAll('.tb-no')].map((n) => n.textContent)).toEqual(['1', '2', '3', '4', '5', '6', '7', '8']);
   });
 
   it('ajans bilgileri girilmemişse uyarır ve Ayarlar\'a yönlendirir', () => {

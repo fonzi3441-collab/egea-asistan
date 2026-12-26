@@ -1,26 +1,9 @@
-/* Teklif sayfası. Belge, ajansın müşteriye verdiği evraktır: radar/sablonlar/teklif.html.j2'nin görünümünü
-   taşır, uygulamanın kendi tasarımından ayrıdır. Sınıflar "tb-" önekli; uygulamanın .uyari gibi sınıflarıyla
-   çakışmaz. Yazdırırken menü ve araç çubuğu gizlenir, yalnız belge çıkar (A4). */
+/* Teklif belgesi: ajansın müşteriye verdiği evrak. radar/sablonlar/teklif.html.j2'nin görünümünü taşır, uygulamanın
+   kendi tasarımından ayrıdır; müşterinin açtığı sayfa da bunu kullanır. Sınıflar "tb-" önekli; uygulamanın .uyari gibi
+   sınıflarıyla çakışmaz. Yerleşim ekrana değil, belgenin durduğu alana göre değişir (.teklif-onizleme). */
 
-.teklif-araclari {
-  margin: 0 0 1rem;
-}
-
-.teklif-geri {
-  margin: 0 0 0.5rem;
-}
-
-.teklif-dugmeler {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-  margin: 0.5rem 0;
-}
-
-.teklif-durum {
-  margin: 0.25rem 0 0;
-  color: var(--soluk);
-  font-size: 0.9rem;
+.teklif-onizleme {
+  container-type: inline-size;
 }
 
 .teklif-belge {
@@ -33,7 +16,7 @@
   --tb-yazi: #1d2733;
   --tb-soluk: #5b6b7c;
   max-width: 860px;
-  margin: 0 auto 1.5rem;
+  margin: 0 auto;
   padding: 40px 48px;
   background: #fff;
   color: var(--tb-yazi);
@@ -85,6 +68,7 @@
 .teklif-belge h3 {
   font-family: inherit;
   letter-spacing: normal;
+  line-height: 1.25;
 }
 
 .teklif-belge h1 {
@@ -211,6 +195,41 @@
   font-weight: 700;
 }
 
+.tb-eski {
+  display: block;
+  color: var(--tb-soluk);
+  font-size: 13.5px;
+  font-weight: 400;
+}
+
+/* Değişen fiyatın üstünden fosforlu kalem geçer. */
+.tb-degisti {
+  background: linear-gradient(#ffe37a, #ffe37a) no-repeat 0 60% / 0 78%;
+  animation: tb-fosfor 1.6s cubic-bezier(0.3, 0.7, 0.3, 1);
+}
+
+@keyframes tb-fosfor {
+  0% {
+    background-size: 0 78%;
+  }
+  30%,
+  70% {
+    background-size: 100% 78%;
+    background-color: transparent;
+  }
+  100% {
+    background-size: 100% 0;
+  }
+}
+
+.tb-ozel {
+  margin: 14px 0 0;
+  padding: 10px 14px;
+  border-left: 4px solid var(--tb-ana);
+  background: var(--tb-acik);
+  white-space: pre-line;
+}
+
 .tb-paket h3 {
   margin: 0;
   color: var(--tb-ana);
@@ -317,11 +336,9 @@
   font-size: 11.5px;
 }
 
-@media (max-width: 720px) {
+@container (max-width: 640px) {
   .teklif-belge {
-    margin: 0 -1rem 1.5rem;
     padding: 22px 18px;
-    box-shadow: none;
   }
 
   .tb-paketler,
@@ -353,21 +370,9 @@
     background: #fff;
   }
 
-  .ana-menu,
-  .teklif-araclari {
-    display: none !important;
-  }
-
-  .kabuk {
-    display: block;
-    min-height: 0;
-    padding: 0;
-  }
-
-  .icerik {
-    max-width: none;
-    margin: 0;
-    padding: 0;
+  /* Kapsayıcı sorgusu kâğıtta çalışmasın: A4'ün yazı alanı ~690 px, telefon düzenine düşmesin. */
+  .teklif-onizleme {
+    container-type: normal;
   }
 
   .teklif-belge {
@@ -378,21 +383,9 @@
     box-shadow: none;
   }
 
-  /* A4'ün yazı alanı ~690 px: telefon düzenine düşmesin */
-  .tb-paketler {
-    grid-template-columns: repeat(3, 1fr);
-  }
-
-  .tb-adimlar {
-    grid-template-columns: repeat(4, 1fr);
-  }
-
-  .tb-ust {
-    flex-direction: row;
-  }
-
-  .tb-belge {
-    text-align: right;
+  .tb-degisti {
+    background: none;
+    animation: none;
   }
 
   .teklif-belge h2 {

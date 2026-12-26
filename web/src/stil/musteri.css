@@ -1,0 +1,196 @@
+/* Müşterinin açtığı teklif sayfası. Uygulamanın stilini yüklemez; telefonun kendi yazı tipi kullanılır. */
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  background: #e9eef3;
+  color: #17212e;
+  font: 1rem/1.5 'Segoe UI', Roboto, 'Helvetica Neue', Arial, system-ui, sans-serif;
+}
+
+/* Kısa belgede de yanıt çubuğu altta durur. */
+#teklif {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+
+noscript,
+.mt-durum {
+  display: block;
+  width: 100%;
+  max-width: 30rem;
+  margin: auto;
+  padding: 2rem 1.25rem;
+}
+
+.mt-durum h1 {
+  margin: 0 0 0.5rem;
+  color: #1f3a5f;
+  font-size: 1.6rem;
+  line-height: 1.2;
+}
+
+.mt-durum p {
+  margin: 0 0 1.25rem;
+}
+
+.mt-sayfa {
+  flex: 1;
+  width: 100%;
+}
+
+.mt-ust {
+  max-width: 860px;
+  margin: 0 auto;
+  text-align: right;
+}
+
+.mt-yazdir {
+  min-height: 44px;
+  padding: 0 1rem;
+  border: 0;
+  background: none;
+  color: #1f3a5f;
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.mt-uyari {
+  max-width: 860px;
+  margin: 0 auto;
+  padding: 0.9rem 1.15rem;
+  background: #ffe9a8;
+  color: #4d3300;
+  font-weight: 600;
+}
+
+.mt-cubuk {
+  position: sticky;
+  bottom: 0;
+  padding: 0.75rem 1rem calc(0.75rem + env(safe-area-inset-bottom));
+  background: #fff;
+  border-top: 1px solid #c3cfda;
+  box-shadow: 0 -6px 20px rgb(23 33 46 / 0.08);
+}
+
+.mt-cubuk-ic {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+  max-width: 860px;
+  margin: 0 auto;
+}
+
+.mt-paket {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  font-weight: 600;
+}
+
+.mt-paket select {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0.35rem 0.6rem;
+  border: 1px solid #7f8d9c;
+  border-radius: 8px;
+  background: #fff;
+  color: inherit;
+  font: inherit;
+  font-weight: 400;
+}
+
+.mt-dugme {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 46px;
+  padding: 0.5rem 1.1rem;
+  border: 1px solid #7f8d9c;
+  border-radius: 8px;
+  background: #fff;
+  color: #17212e;
+  font: inherit;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.mt-dugme:hover {
+  border-color: #1f3a5f;
+}
+
+.mt-dugme--ana {
+  flex: 1 0 100%;
+  border-color: #1f3a5f;
+  background: #1f3a5f;
+  color: #fff;
+  font-size: 1.1rem;
+}
+
+.mt-dugme--ana:hover {
+  background: #2a4d7c;
+}
+
+:focus-visible {
+  outline: 3px solid #f5b301;
+  outline-offset: 2px;
+}
+
+.teklif-belge h1:focus {
+  outline: none;
+}
+
+@media (min-width: 720px) {
+  .mt-sayfa {
+    padding: 0.75rem 1.25rem 1.75rem;
+  }
+
+  .mt-yazdir {
+    padding: 0;
+  }
+
+  .mt-paket {
+    max-width: 18rem;
+  }
+
+  .mt-dugme--ana {
+    flex: 0 1 18rem;
+    margin-left: auto;
+  }
+}
+
+@media print {
+  body {
+    background: #fff;
+  }
+
+  #teklif {
+    display: block;
+    min-height: 0;
+  }
+
+  .mt-sayfa {
+    padding: 0;
+  }
+
+  .mt-ust,
+  .mt-cubuk {
+    display: none;
+  }
+}

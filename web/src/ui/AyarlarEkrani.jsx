@@ -1,7 +1,8 @@
 // Ayarlar: ajans bilgileri (mesaj ve tekliflerde kullanılır), paket fiyatları, KDV, geçerlilik; ekip (yalnız sahip düzenler).
 import { useEffect, useId, useState } from 'preact/hooks';
 import { PAKETLER } from '../lib/ayarlar.js';
-import { EkranBasligi } from './ortak.jsx';
+import { EkranBasligi, Simge } from './ortak.jsx';
+import { arkadaYaz, bildir } from './parcalar.jsx';
 
 const AJANS_ALANLARI = [
   ['ad', 'Ajans adı', 'text', 'organization', 'Örnek: Ege Dijital'],
@@ -101,6 +102,65 @@ function Ekip({ depo, oturum }) {
           {hata}
         </p>
       ) : null}
+    </section>
+  );
+}
+
+/** Teklifin gideceği adres. Bağlanınca hemen kaydedilir; formdaki yarım kalmış değişiklikler buna karışmaz. */
+function GonderenAdresi({ ayar, depo, onDegisti }) {
+  const [hata, setHata] = useState(null);
+  const [suruyor, setSuruyor] = useState(false);
+  const adres = ayar.gonderim.eposta;
+  useEffect(() => {
+    depo.eposta.hazirla();
+  }, [depo]);
+
+  async function bagla() {
+    setHata(null);
+    setSuruyor(true);
+    try {
+      const gonderim = { ...ayar.gonderim, eposta: await depo.eposta.bagla('') };
+      onDegisti(gonderim);
+      arkadaYaz(depo.ayarlariKaydet({ ...ayar, gonderim }), 'Gönderen adresi kaydedilemedi');
+      if (gonderim.eposta !== adres) bildir(`Teklifler bundan sonra ${gonderim.eposta} adresinden gider.`);
+    } catch (h) {
+      setHata(h);
+    } finally {
+      setSuruyor(false);
+    }
+  }
+
+  return (
+    <section class="ayar-bolumu">
+      <h2>Teklif hangi e-postadan gitsin?</h2>
+      {adres ? (
+        <p class="gonderen-adresi">
+          <Simge ad="eposta" />
+          <strong>{adres}</strong>
+        </p>
+      ) : (
+        <p class="soluk">Bir Google hesabı bağlayın; "Teklif gönder" dediğinizde e-posta o adresten çıkar ve Gmail'inizin "Gönderilenler" kutusunda durur.</p>
+      )}
+      <button type="button" class={adres ? 'dugme' : 'dugme dugme--ana'} onClick={bagla} disabled={suruyor}>
+        {suruyor ? 'Google penceresi bekleniyor…' : adres ? 'Başka hesap seç' : 'Google hesabını bağla'}
+      </button>
+      {hata ? (
+        <p class="uyari uyari--hata" role="alert">
+          {hata.message}{' '}
+          {hata.baglanti ? (
+            <a href={hata.baglanti} target="_blank" rel="noopener">
+              Google sayfasını aç
+            </a>
+          ) : null}
+        </p>
+      ) : null}
+      <details class="soluk">
+        <summary>Google "Bu uygulama doğrulanmadı" derse</summary>
+        <p>
+          Bu uyarı, uygulamanın yalnız size ait olmasından çıkar. "Gelişmiş" yazısına, sonra "devam et" linkine basın ve "adınıza e-posta gönderme" kutusunu
+          işaretleyin. İzin yalnız e-posta göndermek içindir; gelen kutunuz okunmaz.
+        </p>
+      </details>
     </section>
   );
 }
@@ -228,6 +288,8 @@ export function AyarlarEkrani({ ayar, depo, oturum }) {
           </span>
         </div>
       </form>
+
+      {depo.eposta ? <GonderenAdresi ayar={ayar} depo={depo} onDegisti={(gonderim) => setTaslak((x) => ({ ...x, gonderim }))} /> : null}
 
       {firebase ? <Ekip depo={depo} oturum={oturum} /> : null}
 

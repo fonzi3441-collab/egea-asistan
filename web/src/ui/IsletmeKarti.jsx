@@ -193,7 +193,7 @@ export function IsletmeKarti({ kayit, ayar, takip, onTakip, onTeklif }) {
         ) : null}
         <button type="button" class="dugme dugme--ana" onClick={() => onTeklif?.(kayit)}>
           <Simge ad="gonder" kucuk />
-          Teklif hazırla
+          Teklif gönder
         </button>
         <a class="dugme" href={yolTarifiLinki(kayit)} target="_blank" rel="noopener noreferrer">
           <Simge ad="konum" kucuk />

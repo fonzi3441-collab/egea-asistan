@@ -4,13 +4,14 @@ import { gunMetni } from './gun.js';
 import { durumCumlesi } from './mesaj.js';
 import { guzelAd, ilkBuyuk } from './metin.js';
 import { kurusMetni } from './para.js';
-import { pyQuote, telefonlar } from './telefon.js';
+import { telefon, telefonlar } from './telefon.js';
 
-/** İşletmeye teklif gönderilebilecek adresler: geçerli e-postalar ve cep numaraları (WhatsApp). */
-export function kanallar(kayit) {
-  const epostalar = [...new Set((kayit?.e ?? []).map((e) => String(e).trim().toLowerCase()).filter(epostaMi))];
-  const cepler = [...new Map(telefonlar(kayit).filter((t) => t.mobil).map((t) => [t.e164, t])).values()];
-  return { epostalar, cepler };
+/** İşletmeye teklif gönderilebilecek adresler: geçerli e-postalar ve cep numaraları (WhatsApp). ozet: takipteki özet;
+ *  oraya elle yazılmış adres ve numara başa gelir. */
+export function kanallar(kayit, ozet = null) {
+  const epostalar = [...new Set([ozet?.eposta, ...(kayit?.e ?? [])].map((e) => String(e ?? '').trim().toLowerCase()).filter(epostaMi))];
+  const numaralar = [telefon(ozet?.tel), ...telefonlar(kayit)].filter((t) => t?.mobil);
+  return { epostalar, cepler: [...new Map(numaralar.map((t) => [t.e164, t])).values()] };
 }
 
 const AJANS_ALANLARI = [['ad', 'ajans adı'], ['yetkili', 'adınız soyadınız'], ['telefon', 'telefon'], ['e_posta', 'e-posta']];
@@ -28,7 +29,8 @@ export function kisiselMesaj(kayit, ayar, takip = null) {
   const bas = `Merhaba, ben ${yetkili} (${ajans}).`;
   if (KONUSULAN.includes(takip?.durum)) return `${bas} Konuştuğumuz gibi ${firma} için teklifimizi hazırladım.`;
   if (takip?.durum === 'teklif') return `${bas} ${firma} için hazırladığım teklifi yeniden paylaşıyorum. Sorunuz olursa bu mesajı yanıtlamanız yeterli.`;
-  return `${bas} ${ilkBuyuk(durumCumlesi(kayit))}. ${firma} için yapabileceklerimizi ve fiyatlarını kısa bir teklifte topladım.`;
+  const tespit = kayit.eksik ? '' : ` ${ilkBuyuk(durumCumlesi(kayit))}.`;
+  return `${bas}${tespit} ${firma} için yapabileceklerimizi ve fiyatlarını kısa bir teklifte topladım.`;
 }
 
 const tutar = (ad, metin, liste) => `${ad} ${metin}${liste ? ` (liste fiyatı ${liste})` : ''}`;
@@ -109,10 +111,6 @@ export function gmailLinki({ gonderen, alici, konu, metin }) {
   for (const [k, v] of Object.entries({ view: 'cm', fs: '1', to: alici, su: konu, body: metin })) u.searchParams.set(k, v);
   return u.href;
 }
-
-/** Telefonun ya da bilgisayarın e-posta uygulaması. */
-export const mailtoLinki = ({ alici, konu, metin }) =>
-  `mailto:${alici}?subject=${pyQuote(konu)}&body=${pyQuote(metin.replace(/\r\n|\r|\n/g, '\r\n'))}`;
 
 /** Vadesi gelen ödeme için müşteriye yazılacak kısa mesaj. */
 export function odemeHatirlatmasi({ hareket: h, ayar, bugun }) {

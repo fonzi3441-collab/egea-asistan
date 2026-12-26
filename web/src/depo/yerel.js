@@ -46,6 +46,11 @@ export function yerelDepo({ depolama = globalThis.localStorage, saat = () => new
     for (const cb of [...dinleyiciler[tur]]) cb(goruntu[tur]());
   };
 
+  const paylasimYaz = (no, paylasimId) => {
+    yaz('teklifler', oku('teklifler', []).map((t) => (t.no === no ? { ...t, paylasimId } : t)));
+    bildir('teklifler');
+  };
+
   return {
     mod: 'yerel',
     oturumDinle(cb) {
@@ -138,12 +143,14 @@ export function yerelDepo({ depolama = globalThis.localStorage, saat = () => new
     },
 
     /** Müşterinin teklif sayfası (teklif.html) yerel modda bu kaydı okur. */
-    async paylasimKaydet(id, belge) {
+    async paylasimAc(no, id, belge) {
       yaz('paylasimlar', { ...oku('paylasimlar', {}), [id]: belge });
+      paylasimYaz(no, id);
     },
-    async paylasimSil(id) {
+    async paylasimKapat(no, id) {
       const { [id]: _, ...kalan } = oku('paylasimlar', {});
       yaz('paylasimlar', kalan);
+      paylasimYaz(no, '');
     },
 
     eposta: null, // yerel modda Google hesabı bağlanmaz; ekran Gmail penceresini önerir

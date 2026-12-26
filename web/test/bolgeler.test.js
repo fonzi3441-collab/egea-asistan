@@ -37,6 +37,12 @@ describe('BolgeDizini.ara', () => {
     expect(dizin.mahalleIndeksi('olmayan/ilce', 'Kazımdirik')).toBe(-1);
   });
 
+  it('ilceKodu: il ve ilçe adıyla kod bulunur (takip özetinde yalnız adlar durur)', () => {
+    expect(dizin.ilceKodu('İzmir', 'Bornova')).toBe('izmir/bornova');
+    expect(dizin.ilceKodu('Ankara', 'Bornova')).toBe('');
+    expect(dizin.ilceKodu(undefined, undefined)).toBe('');
+  });
+
   it('önek ve içerme eşleşmeleri, ilçe önerisi', () => {
     expect(dizin.ara('born')[0]).toMatchObject({ tur: 'ilce', ilce: 'Bornova', ilceKod: 'izmir/bornova', etiket: 'Bornova — İzmir', hedef: 6 });
     expect(dizin.ara('dirik')[0]).toMatchObject({ mahalle: 'Kazımdirik' });

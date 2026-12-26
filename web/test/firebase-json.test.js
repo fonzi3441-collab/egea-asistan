@@ -18,10 +18,25 @@ describe('firebase.json', () => {
     expect(degerler('/__/firebase/init.json')).toEqual([]);
   });
 
+  it('müşterinin teklif sayfası hep güncel açılır ve arama motorlarına girmez', () => {
+    expect(degerler('/teklif.html')).toEqual(['no-cache', 'noindex, nofollow']);
+  });
+
   it('yayın klasörü, kural dosyası ve emülatör portları', () => {
     expect(yapi.hosting.public).toBe('web/dist');
     expect(yapi.firestore.rules).toBe('build/firestore.rules');
     expect(yapi.emulators.firestore.port).toBe(8080);
     expect(yapi.emulators.auth.port).toBe(9099);
+  });
+});
+
+describe('teklif.html', () => {
+  const html = readFileSync(new URL('../teklif.html', import.meta.url), 'utf8');
+
+  it('arama motoruna ve başka sitelere bilgi vermez; uygulamanın adı geçmez', () => {
+    expect(html).toContain('<meta name="robots" content="noindex, nofollow" />');
+    expect(html).toContain('<meta name="referrer" content="no-referrer" />');
+    expect(html).toContain('<title>Teklif</title>');
+    expect(html).not.toMatch(/radar/i);
   });
 });

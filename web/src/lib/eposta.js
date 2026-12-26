@@ -1,7 +1,12 @@
 // E-posta iletisi (RFC 5322 / MIME): düz metin ve HTML birlikte, başlıklar RFC 2047 ile kodlu.
+import { pyQuote } from './telefon.js';
 
 const EPOSTA = /^[^@\s"<>(),;:\\[\]]+@[^@\s"<>(),;:\\[\]]+\.[^@\s"<>(),;:\\[\].]+$/;
 export const epostaMi = (v) => EPOSTA.test(v ?? '');
+
+/** Telefonun ya da bilgisayarın e-posta uygulamasında dolu bir ileti açar. */
+export const mailtoLinki = ({ alici, konu, metin }) =>
+  `mailto:${alici}?subject=${pyQuote(konu)}&body=${pyQuote(metin.replace(/\r\n|\r|\n/g, '\r\n'))}`;
 
 const bayt = (metin) => new TextEncoder().encode(metin);
 

@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { ayarBirlestir, VARSAYILAN_AYAR } from '../src/lib/ayarlar.js';
-import { epostaMi, mimeMesaji } from '../src/lib/eposta.js';
+import { epostaMi, mailtoLinki, mimeMesaji } from '../src/lib/eposta.js';
 import {
-  fiyatOzeti, gmailLinki, kanallar, kisiselMesaj, mailtoLinki, odemeHatirlatmasi, teklifEpostasi, whatsappMetni, yerTutucular,
+  fiyatOzeti, gmailLinki, kanallar, kisiselMesaj, odemeHatirlatmasi, teklifEpostasi, whatsappMetni, yerTutucular,
 } from '../src/lib/gonderim.js';
 import { teklifBaglami } from '../src/lib/teklif.js';
 import { indirimUygula, listeFiyatlari, teklifFormu } from '../src/lib/teklifForm.js';

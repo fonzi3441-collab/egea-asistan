@@ -211,11 +211,16 @@ describe('yerel depo: müşteri, hareket, teklif gönderimi', () => {
     expect(l.at(-1)[0]).toMatchObject({ no: 'TKL-2026-0001', zaman, gonderimler: [{ kanal: 'eposta', alici: 'makas@ornek.example', kim: 'yerel', zaman }] });
   });
 
-  it('paylaşım sayfanın okuyacağı yere yazılır ve kaldırılır; yerel modda e-posta gönderici yoktur', async () => {
-    await depo.paylasimKaydet('Kimlik', { no: 'TKL-2026-0001', gecerlilik: '2027-01-10', veri: '{}' });
+  it('müşteri linki açılıp kapanır, teklif kaydı ve gönderim geçmişi kalır; yerel modda e-posta gönderici yoktur', async () => {
+    const l = izle('teklifleriDinle');
+    await depo.teklifKaydet({ no: 'TKL-2026-0001', isletmeId: 'x1', paylasimId: '', gonderimler: [] });
+    await depo.teklifGonderimi('TKL-2026-0001', { kanal: 'eposta', alici: 'makas@ornek.example' });
+    await depo.paylasimAc('TKL-2026-0001', 'Kimlik', { no: 'TKL-2026-0001', gecerlilik: '2027-01-10', veri: '{}' });
     expect(JSON.parse(depolama.getItem('isletme-radari:paylasimlar'))).toEqual({ Kimlik: { no: 'TKL-2026-0001', gecerlilik: '2027-01-10', veri: '{}' } });
-    await depo.paylasimSil('Kimlik');
+    expect(l.at(-1)[0]).toMatchObject({ paylasimId: 'Kimlik', gonderimler: [{ kanal: 'eposta' }] });
+    await depo.paylasimKapat('TKL-2026-0001', 'Kimlik');
     expect(JSON.parse(depolama.getItem('isletme-radari:paylasimlar'))).toEqual({});
+    expect(l.at(-1)[0]).toMatchObject({ no: 'TKL-2026-0001', paylasimId: '', gonderimler: [{ kanal: 'eposta' }] });
     expect(depo.eposta).toBeNull();
   });
 });

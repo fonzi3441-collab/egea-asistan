@@ -174,15 +174,27 @@ export function YenileDugmesi() {
 
 const UYGULAMA_ADI = 'İşletme Radarı';
 
-/** Sekmenin adı; PDF'e yazdırınca dosya adı da bu olur. */
-export function useSayfaAdi(ad) {
+/** Sekmenin adı; PDF'e yazdırınca dosya adı da bu olur. yalin: uygulamanın adı eklenmez (müşteriye giden PDF). */
+export function useSayfaAdi(ad, yalin = false) {
   useEffect(() => {
     if (!ad) return undefined;
-    document.title = `${ad} – ${UYGULAMA_ADI}`;
+    document.title = yalin ? ad : `${ad} – ${UYGULAMA_ADI}`;
     return () => {
       document.title = UYGULAMA_ADI;
     };
-  }, [ad]);
+  }, [ad, yalin]);
+}
+
+/** Yeni sekmede açar; tarayıcı pencereyi engellerse false döner (engellenince kişiye dokunacağı bir link gösterilir). */
+export function yeniSekme(adres) {
+  const p = window.open(adres, '_blank');
+  if (!p) return false;
+  try {
+    p.opener = null;
+  } catch {
+    /* sayfa çoktan başka siteye geçmiş */
+  }
+  return true;
 }
 
 /** Bugünün günü (YYYY-AA-GG). Uygulama gece açık kalırsa gün dönünce kendiliğinden yenilenir. */
@@ -200,9 +212,10 @@ export function useBugun() {
   return bugun;
 }
 
-/** Ekran başlığı: rota değişince odak buraya taşınır (ekran okuyucu yeni ekranı duyurur). */
-export function EkranBasligi({ children, ...ek }) {
-  useSayfaAdi(typeof children === 'string' ? children : '');
+/** Ekran başlığı: rota değişince odak buraya taşınır (ekran okuyucu yeni ekranı duyurur). dosyaAdi: ekran PDF'e
+ *  yazdırılıyorsa dosyanın adı. */
+export function EkranBasligi({ children, dosyaAdi = '', ...ek }) {
+  useSayfaAdi(dosyaAdi || (typeof children === 'string' ? children : ''), Boolean(dosyaAdi));
   return (
     <h1 class="ekran-basligi" tabIndex={-1} {...ek}>
       {children}
