@@ -7,12 +7,13 @@ export const TAKIP_DURUMLARI = Object.freeze([
   { id: 'mesaj', ad: 'Mesaj atıldı' },
   { id: 'gorusuldu', ad: 'Görüşüldü' },
   { id: 'teklif', ad: 'Teklif verildi' },
+  { id: 'olumlu', ad: 'Olumlu' },
   { id: 'kazanildi', ad: 'Kazanıldı' },
   { id: 'olumsuz', ad: 'Olumsuz' },
 ]);
 export const NOT_SINIRI = 2000;
 export const GECMIS_SINIRI = 20;
-const OZET_ALANLARI = ['ad', 'sektor', 'tel', 'ilce', 'mahalle', 'il'];
+const OZET_ALANLARI = ['ad', 'sektor', 'tel', 'eposta', 'ilce', 'mahalle', 'il'];
 
 export const durumAdi = (id) => TAKIP_DURUMLARI.find((d) => d.id === id)?.ad ?? id;
 
@@ -31,6 +32,9 @@ export function takipGuncelle(onceki, { durum, not = '' }, ozet, kim, zaman) {
   if (!onceki || onceki.durum !== durum) gecmis.push({ durum, kim, zaman });
   return { durum, not, ozet: takipOzeti(ozet), guncelleyen: kim, guncelleme: zaman, gecmis: gecmis.slice(-GECMIS_SINIRI) };
 }
+
+/** Teklif gönderilince takip "Teklif verildi" olur; daha ileri olan bu durumlar geri alınmaz. */
+export const TEKLIFTEN_ILERI = Object.freeze(['olumlu', 'kazanildi']);
 
 const EPOSTA = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 

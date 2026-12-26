@@ -44,6 +44,16 @@ export const VARSAYILAN_AYAR = dondur({
     ],
   },
   mesaj: { ret_satiri: '(Bu tür mesajlar almak istemezseniz RET yazmanız yeterli.)' },
+  // Yalnız uygulamada olan bölüm (Python tarafında yoktur): tekliflerin gideceği Google hesabı.
+  gonderim: { eposta: '' },
+});
+
+/** Depoya yazılan ve okunan ayar bölümleri. gonderim eski kayıtlarda yoktur. */
+export const ayarNesnesi = (a) => ({
+  ajans: a?.ajans ?? {},
+  teklif: a?.teklif ?? {},
+  mesaj: a?.mesaj ?? {},
+  ...(a?.gonderim ? { gonderim: a.gonderim } : {}),
 });
 
 const nesneMi = (x) => x !== null && typeof x === 'object' && !Array.isArray(x);

@@ -1,5 +1,5 @@
 import { assertFails, assertSucceeds, initializeTestEnvironment } from '@firebase/rules-unit-testing';
-import { addDoc, collection, deleteDoc, doc, getDoc, serverTimestamp, setDoc, Timestamp } from 'firebase/firestore';
+import { addDoc, collection, deleteDoc, doc, getDoc, getDocs, serverTimestamp, setDoc, Timestamp, writeBatch } from 'firebase/firestore';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';
 import { TAKIP_DURUMLARI } from '../src/lib/takip.js';
 import { FIRESTORE, kurallar, PROJE, SAHIP, UYE, YABANCI } from './ortak.js';
@@ -130,6 +130,111 @@ describe('Firestore kuralları', () => {
     await assertSucceeds(setDoc(ref, { yil: 2027, son: 1 }));
     await assertFails(deleteDoc(ref));
     await assertFails(setDoc(doc(kisi(YABANCI), 'sayaclar', 'teklif'), { yil: 2027, son: 2 }));
+  });
+
+  it('ayarlar: gönderen adresi yazılabilir, eski biçim de geçerlidir, bilinmeyen bölüm reddedilir', async () => {
+    const ref = doc(kisi(UYE), 'ayarlar', 'ajans');
+    const ayar = (ek) => ({ ajans: { ad: 'A' }, teklif: {}, mesaj: {}, guncelleyen: UYE, guncelleme: serverTimestamp(), ...ek });
+    await assertSucceeds(setDoc(ref, ayar({})));
+    await assertSucceeds(setDoc(ref, ayar({ gonderim: { eposta: 'ajans@ornek.example' } })));
+    await assertFails(setDoc(ref, ayar({ gonderim: 'ajans@ornek.example' })));
+    await assertFails(setDoc(ref, ayar({ baska: {} })));
+  });
+
+  it('takip özetinde e-posta bulunabilir', async () => {
+    const ref = doc(kisi(UYE), 'takip', ID);
+    await assertSucceeds(setDoc(ref, takip(UYE, { ozet: { ad: 'Makas', eposta: 'makas@ornek.example' } })));
+    await assertFails(setDoc(ref, takip(UYE, { ozet: { ad: 'Makas', eposta: 'x'.repeat(201) } })));
+  });
+
+  const sozlesme = (ek = {}) => ({
+    donem: 1, baslangic: '2026-12-26', bitis: '2027-12-25', sureAy: 12, paketAdi: 'Profesyonel', teklifNo: 'TKL-2026-0001', kapsam: 'Site ve randevu',
+    kurulum: 1790000, taksit: 2, aylik: 89000, odemeGunu: 31, kdv: 'haric', kdvOrani: 20, ...ek,
+  });
+  const musteri = (eposta, ek = {}) => ({
+    ozet: { ad: 'Makas', tel: '+905321234567', eposta: 'makas@ornek.example' }, sozlesme: sozlesme(), dipnot: 'Logo bekleniyor', kazanma: '2026-12-26',
+    guncelleyen: eposta, guncelleme: serverTimestamp(), ...ek,
+  });
+  const hareket = (eposta, ek = {}) => ({
+    tur: 'gelir', durum: 'bekliyor', tutar: 106800, vade: '2027-01-31', odemeTarihi: '', yontem: '', kategori: 'aylik', aciklama: 'Aylık hizmet', kdvOrani: 20,
+    musteriId: ID, musteriAd: 'Makas', kaynak: 'plan', guncelleyen: eposta, guncelleme: serverTimestamp(), ...ek,
+  });
+
+  it('müşteri: ekip okur, yazar, siler; yabancı ve girişsiz göremez', async () => {
+    const db = kisi(UYE);
+    const ref = doc(db, 'musteriler', ID);
+    await assertSucceeds(setDoc(ref, musteri(UYE)));
+    await assertSucceeds(getDoc(ref));
+    await assertSucceeds(getDocs(collection(db, 'musteriler')));
+    await assertSucceeds(setDoc(ref, musteri(UYE, { sozlesme: null, dipnot: '' })));
+    for (const y of [kisi(YABANCI), ortam.unauthenticatedContext().firestore()]) {
+      await assertFails(getDoc(doc(y, 'musteriler', ID)));
+      await assertFails(getDocs(collection(y, 'musteriler')));
+      await assertFails(setDoc(doc(y, 'musteriler', ID), musteri(YABANCI)));
+      await assertFails(deleteDoc(doc(y, 'musteriler', ID)));
+    }
+    await assertSucceeds(deleteDoc(ref));
+  });
+
+  it('müşteri doğrulaması: bozuk sözleşme, uzun dipnot, başkası adına yazma reddedilir', async () => {
+    const ref = doc(kisi(UYE), 'musteriler', ID);
+    const bozuk = [
+      { sozlesme: sozlesme({ bitis: '2026-01-01' }) }, { sozlesme: sozlesme({ baslangic: '26.12.2026' }) }, { sozlesme: sozlesme({ aylik: 890.5 }) },
+      { sozlesme: sozlesme({ kurulum: -1 }) }, { sozlesme: sozlesme({ odemeGunu: 0 }) }, { sozlesme: sozlesme({ taksit: 37 }) }, { sozlesme: sozlesme({ kdv: 'belki' }) },
+      { sozlesme: sozlesme({ fazla: 1 }) }, { sozlesme: 'metin' }, { dipnot: 'a'.repeat(4001) }, { kazanma: 'dün' }, { guncelleyen: SAHIP }, { fazla: true },
+    ];
+    for (const ek of bozuk) await assertFails(setDoc(ref, musteri(UYE, ek)));
+    const { bitis, ...eksik } = sozlesme();
+    await assertFails(setDoc(ref, musteri(UYE, { sozlesme: eksik })));
+  });
+
+  it('hareket: ekip yazar, bozuk tutar ve tarih reddedilir, yabancı göremez', async () => {
+    const db = kisi(UYE);
+    const ref = doc(db, 'hareketler', `${ID}_d1_a1`);
+    await assertSucceeds(setDoc(ref, hareket(UYE)));
+    await assertSucceeds(setDoc(ref, hareket(UYE, { durum: 'odendi', odemeTarihi: '2027-01-30', yontem: 'havale' })));
+    await assertSucceeds(setDoc(doc(db, 'hareketler', 'gider1'), hareket(UYE, { tur: 'gider', kategori: 'hosting', musteriId: '', musteriAd: '', kaynak: 'elle' })));
+    const bozuk = [
+      { tutar: 0 }, { tutar: -5 }, { tutar: 10.5 }, { tutar: '100' }, { tutar: 100000000001 }, { vade: '' }, { vade: '31.01.2027' }, { durum: 'odendi' },
+      { odemeTarihi: '2027-01-01' }, { durum: 'silindi' }, { tur: 'borc' }, { kdvOrani: 101 }, { aciklama: 'a'.repeat(501) }, { kaynak: 'dis' }, { guncelleyen: SAHIP }, { fazla: 1 },
+    ];
+    for (const ek of bozuk) await assertFails(setDoc(ref, hareket(UYE, ek)));
+    for (const y of [kisi(YABANCI), ortam.unauthenticatedContext().firestore()]) {
+      await assertFails(getDoc(doc(y, 'hareketler', `${ID}_d1_a1`)));
+      await assertFails(getDocs(collection(y, 'hareketler')));
+      await assertFails(setDoc(doc(y, 'hareketler', 'x'), hareket(YABANCI)));
+      await assertFails(deleteDoc(doc(y, 'hareketler', `${ID}_d1_a1`)));
+    }
+    await assertSucceeds(getDocs(collection(db, 'hareketler')));
+    await assertSucceeds(deleteDoc(ref));
+  });
+
+  it('on yıllık sözleşmenin ödeme planı (156 kayıt) tek seferde yazılır', async () => {
+    const db = kisi(UYE);
+    const toplu = writeBatch(db);
+    toplu.set(doc(db, 'musteriler', ID), musteri(UYE));
+    for (let n = 1; n <= 156; n++) toplu.set(doc(db, 'hareketler', `${ID}_d1_a${n}`), hareket(UYE));
+    await assertSucceeds(toplu.commit());
+  });
+
+  it('paylaşılan teklif: linki bilen herkes okur; kimse listeleyemez, dışarıdan yazılamaz, sonradan değiştirilemez', async () => {
+    const kimlik = 'AbCdEfGhIjKlMnOpQrStUv';
+    const belge = (ek = {}) => ({ no: 'TKL-2026-0001', gecerlilik: '2027-01-10', veri: '{"firma":"Makas"}', olusturma: serverTimestamp(), ...ek });
+    const uye = kisi(UYE);
+    const disari = ortam.unauthenticatedContext().firestore();
+    await assertSucceeds(setDoc(doc(uye, 'paylasimlar', kimlik), belge()));
+    await assertSucceeds(getDoc(doc(disari, 'paylasimlar', kimlik)));
+    await assertSucceeds(getDoc(doc(kisi(YABANCI), 'paylasimlar', kimlik)));
+    for (const db of [disari, kisi(YABANCI)]) {
+      await assertFails(getDocs(collection(db, 'paylasimlar')));
+      await assertFails(setDoc(doc(db, 'paylasimlar', 'x'.repeat(22)), belge()));
+      await assertFails(deleteDoc(doc(db, 'paylasimlar', kimlik)));
+    }
+    await assertFails(setDoc(doc(uye, 'paylasimlar', kimlik), belge({ veri: '{"firma":"Başka"}' })));
+    await assertFails(setDoc(doc(uye, 'paylasimlar', 'kisa'), belge()));
+    await assertFails(setDoc(doc(uye, 'paylasimlar', 'y'.repeat(22)), belge({ kim: UYE })));
+    await assertFails(setDoc(doc(uye, 'paylasimlar', 'y'.repeat(22)), belge({ veri: 'a'.repeat(100001) })));
+    await assertSucceeds(deleteDoc(doc(uye, 'paylasimlar', kimlik)));
   });
 
   it('tanımsız yollar herkese kapalı (foo/bar)', async () => {

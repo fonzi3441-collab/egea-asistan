@@ -6,6 +6,9 @@ import { connectAuthEmulator, getAuth, GoogleAuthProvider, signInWithCredential,
 import { connectFirestoreEmulator, doc, getDoc, initializeFirestore, memoryLocalCache, setDoc, Timestamp } from 'firebase/firestore';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { firebaseDeposu } from '../src/depo/firebase.js';
+import { VARSAYILAN_AYAR } from '../src/lib/ayarlar.js';
+import { odemeAl } from '../src/lib/muhasebe.js';
+import { odemePlani, sozlesmeTaslagi } from '../src/lib/musteri.js';
 import { AUTH_URL, FIRESTORE, kurallar, PROJE, SAHIP, UYE, YABANCI } from './ortak.js';
 
 let ortam;
@@ -191,6 +194,77 @@ describe('Firebase deposu: veriler kurallardan geçer', () => {
     await ortam.withSecurityRulesDisabled(async (c) => {
       expect((await getDoc(doc(c.firestore(), 'teklifler', numaralar[0]))).data()).toMatchObject({ isletme: 'Makas', kim: UYE });
     });
+  });
+});
+
+describe('Firebase deposu: müşteri, hareket, teklif gönderimi', () => {
+  let a;
+  let b;
+  const ID = 'a1b2c3d4e5f6a7b8';
+  const ozet = { ad: 'Makas', sektor: 'berber', tel: '+905321234567', ilce: 'Bornova', mahalle: 'Kazımdirik', il: 'İzmir', eposta: 'makas@ornek.example' };
+  beforeEach(async () => {
+    await ortam.withSecurityRulesDisabled(async (c) => {
+      await setDoc(doc(c.firestore(), 'izinliler', UYE), { rol: 'uye', ekleyen: SAHIP, tarih: Timestamp.now() });
+    });
+    a = istemci();
+    b = istemci();
+    await googleIle(a.auth, UYE);
+    await googleIle(b.auth, SAHIP);
+    await Promise.all([durumBekle(a.depo, 'hazir'), durumBekle(b.depo, 'hazir')]);
+  });
+
+  it('müşteri ve ödeme planı diğer kullanıcıya ulaşır; ödeme alınır, kalan yazılır, müşteri silinir', async () => {
+    const sozlesme = sozlesmeTaslagi({ teklif: { no: 'TKL-2026-0001', paketAdi: 'Profesyonel', kurulum: 17900, aylik: 890, kdvDahil: false, kdvOrani: 20 }, ayar: VARSAYILAN_AYAR, bugun: '2026-12-26' });
+    const musteri = { ozet, sozlesme, dipnot: 'Logo bekleniyor', kazanma: '2026-12-26' };
+    const musteriler = sonDeger((cb) => b.depo.musterileriDinle(cb));
+    const hareketler = sonDeger((cb) => b.depo.hareketleriDinle(cb));
+    const plan = odemePlani(ID, musteri);
+    await a.depo.musteriKaydet(ID, musteri);
+    await a.depo.hareketleriYaz({ yaz: plan });
+    expect((await musteriler.bekle((m) => m.has(ID))).get(ID)).toMatchObject({ ...musteri, guncelleyen: UYE });
+    const gelen = await hareketler.bekle((h) => h.length === plan.length);
+    expect(gelen.map((h) => h.id).sort()).toEqual(plan.map((h) => h.id).sort());
+    const ilk = gelen.find((h) => h.id === `${ID}_d1_k1`);
+    expect(ilk).toEqual(plan[0]);
+
+    await b.depo.hareketleriYaz({ yaz: odemeAl(ilk, { tutar: 100000, tarih: '2026-12-26', yontem: 'nakit' }, new Set(gelen.map((h) => h.id))), sil: [`${ID}_d1_a12`] });
+    const sonra = await hareketler.bekle((h) => h.some((x) => x.id === `${ID}_d1_k1_r1`));
+    expect(sonra.find((h) => h.id === `${ID}_d1_k1`)).toMatchObject({ durum: 'odendi', tutar: 100000, odemeTarihi: '2026-12-26' });
+    expect(sonra.some((h) => h.id === `${ID}_d1_a12`)).toBe(false);
+    await a.depo.musteriSil(ID);
+    await musteriler.bekle((m) => !m.has(ID));
+    musteriler.birak();
+    hareketler.birak();
+  });
+
+  it('teklif gönderimleri birikir ve son gönderilen teklif başa gelir; paylaşım girişsiz okunur', async () => {
+    const izle = sonDeger((cb) => b.depo.teklifleriDinle(cb));
+    const form = { onerilen: 'premium', fiyatlar: { premium: { kurulum: 100, aylik: 10 } }, gecerlilikGun: 7, ozelNot: '', listeGoster: true };
+    await a.depo.teklifKaydet({ no: 'TKL-2026-0001', isletmeId: ID, form, paylasimId: 'AbCdEfGhIjKlMnOpQrStUv', gonderimler: [] });
+    await a.depo.teklifKaydet({ no: 'TKL-2026-0002', isletmeId: ID, form, paylasimId: '', gonderimler: [] });
+    await a.depo.teklifGonderimi('TKL-2026-0001', { kanal: 'eposta', alici: 'makas@ornek.example' });
+    await b.depo.teklifGonderimi('TKL-2026-0001', { kanal: 'whatsapp', alici: '+905321234567' });
+    const l = await izle.bekle((x) => x[0]?.gonderimler.length === 2);
+    izle.birak();
+    expect(l.map((t) => t.no)).toEqual(['TKL-2026-0001', 'TKL-2026-0002']);
+    expect(l[0].form).toEqual(form);
+    expect(l[0].gonderimler.map((g) => [g.kanal, g.kim])).toEqual([['eposta', UYE], ['whatsapp', SAHIP]]);
+    expect(l[0].gonderimler[0].zaman).toBeInstanceOf(Date);
+
+    await a.depo.paylasimKaydet('AbCdEfGhIjKlMnOpQrStUv', { no: 'TKL-2026-0001', gecerlilik: '2027-01-10', veri: '{"firma":"Makas"}' });
+    const url = `http://${FIRESTORE.host}:${FIRESTORE.port}/v1/projects/${PROJE}/databases/(default)/documents/paylasimlar/AbCdEfGhIjKlMnOpQrStUv`;
+    const acik = await (await fetch(url)).json();
+    expect(acik.fields).toMatchObject({ no: { stringValue: 'TKL-2026-0001' }, veri: { stringValue: '{"firma":"Makas"}' } });
+    expect(JSON.stringify(acik)).not.toContain('ornek.example');
+    await a.depo.paylasimSil('AbCdEfGhIjKlMnOpQrStUv');
+    expect((await fetch(url)).status).toBe(404);
+  });
+
+  it('gönderen adresi ayarlarla birlikte ekibe ulaşır', async () => {
+    const izle = sonDeger((cb) => b.depo.ayarlariDinle(cb));
+    await a.depo.ayarlariKaydet({ ajans: { ad: 'A' }, teklif: {}, mesaj: {}, gonderim: { eposta: 'ajans@ornek.example' } });
+    expect(await izle.bekle((x) => x?.gonderim)).toEqual({ ajans: { ad: 'A' }, teklif: {}, mesaj: {}, gonderim: { eposta: 'ajans@ornek.example' } });
+    izle.birak();
   });
 });
 

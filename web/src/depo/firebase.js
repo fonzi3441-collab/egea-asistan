@@ -1,9 +1,21 @@
 // Firebase deposu: Google girişi, erişim denetimi (izinliler), takip/ayar/ekip/tarama/teklif verileri.
 // Yazılan her belge firebase/firestore.rules.sablon kurallarına uyar (emülatörde test edilir).
 import { initializeApp } from 'firebase/app';
-import { getAuth, getRedirectResult, GoogleAuthProvider, onAuthStateChanged, signInWithPopup, signInWithRedirect, signOut } from 'firebase/auth';
+import {
+  browserPopupRedirectResolver,
+  getAuth,
+  getRedirectResult,
+  GoogleAuthProvider,
+  initializeAuth,
+  inMemoryPersistence,
+  onAuthStateChanged,
+  signInWithPopup,
+  signInWithRedirect,
+  signOut,
+} from 'firebase/auth';
 import {
   addDoc,
+  arrayUnion,
   collection,
   deleteDoc,
   doc,
@@ -20,15 +32,20 @@ import {
   serverTimestamp,
   setDoc,
   Timestamp,
+  updateDoc,
+  writeBatch,
 } from 'firebase/firestore';
+import { ayarNesnesi } from '../lib/ayarlar.js';
+import { hareketDogrula } from '../lib/muhasebe.js';
+import { musteriDogrula } from '../lib/musteri.js';
 import { ekipEpostasi, takipGuncelle, teklifNumarasi } from '../lib/takip.js';
+import { gmailGonderici } from './gmail.js';
 
 const TAHMINI = { serverTimestamps: 'estimate' }; // sunucu zamanı henüz yazılmadıysa yerel tahmin
 
 const izinHatasi = (h) => h?.code === 'permission-denied';
 const tarihe = (v) => (v && typeof v.toDate === 'function' ? v.toDate() : (v ?? null));
 const sade = (x) => JSON.parse(JSON.stringify(x ?? {})); // undefined alanlar Firestore'a gitmez
-const ayarNesnesi = (d) => ({ ajans: d.ajans ?? {}, teklif: d.teklif ?? {}, mesaj: d.mesaj ?? {} });
 const takipNesnesi = (d) => ({
   durum: d.durum,
   not: d.not ?? '',
@@ -38,6 +55,36 @@ const takipNesnesi = (d) => ({
   gecmis: (d.gecmis ?? []).map((g) => ({ durum: g.durum, kim: g.kim, zaman: tarihe(g.zaman) })),
 });
 
+const teklifNesnesi = (d) => ({ ...d, zaman: tarihe(d.zaman), gonderimler: (d.gonderimler ?? []).map((g) => ({ ...g, zaman: tarihe(g.zaman) })) });
+
+const GMAIL_IZNI = 'https://www.googleapis.com/auth/gmail.send'; // yalnız gönderme: gelen kutusu okunamaz
+
+/** Teklif gönderilecek Google hesabı için ikinci bir oturum: uygulamadaki girişi değiştirmez, diske yazılmaz.
+ *  hazirla() ekran açılınca çağrılır; pencere tıklama anında beklemeden açılsın (engellenmesin) diye. */
+function gondericiPenceresi(yapilandirma) {
+  let ikinci = null;
+  const hazirla = () => {
+    ikinci ??= initializeAuth(initializeApp(yapilandirma, 'gonderici'), {
+      persistence: inMemoryPersistence,
+      popupRedirectResolver: browserPopupRedirectResolver,
+    });
+    return ikinci;
+  };
+  return {
+    hazirla: () => void hazirla(),
+    async pencereAc(eposta) {
+      const auth = hazirla();
+      const saglayici = new GoogleAuthProvider();
+      saglayici.addScope(GMAIL_IZNI);
+      saglayici.setCustomParameters(eposta ? { login_hint: eposta } : { prompt: 'select_account' });
+      const sonuc = await signInWithPopup(auth, saglayici);
+      const jeton = GoogleAuthProvider.credentialFromResult(sonuc)?.accessToken ?? '';
+      signOut(auth).catch(() => {});
+      return { eposta: sonuc.user.email ?? '', jeton };
+    },
+  };
+}
+
 function kuruluUygulama() {
   return globalThis.matchMedia?.('(display-mode: standalone)').matches || globalThis.navigator?.standalone === true;
 }
@@ -45,14 +92,18 @@ function kuruluUygulama() {
 /** Üretim: Hosting'in verdiği yapılandırmayla kurulur. authDomain sayfanın kendi alan adıdır; böylece
  *  Safari ve telefonlarda yönlendirmeli giriş üçüncü taraf çerez engeline takılmaz. */
 export function firebaseIleKur(yapilandirma) {
-  const app = initializeApp({ ...yapilandirma, authDomain: globalThis.location.host });
+  const y = { ...yapilandirma, authDomain: globalThis.location.host };
+  const app = initializeApp(y);
   const auth = getAuth(app);
   const db = initializeFirestore(app, { localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }) });
-  return firebaseDeposu({ auth, db, yonlendirme: getRedirectResult(auth) });
+  const pencere = gondericiPenceresi(y);
+  const eposta = { hazirla: pencere.hazirla, ...gmailGonderici({ pencereAc: pencere.pencereAc, projeId: y.projectId }) };
+  return firebaseDeposu({ auth, db, yonlendirme: getRedirectResult(auth), eposta });
 }
 
-/** auth ve db dışarıdan verilir (testlerde emülatöre bağlı örnekler). yonlendirme: getRedirectResult sözü. */
-export function firebaseDeposu({ auth, db, yonlendirme = null }) {
+/** auth ve db dışarıdan verilir (testlerde emülatöre bağlı örnekler). yonlendirme: getRedirectResult sözü;
+ *  eposta: Gmail göndericisi (gmail.js). */
+export function firebaseDeposu({ auth, db, yonlendirme = null, eposta = null }) {
   let girisHatasi = null;
   yonlendirme?.catch((h) => {
     girisHatasi = `Google girişi tamamlanamadı (${h?.code ?? h?.message ?? 'bilinmeyen hata'}).`;
@@ -223,5 +274,60 @@ export function firebaseDeposu({ auth, db, yonlendirme = null }) {
       const t = sade(teklif);
       await setDoc(doc(db, 'teklifler', t.no), { ...t, kim: benim(), zaman: serverTimestamp() });
     },
+    /** Son gönderilen başta olmak üzere teklifler. */
+    teklifleriDinle(cb) {
+      return onSnapshot(query(collection(db, 'teklifler'), orderBy('zaman', 'desc'), limit(1000)), (qs) => cb(qs.docs.map((d) => teklifNesnesi(d.data(TAHMINI)))));
+    },
+    async teklifGonderimi(no, { kanal, alici }) {
+      const kim = benim();
+      await updateDoc(doc(db, 'teklifler', no), {
+        gonderimler: arrayUnion({ kanal, alici, kim, zaman: Timestamp.now() }), // dizi içinde sunucu saati yazılamaz
+        kim,
+        zaman: serverTimestamp(),
+      });
+    },
+
+    musterileriDinle(cb) {
+      return onSnapshot(collection(db, 'musteriler'), (qs) => {
+        cb(new Map(qs.docs.map((d) => {
+          const v = d.data(TAHMINI);
+          return [d.id, { ...v, guncelleme: tarihe(v.guncelleme) }];
+        })));
+      });
+    },
+    async musteriKaydet(id, musteri) {
+      await setDoc(doc(db, 'musteriler', id), { ...musteriDogrula(musteri), guncelleyen: benim(), guncelleme: serverTimestamp() });
+    },
+    async musteriSil(id) {
+      await deleteDoc(doc(db, 'musteriler', id));
+    },
+
+    hareketleriDinle(cb) {
+      return onSnapshot(collection(db, 'hareketler'), (qs) => {
+        cb(qs.docs.map((d) => {
+          const { guncelleyen, guncelleme, ...h } = d.data();
+          return { id: d.id, ...h };
+        }));
+      });
+    },
+    /** Hepsi birlikte yazılır ya da hiçbiri yazılmaz (ödeme planı yarım kalmaz). */
+    async hareketleriYaz({ yaz = [], sil = [] }) {
+      if (!yaz.length && !sil.length) return;
+      const kim = benim();
+      const toplu = writeBatch(db);
+      for (const h of yaz) toplu.set(doc(db, 'hareketler', h.id), { ...hareketDogrula(h), guncelleyen: kim, guncelleme: serverTimestamp() });
+      for (const id of sil) toplu.delete(doc(db, 'hareketler', id));
+      await toplu.commit();
+    },
+
+    /** Müşterinin linkten açacağı teklif sayfası. Belgede yazanın adı ya da e-postası bulunmaz. */
+    async paylasimKaydet(id, belge) {
+      await setDoc(doc(db, 'paylasimlar', id), { ...belge, olusturma: serverTimestamp() });
+    },
+    async paylasimSil(id) {
+      await deleteDoc(doc(db, 'paylasimlar', id));
+    },
+
+    eposta,
   };
 }

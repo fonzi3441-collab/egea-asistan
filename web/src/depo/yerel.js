@@ -1,5 +1,8 @@
 // Yerel mod: giriş yok, veriler bu tarayıcının localStorage'ında durur. Yalnız geliştirmede ve VITE_YEREL=1 ile
 // derlenen test sürümünde kullanılır; üretimde Firebase yapılandırması yoksa uygulama hata gösterir.
+import { ayarNesnesi } from '../lib/ayarlar.js';
+import { hareketDogrula } from '../lib/muhasebe.js';
+import { musteriDogrula } from '../lib/musteri.js';
 import { ekipEpostasi, takipGuncelle, teklifNumarasi } from '../lib/takip.js';
 
 const ON = 'isletme-radari:';
@@ -8,7 +11,7 @@ const TARAMA_SINIRI = 200;
 
 const tarih = (v) => (v ? new Date(v) : null);
 const takipNesnesi = (t) => ({ ...t, guncelleme: tarih(t.guncelleme), gecmis: (t.gecmis ?? []).map((g) => ({ ...g, zaman: tarih(g.zaman) })) });
-const ayarNesnesi = (a) => ({ ajans: a?.ajans ?? {}, teklif: a?.teklif ?? {}, mesaj: a?.mesaj ?? {} });
+const teklifNesnesi = (t) => ({ ...t, zaman: tarih(t.zaman), gonderimler: (t.gonderimler ?? []).map((g) => ({ ...g, zaman: tarih(g.zaman) })) });
 
 export function yerelDepo({ depolama = globalThis.localStorage, saat = () => new Date() } = {}) {
   const oku = (ad, varsayilan) => {
@@ -17,7 +20,6 @@ export function yerelDepo({ depolama = globalThis.localStorage, saat = () => new
   };
   const yaz = (ad, deger) => depolama.setItem(ON + ad, JSON.stringify(deger));
 
-  const dinleyiciler = { takip: new Set(), ayar: new Set(), ekip: new Set() };
   const goruntu = {
     takip: () => new Map(Object.entries(oku('takip', {})).map(([id, t]) => [id, takipNesnesi(t)])),
     ayar: () => {
@@ -30,7 +32,11 @@ export function yerelDepo({ depolama = globalThis.localStorage, saat = () => new
         .map((u) => ({ ...u, tarih: tarih(u.tarih) }))
         .sort((a, b) => a.eposta.localeCompare(b.eposta)),
     ],
+    musteriler: () => new Map(Object.entries(oku('musteriler', {})).map(([id, m]) => [id, { ...m, guncelleme: tarih(m.guncelleme) }])),
+    hareketler: () => Object.entries(oku('hareketler', {})).map(([id, h]) => ({ id, ...h })),
+    teklifler: () => oku('teklifler', []).map(teklifNesnesi).sort((a, b) => b.zaman - a.zaman),
   };
+  const dinleyiciler = Object.fromEntries(Object.keys(goruntu).map((tur) => [tur, new Set()]));
   const dinle = (tur, cb) => {
     dinleyiciler[tur].add(cb);
     cb(goruntu[tur]());
@@ -98,8 +104,48 @@ export function yerelDepo({ depolama = globalThis.localStorage, saat = () => new
       yaz('sayac', { yil, son });
       return teklifNumarasi(yil, son);
     },
+    teklifleriDinle: (cb) => dinle('teklifler', cb),
     async teklifKaydet(teklif) {
       yaz('teklifler', [...oku('teklifler', []), { ...JSON.parse(JSON.stringify(teklif)), kim: KULLANICI.eposta, zaman: saat().toISOString() }]);
+      bildir('teklifler');
     },
+    async teklifGonderimi(no, { kanal, alici }) {
+      const zaman = saat().toISOString();
+      const ekle = (t) => ({ ...t, gonderimler: [...(t.gonderimler ?? []), { kanal, alici, kim: KULLANICI.eposta, zaman }], zaman });
+      yaz('teklifler', oku('teklifler', []).map((t) => (t.no === no ? ekle(t) : t)));
+      bildir('teklifler');
+    },
+
+    musterileriDinle: (cb) => dinle('musteriler', cb),
+    async musteriKaydet(id, musteri) {
+      yaz('musteriler', { ...oku('musteriler', {}), [id]: { ...musteriDogrula(musteri), guncelleyen: KULLANICI.eposta, guncelleme: saat().toISOString() } });
+      bildir('musteriler');
+    },
+    async musteriSil(id) {
+      const { [id]: _, ...kalan } = oku('musteriler', {});
+      yaz('musteriler', kalan);
+      bildir('musteriler');
+    },
+
+    hareketleriDinle: (cb) => dinle('hareketler', cb),
+    async hareketleriYaz({ yaz: yazilacak = [], sil = [] }) {
+      if (!yazilacak.length && !sil.length) return;
+      const yeniler = yazilacak.map((h) => [h.id, hareketDogrula(h)]); // biri bozuksa hiçbiri yazılmaz
+      const hepsi = { ...oku('hareketler', {}), ...Object.fromEntries(yeniler) };
+      for (const id of sil) delete hepsi[id];
+      yaz('hareketler', hepsi);
+      bildir('hareketler');
+    },
+
+    /** Müşterinin teklif sayfası (teklif.html) yerel modda bu kaydı okur. */
+    async paylasimKaydet(id, belge) {
+      yaz('paylasimlar', { ...oku('paylasimlar', {}), [id]: belge });
+    },
+    async paylasimSil(id) {
+      const { [id]: _, ...kalan } = oku('paylasimlar', {});
+      yaz('paylasimlar', kalan);
+    },
+
+    eposta: null, // yerel modda Google hesabı bağlanmaz; ekran Gmail penceresini önerir
   };
 }

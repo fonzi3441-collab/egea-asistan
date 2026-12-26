@@ -32,6 +32,12 @@ service cloud.firestore {
     function kisaAlan(m, k) {
       return !(k in m) || m[k] == null || yazi(m[k], 200);
     }
+    function gun(v) {
+      return v is string && v.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$');
+    }
+    function tamsayi(v, en, encok) {
+      return v is int && v >= en && v <= encok;
+    }
     function benYazdim(alan) {
       return request.resource.data[alan] == eposta();
     }
@@ -58,10 +64,11 @@ service cloud.firestore {
     // ---- Ajans ayarları --------------------------------------------------------------------------------
     function gecerliAyar() {
       let d = request.resource.data;
-      return d.keys().hasOnly(['ajans', 'teklif', 'mesaj', 'guncelleyen', 'guncelleme'])
+      return d.keys().hasOnly(['ajans', 'teklif', 'mesaj', 'gonderim', 'guncelleyen', 'guncelleme'])
         && d.ajans is map && d.ajans.size() <= 20
         && d.teklif is map && d.teklif.size() <= 20
         && d.mesaj is map && d.mesaj.size() <= 10
+        && (!('gonderim' in d) || (d.gonderim is map && d.gonderim.size() <= 5))
         && benYazdim('guncelleyen')
         && simdi('guncelleme');
     }
@@ -73,8 +80,8 @@ service cloud.firestore {
     // ---- Takip -----------------------------------------------------------------------------------------
     function gecerliOzet(o) {
       return o is map
-        && o.keys().hasOnly(['ad', 'sektor', 'tel', 'ilce', 'mahalle', 'il'])
-        && kisaAlan(o, 'ad') && kisaAlan(o, 'sektor') && kisaAlan(o, 'tel')
+        && o.keys().hasOnly(['ad', 'sektor', 'tel', 'eposta', 'ilce', 'mahalle', 'il'])
+        && kisaAlan(o, 'ad') && kisaAlan(o, 'sektor') && kisaAlan(o, 'tel') && kisaAlan(o, 'eposta')
         && kisaAlan(o, 'ilce') && kisaAlan(o, 'mahalle') && kisaAlan(o, 'il');
     }
     function gecerliTakip(id) {
@@ -117,6 +124,7 @@ service cloud.firestore {
       return id.matches('^TKL-[0-9]{4}-[0-9]{4,6}$')
         && d.size() <= 40
         && d.no == id
+        && (!('gonderimler' in d) || (d.gonderimler is list && d.gonderimler.size() <= 200))
         && benYazdim('kim')
         && simdi('zaman');
     }
@@ -136,6 +144,75 @@ service cloud.firestore {
     match /sayaclar/teklif {
       allow read: if izinli();
       allow create, update: if izinli() && gecerliSayac();
+    }
+
+    // ---- Müşterinin linkten açtığı teklif ---------------------------------------------------------------
+    // Kimliği bilen tek belgeyi okur; belgeler listelenemez. Gönderilen teklif sonradan değiştirilemez, yalnız
+    // kaldırılabilir. Belgede yazanın e-postası bulunmaz (hasOnly).
+    function gecerliPaylasim(id) {
+      let d = request.resource.data;
+      return id.matches('^[0-9A-Za-z]{22}$')
+        && d.keys().hasOnly(['no', 'gecerlilik', 'veri', 'olusturma'])
+        && d.no.matches('^TKL-[0-9]{4}-[0-9]{4,6}$')
+        && gun(d.gecerlilik)
+        && yazi(d.veri, 100000)
+        && simdi('olusturma');
+    }
+    match /paylasimlar/{id} {
+      allow get: if true;
+      allow create: if izinli() && gecerliPaylasim(id);
+      allow delete: if izinli();
+    }
+
+    // ---- Kazanılan müşteriler ---------------------------------------------------------------------------
+    function gecerliSozlesme(s) {
+      return s is map
+        && s.keys().hasOnly(['donem', 'baslangic', 'bitis', 'sureAy', 'paketAdi', 'teklifNo', 'kapsam', 'kurulum', 'taksit',
+                             'aylik', 'odemeGunu', 'kdv', 'kdvOrani'])
+        && tamsayi(s.donem, 1, 100)
+        && gun(s.baslangic) && gun(s.bitis) && s.bitis >= s.baslangic
+        && tamsayi(s.sureAy, 0, 120)
+        && yazi(s.paketAdi, 100) && yazi(s.teklifNo, 20) && yazi(s.kapsam, 2000)
+        && tamsayi(s.kurulum, 0, 100000000000) && tamsayi(s.aylik, 0, 100000000000)
+        && tamsayi(s.taksit, 1, 36) && tamsayi(s.odemeGunu, 1, 31)
+        && s.kdv in ['haric', 'dahil', 'yok'] && tamsayi(s.kdvOrani, 0, 100);
+    }
+    function gecerliMusteri(id) {
+      let d = request.resource.data;
+      return id.matches('^[0-9A-Za-z_-]{1,64}$')
+        && d.keys().hasOnly(['ozet', 'sozlesme', 'dipnot', 'kazanma', 'guncelleyen', 'guncelleme'])
+        && gecerliOzet(d.ozet)
+        && (d.sozlesme == null || gecerliSozlesme(d.sozlesme))
+        && yazi(d.dipnot, 4000)
+        && gun(d.kazanma)
+        && benYazdim('guncelleyen')
+        && simdi('guncelleme');
+    }
+    match /musteriler/{id} {
+      allow read, delete: if izinli();
+      allow create, update: if izinli() && gecerliMusteri(id);
+    }
+
+    // ---- Gelir-gider defteri (ödeme planı dahil); tutar kuruş, tam sayı ----------------------------------
+    function gecerliHareket(id) {
+      let d = request.resource.data;
+      return id.matches('^[0-9A-Za-z_-]{1,100}$')
+        && d.keys().hasOnly(['tur', 'durum', 'tutar', 'vade', 'odemeTarihi', 'yontem', 'kategori', 'aciklama', 'kdvOrani',
+                             'musteriId', 'musteriAd', 'kaynak', 'guncelleyen', 'guncelleme'])
+        && d.tur in ['gelir', 'gider']
+        && tamsayi(d.tutar, 1, 100000000000)
+        && gun(d.vade)
+        && ((d.durum == 'bekliyor' && d.odemeTarihi == '') || (d.durum == 'odendi' && gun(d.odemeTarihi)))
+        && yazi(d.yontem, 40) && yazi(d.kategori, 40) && yazi(d.aciklama, 500)
+        && tamsayi(d.kdvOrani, 0, 100)
+        && yazi(d.musteriId, 64) && yazi(d.musteriAd, 200)
+        && d.kaynak in ['plan', 'kalan', 'elle']
+        && benYazdim('guncelleyen')
+        && simdi('guncelleme');
+    }
+    match /hareketler/{id} {
+      allow read, delete: if izinli();
+      allow create, update: if izinli() && gecerliHareket(id);
     }
 
     // Başka her yol kapalıdır (kural yoksa erişim yoktur).

@@ -138,6 +138,88 @@ describe('yerel depo', () => {
   });
 });
 
+describe('yerel depo: müşteri, hareket, teklif gönderimi', () => {
+  let depolama;
+  let zaman;
+  let depo;
+  const izle = (ad) => {
+    const l = [];
+    depo[ad]((x) => l.push(x));
+    return l;
+  };
+  const SOZLESME = {
+    donem: 1, baslangic: '2026-12-26', bitis: '2027-12-25', sureAy: 12, paketAdi: 'Profesyonel', teklifNo: '', kapsam: '', kurulum: 1000000, taksit: 2,
+    aylik: 79000, odemeGunu: 5, kdv: 'haric', kdvOrani: 20,
+  };
+  const hareket = (ek = {}) => ({ id: 'h1', tur: 'gelir', durum: 'bekliyor', tutar: 5000, vade: '2027-01-05', kategori: 'aylik', aciklama: 'Ocak', kdvOrani: 20, musteriId: 'x1', musteriAd: 'Makas', kaynak: 'plan', ...ek });
+
+  beforeEach(() => {
+    depolama = bellekDepolama();
+    zaman = new Date('2026-12-26T10:00:00Z');
+    depo = yerelDepo({ depolama, saat: () => zaman });
+  });
+
+  it('takip özeti e-postayı da saklar; Olumlu geçerli bir durumdur', async () => {
+    const l = izle('takipleriDinle');
+    await depo.takipKaydet('x1', { durum: 'olumlu', not: '' }, { ...OZET, eposta: 'makas@ornek.example' });
+    expect(l.at(-1).get('x1')).toMatchObject({ durum: 'olumlu', ozet: { ...OZET, eposta: 'makas@ornek.example' } });
+  });
+
+  it('gönderen adresi ayarlarla birlikte saklanır; eski ayarın biçimi değişmez', async () => {
+    const l = izle('ayarlariDinle');
+    await depo.ayarlariKaydet({ ajans: { ad: 'A' }, gonderim: { eposta: 'ajans@ornek.example' } });
+    expect(l.at(-1)).toEqual({ ajans: { ad: 'A' }, teklif: {}, mesaj: {}, gonderim: { eposta: 'ajans@ornek.example' } });
+    await depo.ayarlariKaydet({ ajans: { ad: 'A' } });
+    expect(l.at(-1)).toEqual({ ajans: { ad: 'A' }, teklif: {}, mesaj: {} });
+  });
+
+  it('müşteri kaydedilir, sözleşmesiz de olabilir, silinir; bozuk sözleşme reddedilir', async () => {
+    const l = izle('musterileriDinle');
+    expect(l[0].size).toBe(0);
+    await depo.musteriKaydet('x1', { ozet: OZET, sozlesme: SOZLESME, dipnot: 'Logo bekleniyor', kazanma: '2026-12-26', fazla: 1 });
+    expect(l.at(-1).get('x1')).toEqual({ ozet: OZET, sozlesme: SOZLESME, dipnot: 'Logo bekleniyor', kazanma: '2026-12-26', guncelleyen: 'yerel', guncelleme: zaman });
+    await depo.musteriKaydet('x2', { ozet: { ad: 'Elle' }, sozlesme: null, dipnot: '', kazanma: '2026-12-26' });
+    expect(l.at(-1).size).toBe(2);
+    await expect(depo.musteriKaydet('x2', { ozet: {}, sozlesme: { ...SOZLESME, bitis: '2026-01-01' }, dipnot: '', kazanma: '2026-12-26' })).rejects.toThrow(/Bitiş tarihi/);
+    await expect(depo.musteriKaydet('x2', { ozet: {}, sozlesme: null, dipnot: 'a'.repeat(4001), kazanma: '2026-12-26' })).rejects.toThrow(/4000/);
+    await depo.musteriSil('x1');
+    expect([...l.at(-1).keys()]).toEqual(['x2']);
+  });
+
+  it('hareketler birlikte yazılır ve silinir; içlerinden biri bozuksa hiçbiri yazılmaz', async () => {
+    const l = izle('hareketleriDinle');
+    await depo.hareketleriYaz({ yaz: [hareket(), hareket({ id: 'h2', tutar: 7000 })] });
+    expect(l).toHaveLength(2);
+    expect(l.at(-1).map((h) => [h.id, h.tutar, h.odemeTarihi])).toEqual([['h1', 5000, ''], ['h2', 7000, '']]);
+    await expect(depo.hareketleriYaz({ yaz: [hareket({ id: 'h3' }), hareket({ id: 'h4', tutar: 0 })], sil: ['h1'] })).rejects.toThrow(/Tutarı yazın/);
+    expect(l.at(-1).map((h) => h.id)).toEqual(['h1', 'h2']);
+    await depo.hareketleriYaz({ yaz: [hareket({ id: 'h2', durum: 'odendi', odemeTarihi: '2027-01-04', yontem: 'nakit' })], sil: ['h1', 'yok'] });
+    expect(l.at(-1)).toEqual([expect.objectContaining({ id: 'h2', durum: 'odendi', odemeTarihi: '2027-01-04' })]);
+    const sayisi = l.length;
+    await depo.hareketleriYaz({});
+    expect(l).toHaveLength(sayisi);
+  });
+
+  it('teklif gönderimleri işlenir; teklifler en yeniden eskiye gelir', async () => {
+    const l = izle('teklifleriDinle');
+    await depo.teklifKaydet({ no: 'TKL-2026-0001', isletmeId: 'x1', gonderimler: [] });
+    zaman = new Date('2026-12-26T11:00:00Z');
+    await depo.teklifKaydet({ no: 'TKL-2026-0002', isletmeId: 'x1', gonderimler: [] });
+    expect(l.at(-1).map((t) => t.no)).toEqual(['TKL-2026-0002', 'TKL-2026-0001']);
+    zaman = new Date('2026-12-26T12:00:00Z');
+    await depo.teklifGonderimi('TKL-2026-0001', { kanal: 'eposta', alici: 'makas@ornek.example' });
+    expect(l.at(-1)[0]).toMatchObject({ no: 'TKL-2026-0001', zaman, gonderimler: [{ kanal: 'eposta', alici: 'makas@ornek.example', kim: 'yerel', zaman }] });
+  });
+
+  it('paylaşım sayfanın okuyacağı yere yazılır ve kaldırılır; yerel modda e-posta gönderici yoktur', async () => {
+    await depo.paylasimKaydet('Kimlik', { no: 'TKL-2026-0001', gecerlilik: '2027-01-10', veri: '{}' });
+    expect(JSON.parse(depolama.getItem('isletme-radari:paylasimlar'))).toEqual({ Kimlik: { no: 'TKL-2026-0001', gecerlilik: '2027-01-10', veri: '{}' } });
+    await depo.paylasimSil('Kimlik');
+    expect(JSON.parse(depolama.getItem('isletme-radari:paylasimlar'))).toEqual({});
+    expect(depo.eposta).toBeNull();
+  });
+});
+
 describe('depoOlustur', () => {
   const html = async () => ({ ok: true, status: 200, headers: new Headers({ 'content-type': 'text/html' }), json: async () => { throw new SyntaxError('html'); } });
   const yok = async () => ({ ok: false, status: 404, headers: new Headers(), json: async () => ({}) });

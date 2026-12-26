@@ -2,6 +2,7 @@
 import { ayAdi, ayAnahtari, ayEkle, ayGunu, ayKaydir, gunEkle, gunFarki, gunMi, sureMetni } from './gun.js';
 import { vadeSirasi } from './muhasebe.js';
 import { kdvEkle, KURUS_SINIRI, kurusMetni } from './para.js';
+import { takipOzeti } from './takip.js';
 
 export const KDV_SECENEKLERI = Object.freeze([
   { id: 'haric', ad: 'Bedelin üstüne eklenir' },
@@ -63,6 +64,13 @@ export function sozlesmeDogrula(s) {
     kdv: s.kdv,
     kdvOrani: s.kdvOrani,
   };
+}
+
+/** Depoya yazılacak müşteri: {ozet, sozlesme (yoksa null), dipnot, kazanma}. */
+export function musteriDogrula({ ozet, sozlesme = null, dipnot = '', kazanma }) {
+  if (dipnot.length > DIPNOT_SINIRI) throw new Error(`Dipnot en fazla ${DIPNOT_SINIRI} karakter olabilir.`);
+  if (!gunMi(kazanma)) throw new Error('Kazanıldığı tarihi seçin.');
+  return { ozet: takipOzeti(ozet), sozlesme: sozlesme && sozlesmeDogrula(sozlesme), dipnot, kazanma };
 }
 
 /** {id: 'yok'|'baslamadi'|'suruyor'|'bitiyor'|'bitti', ad, metin, oran (0-1 geçen süre)} */
