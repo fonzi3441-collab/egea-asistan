@@ -1,11 +1,11 @@
 // Kazanılan müşteri: sözleşme, ödeme planı ve toplamlar.
-import { ayAdi, ayAnahtari, ayEkle, ayGunu, ayKaydir, gunEkle, gunFarki, gunMi, sureMetni } from './gun.js';
+import { ayAdi, ayAnahtari, ayEkle, ayGunu, ayKaydir, gunEkle, gunFarki, gunMi, gunYaz, sureMetni } from './gun.js';
 import { vadeSirasi } from './muhasebe.js';
 import { kdvEkle, KURUS_SINIRI, kurusMetni } from './para.js';
 import { takipOzeti } from './takip.js';
 
 export const KDV_SECENEKLERI = Object.freeze([
-  { id: 'haric', ad: 'Bedelin üstüne eklenir' },
+  { id: 'haric', ad: 'Üstüne eklenir' },
   { id: 'dahil', ad: 'Bedele dahil' },
   { id: 'yok', ad: 'KDV yok' },
 ]);
@@ -13,6 +13,9 @@ export const DIPNOT_SINIRI = 4000;
 const BITIYOR_GUN = 30;
 
 export const sozlesmeBitisi = (baslangic, sureAy) => gunEkle(ayEkle(baslangic, sureAy), -1);
+
+/** İki gün arasındaki süre, en yakın aya yuvarlanmış (en az 1). */
+export const sureAyi = (baslangic, bitis) => Math.min(120, Math.max(1, Math.round((gunFarki(baslangic, bitis) + 1) / 30.4375)));
 
 /** Yeni sözleşme taslağı: bedeller son tekliften, KDV tekliften ya da ayarlardan gelir. */
 export function sozlesmeTaslagi({ teklif = null, ayar, bugun }) {
@@ -73,6 +76,13 @@ export function musteriDogrula({ ozet, sozlesme = null, dipnot = '', kazanma }) 
   return { ozet: takipOzeti(ozet), sozlesme: sozlesme && sozlesmeDogrula(sozlesme), dipnot, kazanma };
 }
 
+/** Müşterinin kartı. Henüz yazılmadıysa takip kaydından kurulur: özeti, notu ve "Kazanıldı" yapıldığı gün. */
+export function musteriKaydi({ musteri = null, takip = null, bugun }) {
+  if (musteri) return { ozet: musteri.ozet, sozlesme: musteri.sozlesme ?? null, dipnot: musteri.dipnot ?? '', kazanma: musteri.kazanma };
+  const kazanma = takip?.gecmis?.findLast((g) => g.durum === 'kazanildi')?.zaman;
+  return { ozet: takip?.ozet ?? {}, sozlesme: null, dipnot: takip?.not ?? '', kazanma: kazanma ? gunYaz(kazanma) : bugun };
+}
+
 /** {id: 'yok'|'baslamadi'|'suruyor'|'bitiyor'|'bitti', ad, metin, oran (0-1 geçen süre)} */
 export function sozlesmeDurumu(s, bugun) {
   if (!s) return { id: 'yok', ad: 'Sözleşme girilmedi', metin: 'Sözleşme bilgisi girilmedi', oran: 0 };
@@ -115,7 +125,7 @@ export function odemePlani(id, { ozet, sozlesme: s }) {
         tutar: i === s.taksit - 1 ? toplam - pay * (s.taksit - 1) : pay,
         vade: ayEkle(s.baslangic, i),
         kategori: 'kurulum',
-        aciklama: s.taksit === 1 ? 'Kurulum' : `Kurulum, ${i + 1}. taksit (${s.taksit} taksit)`,
+        aciklama: s.taksit === 1 ? 'Kurulum' : `Kurulum, ${i + 1}. taksit`,
       });
     }
   }
@@ -145,6 +155,19 @@ export function planFarki(mevcut, plan, onek) {
     }),
     sil: mevcut.filter((h) => h.kaynak === 'plan' && h.durum !== 'odendi' && h.id.startsWith(onek) && !yeni.has(h.id)).map((h) => h.id),
   };
+}
+
+/** Müşterinin henüz ödenmemiş gelir kayıtları. */
+export const bekleyenOdemeler = (hareketler, id) => hareketler.filter((h) => h.musteriId === id && h.tur === 'gelir' && h.durum !== 'odendi');
+
+/** Sözleşmesi olduğu hâlde o döneme ait bekleyen ödemesi kalmamış müşterinin yazılacak planı ({yaz, sil}); eksik yoksa
+ *  null. Listeden çıkarılırken bekleyenleri silinen müşteri geri alınınca olur. */
+export function eksikPlan(id, musteri, hareketler) {
+  if (!musteri.sozlesme) return null;
+  const onek = planOneki(id, musteri.sozlesme);
+  if (bekleyenOdemeler(hareketler, id).some((h) => h.id.startsWith(onek))) return null;
+  const fark = planFarki(hareketler.filter((h) => h.musteriId === id), odemePlani(id, musteri), onek);
+  return fark.yaz.length ? fark : null;
 }
 
 /** Müşterinin gelir kayıtları vade sırasıyla ve toplamları. */

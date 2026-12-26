@@ -186,6 +186,15 @@ describe('yerel depo: müşteri, hareket, teklif gönderimi', () => {
     expect([...l.at(-1).keys()]).toEqual(['x2']);
   });
 
+  it('kartın yalnız değişen bölümü yazılır: dipnot kaydedilirken başkasının girdiği sözleşme eskisine dönmez', async () => {
+    const l = izle('musterileriDinle');
+    const eski = { ozet: OZET, sozlesme: null, dipnot: '', kazanma: '2026-12-26' };
+    await depo.musteriKaydet('x1', eski);
+    await depo.musteriKaydet('x1', { ...eski, sozlesme: SOZLESME }, ['sozlesme']);
+    await depo.musteriKaydet('x1', { ...eski, dipnot: 'Logo bekleniyor' }, ['dipnot']);
+    expect(l.at(-1).get('x1')).toMatchObject({ ...eski, sozlesme: SOZLESME, dipnot: 'Logo bekleniyor', guncelleyen: 'yerel' });
+  });
+
   it('hareketler birlikte yazılır ve silinir; içlerinden biri bozuksa hiçbiri yazılmaz', async () => {
     const l = izle('hareketleriDinle');
     await depo.hareketleriYaz({ yaz: [hareket(), hareket({ id: 'h2', tutar: 7000 })] });

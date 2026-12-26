@@ -48,7 +48,7 @@ function Hesaplar({ sozluk, ek = '' }) {
 }
 
 /** Kartın iletişim satırı: başında türünü gösteren küçük simge. */
-function BilgiSatiri({ simge, soluk = false, children }) {
+export function BilgiSatiri({ simge, soluk = false, children }) {
   return (
     <li class={soluk ? 'soluk' : undefined}>
       <Simge ad={simge} kucuk />

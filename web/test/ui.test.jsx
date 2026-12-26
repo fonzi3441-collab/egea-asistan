@@ -14,6 +14,7 @@ import { AyarlarEkrani } from '../src/ui/AyarlarEkrani.jsx';
 import { GirisEkrani } from '../src/ui/GirisEkrani.jsx';
 import { IsletmeKarti } from '../src/ui/IsletmeKarti.jsx';
 import { sayfa } from '../src/ui/ortak.jsx';
+import { Bildirimler } from '../src/ui/parcalar.jsx';
 import { SektorCozumleri } from '../src/ui/SektorCozumleri.jsx';
 import { SonucEkrani } from '../src/ui/SonucEkrani.jsx';
 import { TakipEkrani } from '../src/ui/TakipEkrani.jsx';
@@ -172,6 +173,22 @@ describe('SonucEkrani', () => {
     fireEvent.change(within(screen.getAllByRole('article')[0]).getByLabelText('Takip durumu'), { target: { value: 'mesaj' } });
     const ilk = sonuc.kayitlar.filter((k) => !k.w)[0];
     expect(d.takipKaydet).toHaveBeenCalledWith(ilk.id, { durum: 'mesaj', not: '' }, expect.objectContaining({ ad: guzelAd(ilk.ad), tel: '+905321234567', ilce: 'Bornova' }));
+  });
+
+  it('Olumlu ya da Kazanıldı yapılan işletmenin hangi ekrana geçtiği söylenir', async () => {
+    const sonuc = sonucYap(1);
+    render(
+      <>
+        <SonucEkrani sonuc={sonuc} ayar={AYAR} takipler={new Map()} depo={depo()} />
+        <Bildirimler />
+      </>,
+    );
+    fireEvent.change(screen.getByLabelText('Takip durumu'), { target: { value: 'arandi' } });
+    expect(screen.queryByText(/bölümüne geçti/)).toBeNull();
+    fireEvent.change(screen.getByLabelText('Takip durumu'), { target: { value: 'kazanildi' } });
+    expect(screen.getByText('İşletme 0, Kazanılan bölümüne geçti.')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Göster' }));
+    expect(window.location.hash).toBe(`#/musteri/${sonuc.kayitlar[0].id}`);
   });
 
   it('teklif gönderirken elle yazılan adres, sonradan karttan durum değişince silinmez', () => {
@@ -354,7 +371,7 @@ describe('Sektör çözümleri, takip ve ayarlar', () => {
     const ozet = { ad: 'Makas Erkek Kuaförü', sektor: 'berber', tel: '+905321234567', ilce: 'Bornova', mahalle: 'Kazımdirik', il: 'İzmir' };
     const takipler = new Map([
       ['x1', { durum: 'arandi', not: 'Akşam ara', ozet, guncelleyen: 'deniz@ornek.example', guncelleme: new Date(2026, 11, 18, 10, 0), gecmis: [] }],
-      ['x2', { durum: 'kazanildi', not: '', ozet: { ...ozet, ad: 'Lezzet Kebap' }, guncelleyen: 'deniz@ornek.example', guncelleme: new Date(2026, 11, 17, 9, 0), gecmis: [] }],
+      ['x2', { durum: 'olumsuz', not: '', ozet: { ...ozet, ad: 'Lezzet Kebap' }, guncelleyen: 'deniz@ornek.example', guncelleme: new Date(2026, 11, 17, 9, 0), gecmis: [] }],
     ]);
     const depo = { takipKaydet: vi.fn(async () => {}) };
     render(<TakipEkrani takipler={takipler} depo={depo} ayar={AYAR} />);
@@ -540,12 +557,40 @@ describe('Uygulama', () => {
     expect(istekler.filter((u) => u.includes('/ilce/'))).toHaveLength(1); // yalnız kendi ilçesinin dosyası okunur
   });
 
+  it('sayfa teklif ekranında yenilenirse geri linki işletmenin bulunduğu ekrana gider', async () => {
+    const tablo = [
+      ['gorusuldu', 'Takibe dön', '#/takip'],
+      ['olumlu', 'Olumlu listesine dön', '#/olumlu'],
+      ['kazanildi', 'Müşteri kartına dön', `#/musteri/${MAKAS}`],
+    ];
+    for (const [durum, ad, adres] of tablo) {
+      window.location.hash = `#/teklif/${MAKAS}`;
+      render(<Uygulama depo={depo(hazir, { takipler: new Map([[MAKAS, makasTakibi({ durum })]]) })} kaynak={fiksturKaynagi().kaynak} />);
+      expect((await screen.findByRole('link', { name: ad })).getAttribute('href')).toBe(adres);
+      cleanup();
+    }
+  });
+
+  it('kayıtlar gelmeden "yok" denmez', async () => {
+    let takipGeldi;
+    const d = { ...depo(hazir), takipleriDinle: (cb) => { takipGeldi = cb; return () => {}; } };
+    for (const [adres, bos] of [['#/takip', /Süren görüşme yok/], ['#/olumlu', /Olumlu dönen işletme yok/], ['#/kazanilan', /Henüz kazanılan müşteri yok/], ['#/musteri/x', /bulunamadı/]]) {
+      window.location.hash = adres;
+      render(<Uygulama depo={d} kaynak={fiksturKaynagi().kaynak} />);
+      expect(await screen.findByText('Kayıtlar yükleniyor…')).toBeTruthy();
+      expect(screen.queryByText(bos)).toBeNull();
+      await act(async () => takipGeldi(new Map()));
+      expect(await screen.findByText(bos)).toBeTruthy();
+      cleanup();
+    }
+  });
+
   it('veride bulunamayan işletmeye de teklif verilir; takip bilgisi sonradan gelirse ekran kendiliğinden açılır', async () => {
     window.location.hash = '#/teklif/ffffffffffffffff';
     let takipGeldi;
     const d = { ...depo(hazir), takipleriDinle: (cb) => { takipGeldi = cb; return () => {}; } };
     render(<Uygulama depo={d} kaynak={fiksturKaynagi().kaynak} />);
-    expect(await screen.findByText(/Henüz tarama yok/)).toBeTruthy();
+    expect(await screen.findByText('Kayıtlar yükleniyor…')).toBeTruthy();
     await act(async () => takipGeldi(new Map([['ffffffffffffffff', makasTakibi()]])));
     expect(await screen.findByRole('heading', { level: 1, name: 'Makas Erkek Kuaförü için teklif' })).toBeTruthy();
     expect(document.querySelector('.teklif-belge').textContent).not.toMatch(/Mevcut Dijital Durumunuz/);

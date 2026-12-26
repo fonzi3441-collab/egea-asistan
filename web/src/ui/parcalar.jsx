@@ -146,9 +146,15 @@ export function bildir(metin, { tur = 'tamam', eylem = null } = {}) {
   for (const ekle of dinleyenler) ekle(b);
 }
 
-/** Yazma bağlantı gelince biter, ekran beklemez; olmazsa söylenir. */
+/** Yazma bağlantı gelince biter, ekran beklemez; olmazsa söylenir. Dönen söz: yazıldı mı. */
 export function arkadaYaz(soz, olmazsa) {
-  return Promise.resolve(soz).catch((h) => bildir(`${olmazsa}: ${h?.message || h}`, { tur: 'hata' }));
+  return Promise.resolve(soz).then(
+    () => true,
+    (h) => {
+      bildir(`${olmazsa}: ${h?.message || h}`, { tur: 'hata' });
+      return false;
+    },
+  );
 }
 
 function Bildirim({ b, kapat }) {

@@ -8,6 +8,7 @@ import '@fontsource/barlow-semi-condensed/latin-700.css';
 import '@fontsource/barlow-semi-condensed/latin-ext-700.css';
 import './stil/temel.css';
 import './stil/ekranlar.css';
+import './stil/kazanilan.css';
 import { render } from 'preact';
 import { registerSW } from 'virtual:pwa-register';
 import { depoOlustur } from './depo/index.js';

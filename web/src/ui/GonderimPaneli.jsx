@@ -323,7 +323,7 @@ export function OncekiTeklifler({ teklifler, koken, onLinkKapat }) {
             <div class="ot-ust">
               <b>{t.no}</b>
               <span class="soluk">{t.tarih}</span>
-              <span class="ot-fiyat">{`${t.paketAdi}: ${sayi(t.kurulum)} ${t.paraBirimi} + ${sayi(t.aylik)} / ay`}</span>
+              <span class="ot-fiyat">{`${t.paketAdi}: ${sayi(t.kurulum)} ${t.paraBirimi} + ${sayi(t.aylik)} ${t.paraBirimi} / ay`}</span>
             </div>
             {t.gonderimler?.length ? (
               <ul class="ot-gonderimler">

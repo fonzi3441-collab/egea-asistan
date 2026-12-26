@@ -52,6 +52,10 @@ export const ayAdi = (ay) => `${AYLAR[Number(ay.slice(5, 7)) - 1]} ${ay.slice(0,
 
 export const ayKisa = (ay) => AYLAR[Number(ay.slice(5, 7)) - 1].slice(0, 3);
 
+const EKLER = { 0: 'u', 1: 'i', 2: 'si', 3: 'ü', 4: 'ü', 5: 'i', 6: 'sı', 7: 'si', 8: 'i', 9: 'u' };
+/** Ayın günü iyelik ekiyle: 5 -> "5'i", 20 -> "20'si" ("her ayın 5'i"). */
+export const ayinGunu = (n) => `${n}'${n === 20 ? 'si' : EKLER[n % 10]}`;
+
 /** Başlangıç ve bitiş günü dahil süre: "12 ay", "11 ay 19 gün", "20 gün". Bitiş önceyse boş. */
 export function sureMetni(baslangic, bitis) {
   if (bitis < baslangic) return '';

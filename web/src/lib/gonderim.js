@@ -4,7 +4,7 @@ import { gunMetni } from './gun.js';
 import { durumCumlesi } from './mesaj.js';
 import { guzelAd, ilkBuyuk } from './metin.js';
 import { kurusMetni } from './para.js';
-import { telefon, telefonlar } from './telefon.js';
+import { telefon, telefonlar, whatsappLinki } from './telefon.js';
 
 /** İşletmeye teklif gönderilebilecek adresler: geçerli e-postalar ve cep numaraları (WhatsApp). ozet: takipteki özet;
  *  oraya elle yazılmış adres ve numara başa gelir. */
@@ -124,4 +124,16 @@ export function odemeHatirlatmasi({ hareket: h, ayar, bugun }) {
         : `Merhaba, ${para} tutarındaki ödemenizin${ne} günü ${gunMetni(h.vade)}. Şimdiden hatırlatmak istedim.`;
   const imza = [ayar.ajans.yetkili, ayar.ajans.ad].filter((x) => x && !yerTutucuMu(x)).join(', ');
   return imza ? `${metin}\n${imza}` : metin;
+}
+
+/** Hatırlatmayı açan link: cep numarası varsa WhatsApp, yoksa Gmail'in yazma penceresi. İkisi de yoksa null. */
+export function hatirlatmaLinki({ hareket, ozet, ayar, bugun }) {
+  const metin = odemeHatirlatmasi({ hareket, ayar, bugun });
+  const { cepler, epostalar } = kanallar(null, ozet);
+  if (cepler.length) return { kanal: 'whatsapp', adres: whatsappLinki(cepler[0], metin) };
+  if (!epostalar.length) return null;
+  return {
+    kanal: 'eposta',
+    adres: gmailLinki({ gonderen: ayar.gonderim?.eposta, alici: epostalar[0], konu: `Ödeme hatırlatması: ${kurusMetni(hareket.tutar)}`, metin }),
+  };
 }

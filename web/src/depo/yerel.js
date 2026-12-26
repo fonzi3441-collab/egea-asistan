@@ -122,8 +122,12 @@ export function yerelDepo({ depolama = globalThis.localStorage, saat = () => new
     },
 
     musterileriDinle: (cb) => dinle('musteriler', cb),
-    async musteriKaydet(id, musteri) {
-      yaz('musteriler', { ...oku('musteriler', {}), [id]: { ...musteriDogrula(musteri), guncelleyen: KULLANICI.eposta, guncelleme: saat().toISOString() } });
+    /** alanlar: kartın yalnız bu bölümleri yazılır (['dipnot'] gibi); kart daha önce yazılmış olmalı. */
+    async musteriKaydet(id, musteri, alanlar = null) {
+      const hepsi = oku('musteriler', {});
+      const yeni = musteriDogrula(musteri);
+      const kalan = alanlar ? Object.fromEntries(alanlar.map((a) => [a, yeni[a]])) : yeni;
+      yaz('musteriler', { ...hepsi, [id]: { ...(alanlar ? hepsi[id] : {}), ...kalan, guncelleyen: KULLANICI.eposta, guncelleme: saat().toISOString() } });
       bildir('musteriler');
     },
     async musteriSil(id) {

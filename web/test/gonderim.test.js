@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { ayarBirlestir, VARSAYILAN_AYAR } from '../src/lib/ayarlar.js';
 import { epostaMi, mailtoLinki, mimeMesaji } from '../src/lib/eposta.js';
 import {
-  fiyatOzeti, gmailLinki, kanallar, kisiselMesaj, odemeHatirlatmasi, teklifEpostasi, whatsappMetni, yerTutucular,
+  fiyatOzeti, gmailLinki, hatirlatmaLinki, kanallar, kisiselMesaj, odemeHatirlatmasi, teklifEpostasi, whatsappMetni, yerTutucular,
 } from '../src/lib/gonderim.js';
 import { teklifBaglami } from '../src/lib/teklif.js';
 import { indirimUygula, listeFiyatlari, teklifFormu } from '../src/lib/teklifForm.js';
@@ -97,6 +97,21 @@ describe('mesaj metinleri', () => {
     expect(m('2027-01-09')).toContain('05.01.2027 tarihli 948 TL ödemeniz (Aylık hizmet, Ocak 2027) henüz ulaşmadı.');
     expect(m('2027-01-09')).toContain('Ödediyseniz bu mesajı dikkate almayın');
     expect(odemeHatirlatmasi({ hareket: h, ayar: VARSAYILAN_AYAR, bugun: '2027-01-09' })).not.toContain('[');
+  });
+
+  it('hatırlatma cep varsa WhatsApp, yoksa e-posta ile gider; ikisi de yoksa link yok', () => {
+    const h = { tutar: 94800, vade: '2027-01-05', aciklama: '' };
+    const l = (ozet) => hatirlatmaLinki({ hareket: h, ozet, ayar: AYAR, bugun: '2027-01-05' });
+    const wa = l({ tel: '+905321234567', eposta: 'makas@ornek.example' });
+    expect(wa).toMatchObject({ kanal: 'whatsapp', adres: expect.stringMatching(/^https:\/\/wa\.me\/905321234567\?text=/) });
+    expect(decodeURIComponent(wa.adres.split('?text=')[1])).toBe('Merhaba, 948 TL tutarındaki ödemenizin günü bugün.\nDeniz Örnek, Ege Dijital');
+    const e = l({ tel: '+902324641006', eposta: 'makas@ornek.example' });
+    expect(e.kanal).toBe('eposta');
+    const u = new URL(e.adres);
+    expect(u.origin).toBe('https://mail.google.com');
+    expect(Object.fromEntries(u.searchParams)).toMatchObject({ to: 'makas@ornek.example', su: 'Ödeme hatırlatması: 948 TL', body: expect.stringContaining('günü bugün') });
+    expect(l({ tel: '+902324641006' })).toBeNull();
+    expect(l(undefined)).toBeNull();
   });
 
   it('doldurulmamış ajans bilgileri adıyla söylenir (teklifte yer tutucu görünmesin)', () => {

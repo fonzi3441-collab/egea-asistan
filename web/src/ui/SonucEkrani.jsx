@@ -13,6 +13,7 @@ import { telefonlar, tercihEdilen } from '../lib/telefon.js';
 import { topluYokla, yoklamayiUygula } from '../lib/yoklama.js';
 import { HaritaGorunumu } from './HaritaGorunumu.jsx';
 import { IsletmeKarti } from './IsletmeKarti.jsx';
+import { git, takibiYaz, teklifAdresi } from './islemler.js';
 import { dosyaIndir, Tabela } from './ortak.jsx';
 import { SektorCozumleri } from './SektorCozumleri.jsx';
 
@@ -20,7 +21,7 @@ const PARCA = 50;
 const BOS_SUZGEC = { sektor: '', oncelik: '', takip: '', cep: false, eposta: false, metin: '' };
 
 export const teklifeGit = (k) => {
-  window.location.hash = `#/teklif/${encodeURIComponent(k.id)}`;
+  git(teklifAdresi(k.id));
 };
 
 /** Sonu görünür olunca bir sonraki parçayı çizer; gözlemci yoksa yalnız düğme çalışır. */
@@ -270,7 +271,6 @@ export function SonucEkrani({
   const id = useId();
   const [sekme, setSekme] = useState('yok');
   const [suzgec, setSuzgec] = useState(BOS_SUZGEC);
-  const [hata, setHata] = useState('');
   const sekmeler = useRef({});
 
   const ek = useMemo(() => {
@@ -314,11 +314,7 @@ export function SonucEkrani({
     });
   }, [sekmeKayitlari, suzgec, suzgecli, takipler, ek]);
 
-  function onTakip(k, deger) {
-    setHata('');
-    // Firestore yazısı çevrimdışıyken bağlantı gelince biter; ekranı bekletmeyiz, dinleyici hemen günceller.
-    Promise.resolve(depo.takipKaydet(k.id, deger, kayitOzeti(k, takipler.get(k.id)?.ozet))).catch((h) => setHata(`Takip kaydedilemedi: ${h.message}`));
-  }
+  const onTakip = (k, deger) => takibiYaz(depo, k.id, { ...takipler.get(k.id), ozet: kayitOzeti(k, takipler.get(k.id)?.ozet) }, deger);
 
   function sekmeSec(ad) {
     setSekme(ad);
@@ -366,11 +362,6 @@ export function SonucEkrani({
       {!ajansAyarliMi(ayar) ? (
         <p class="uyari">
           Ajans bilgilerinizi girin: mesajlarda ve tekliflerde şimdilik "[Ajansınızın Adı]" yazıyor. <a href="#/ayarlar">Ayarlar</a>
-        </p>
-      ) : null}
-      {hata ? (
-        <p class="uyari uyari--hata" role="alert">
-          {hata}
         </p>
       ) : null}
 

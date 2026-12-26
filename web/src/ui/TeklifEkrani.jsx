@@ -14,6 +14,7 @@ import { isletmeTeklifleri, teklifBaglami, teklifGecerliMi, teklifOzeti, teklifT
 import { formDogrula, listeFiyatlari, teklifFormu } from '../lib/teklifForm.js';
 import { telefon, telefonlar, whatsappLinki } from '../lib/telefon.js';
 import { FiyatBolumu, GonderimSonucu, KanalBolumu, KosulBolumu, MesajBolumu, MusteriLinki, OncekiTeklifler } from './GonderimPaneli.jsx';
+import { linkiKapat } from './islemler.js';
 import { EkranBasligi, Simge, yeniSekme } from './ortak.jsx';
 import { arkadaYaz, bildir } from './parcalar.jsx';
 import { TeklifBelgesi } from './TeklifBelgesi.jsx';
@@ -46,9 +47,10 @@ function dugmeAdi({ epostaSecili, telSecili }) {
   return telSecili ? 'WhatsApp ile gönder' : 'Gönder';
 }
 
-/** teklifler: bütün teklif kayıtları; geri: {adres, ad} gelinen ekran; sekmeAc(adres) -> pencere açıldı mı. */
+/** teklifler: bütün teklif kayıtları; musteri: kazanılan müşterinin yazılmış kartı; geri: {adres, ad} gelinen ekran;
+ *  sekmeAc(adres) -> pencere açıldı mı. */
 export function TeklifEkrani({
-  kayit, ayar, depo, takip = null, teklifler = [], geri = SONUCA, bugun = gunYaz(), koken = window.location.origin, sekmeAc = yeniSekme,
+  kayit, ayar, depo, takip = null, musteri = null, teklifler = [], geri = SONUCA, bugun = gunYaz(), koken = window.location.origin, sekmeAc = yeniSekme,
 }) {
   const firma = guzelAd(kayit.ad);
   const oncekiler = useMemo(() => isletmeTeklifleri(teklifler, kayit.id), [teklifler, kayit.id]);
@@ -77,7 +79,8 @@ export function TeklifEkrani({
   const b = useMemo(() => (ayni ? baglam(ayni.no, teklifTarihi(ayni)) : baglam('Taslak', new Date())), [kayit, ayar, gorunen, ayni?.no, bugun]);
   const kayitli = Boolean(ayni) && ayni.kayitli !== false;
 
-  const adres = useMemo(() => adresler(kayit, takip?.ozet), [kayit, takip?.ozet]);
+  const ozet = musteri?.ozet ?? takip?.ozet;
+  const adres = useMemo(() => adresler(kayit, ozet), [kayit, ozet]);
   const [kimeTaslak, setKimeTaslak] = useState({});
   const ilkEposta = adres.epostalar[0] ?? '';
   const ilkCep = adres.cepler[0]?.gorunen ?? '';
@@ -173,17 +176,20 @@ export function TeklifEkrani({
     return t;
   }
 
-  /** Takipte "Teklif verildi" yapar; olumlu ya da kazanılmış işletme geri alınmaz, yalnız yeni adresi saklanır. */
+  /** Takipte "Teklif verildi" yapar; olumlu ya da kazanılmış işletme geri alınmaz, yalnız yeni adresi saklanır
+   *  (müşteri kartı varsa oraya). */
   function takibeYaz(no, { eposta = '', tel = '' } = {}) {
     if (takibeYazilan.current === no) return;
     takibeYazilan.current = no;
     const ileri = TEKLIFTEN_ILERI.includes(takip?.durum);
-    const eski = takip?.ozet ?? {};
-    if (ileri && (!eposta || eposta === eski.eposta) && (!tel || tel === eski.tel)) return;
-    arkadaYaz(
-      depo.takipKaydet(kayit.id, { durum: ileri ? takip.durum : 'teklif', not: takip?.not ?? '' }, kayitOzeti(kayit, { eposta: eposta || eski.eposta, tel: tel || eski.tel })),
-      'Takip durumu güncellenemedi',
-    );
+    const eski = ozet ?? {};
+    const yeni = { eposta: eposta || eski.eposta, tel: tel || eski.tel };
+    const degisti = yeni.eposta !== eski.eposta || yeni.tel !== eski.tel;
+    if (musteri && degisti) {
+      arkadaYaz(depo.musteriKaydet(kayit.id, { ...musteri, ozet: { ...musteri.ozet, ...yeni } }, ['ozet']), 'Yeni adres müşteri kartına yazılamadı');
+    }
+    if (ileri && (musteri || !degisti)) return;
+    arkadaYaz(depo.takipKaydet(kayit.id, { durum: ileri ? takip.durum : 'teklif', not: takip?.not ?? '' }, kayitOzeti(kayit, yeni)), 'Takip durumu güncellenemedi');
   }
 
   function isle({ no, kime: k }, kanal, alici) {
@@ -289,7 +295,7 @@ export function TeklifEkrani({
 
   function linkKapat(t) {
     if (yerel?.no === t.no) setYerel({ ...yerel, paylasimId: '' });
-    arkadaYaz(depo.paylasimKapat(t.no, t.paylasimId), 'Link kapatılamadı').then(() => bildir(`${t.no} linki kapatıldı.`));
+    linkiKapat(depo, t);
     setLink('');
   }
 

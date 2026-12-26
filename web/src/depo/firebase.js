@@ -295,8 +295,14 @@ export function firebaseDeposu({ auth, db, yonlendirme = null, eposta = null }) 
         })));
       });
     },
-    async musteriKaydet(id, musteri) {
-      await setDoc(doc(db, 'musteriler', id), { ...musteriDogrula(musteri), guncelleyen: benim(), guncelleme: serverTimestamp() });
+    /** alanlar: kartın yalnız bu bölümleri yazılır (['dipnot'] gibi), başkasının o sırada değiştirdiği bölüm geri
+     *  dönmez; kart daha önce yazılmış olmalı. */
+    async musteriKaydet(id, musteri, alanlar = null) {
+      await setDoc(
+        doc(db, 'musteriler', id),
+        { ...musteriDogrula(musteri), guncelleyen: benim(), guncelleme: serverTimestamp() },
+        alanlar ? { mergeFields: [...alanlar, 'guncelleyen', 'guncelleme'] } : {},
+      );
     },
     async musteriSil(id) {
       await deleteDoc(doc(db, 'musteriler', id));

@@ -1,0 +1,716 @@
+/* Takip, Olumlu, Kazanılan ve müşteri kartı: görüşme kartları, ödeme makbuzları, sözleşme çizgisi, dipnot. */
+
+/* ---------- Görüşme kartı (Takip ve Olumlu) ---------- */
+
+.gorusme {
+  position: relative;
+}
+
+.gorusme-ust {
+  display: grid;
+  gap: 0.6rem;
+}
+
+.son-teklif {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 0.6rem;
+  margin: 0.7rem 0 0;
+  padding: 0.55rem 0.85rem;
+  background: var(--emaye-tint);
+}
+
+.son-teklif.soluk {
+  background: none;
+  padding: 0;
+}
+
+.son-teklif dd > .soluk {
+  display: inline-block;
+}
+
+.son-teklif dt {
+  font-weight: 600;
+}
+
+.son-teklif dd {
+  margin: 0;
+}
+
+.takip-not .dugme-metin {
+  min-height: 32px;
+  padding: 0;
+}
+
+.gorusme > .takip-notu {
+  margin-top: 0.6rem;
+}
+
+.gorusme .kart-eylemler > .dugme--yesil {
+  grid-column: 1 / -1;
+  order: -1;
+}
+
+/* Yanında asıl iş varken "Teklif gönder" yarım kalmaz. */
+.gorusme .kart-eylemler > .dugme--yesil + .dugme {
+  grid-column: 1 / -1;
+}
+
+.gorusme-son {
+  margin: 0.7rem 0 0;
+}
+
+/* Kazanıldı: kaşe kartın ortasına iner, altındaki yazı soluklaşır. */
+.gorusme-damga {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+}
+
+.gorusme-damga .kase {
+  border-width: 5px;
+  border-radius: 11px;
+  font-size: 1.9rem;
+}
+
+.gorusme-damga .kase-ad {
+  font-size: 2.6rem;
+}
+
+.gorusme:has(> .gorusme-damga) > :not(.gorusme-damga) {
+  opacity: 0.25;
+  transition: opacity var(--orta);
+}
+
+@media (min-width: 700px) {
+  .gorusme-ust {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: start;
+    gap: 1.5rem;
+  }
+
+  .gorusme .kart-bilgi {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 1.5rem;
+  }
+}
+
+/* ---------- Ödeme makbuzu: solda koparılan koçan (gün), sağda ne ödemesi ve tutar ---------- */
+
+.makbuzlar {
+  container-type: inline-size;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.makbuz {
+  --koc: var(--emaye-tint);
+  --koc-yazi: var(--emaye);
+  position: relative;
+  display: grid;
+  grid-template-columns: 4rem minmax(0, 1fr);
+  background: var(--kagit);
+  border: 1px solid var(--cizgi);
+  border-left: 0;
+}
+
+.makbuz--gecikti {
+  --koc: var(--kirmizi);
+  --koc-yazi: #fff;
+}
+
+.makbuz--bugun {
+  --koc: var(--sari);
+  --koc-yazi: var(--murekkep);
+}
+
+.makbuz--yakin {
+  --koc: var(--sari-tint);
+  --koc-yazi: var(--sari-yazi);
+}
+
+.makbuz--odendi {
+  --koc: var(--yesil-tint);
+  --koc-yazi: var(--yesil);
+}
+
+/* Koçanın sağ kenarındaki beyaz noktalar yırtma çizgisidir. */
+.makbuz-kocan {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  margin: -1px 0;
+  padding: 0.45rem 0.35rem 0.5rem 0;
+  background:
+    radial-gradient(circle at 100% 50%, var(--kagit) 2.5px, transparent 3px) 100% 0 / 5px 9px repeat-y,
+    var(--koc);
+  color: var(--koc-yazi);
+  font-family: var(--baslik);
+  font-weight: 600;
+  line-height: 1.1;
+}
+
+.makbuz-kocan b {
+  font-size: 1.6rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.makbuz-yil {
+  font-size: 0.875rem;
+}
+
+.makbuz-ic {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 0 0.75rem;
+  padding: 0.6rem 0.8rem 0.65rem;
+}
+
+.makbuz-ne p,
+.makbuz-ic > p {
+  margin: 0;
+}
+
+.makbuz-ad {
+  font-weight: 600;
+  color: inherit;
+}
+
+.makbuz-durum {
+  color: var(--soluk);
+  font-size: 0.95rem;
+}
+
+.makbuz-durum .durum {
+  margin-top: 0.2rem;
+}
+
+.makbuz-tutar {
+  font-family: var(--baslik);
+  font-size: 1.35rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.makbuz-eylem {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.makbuz-eylem > .dugme {
+  flex: 1 1 auto;
+  margin-top: 0.55rem;
+}
+
+.makbuz--odendi .makbuz-ic {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+
+.makbuz--odendi .makbuz-ne {
+  grid-row: 1 / span 2;
+}
+
+.makbuz--odendi .makbuz-tutar {
+  grid-area: 1 / 2;
+  text-align: right;
+}
+
+.makbuz-kase {
+  grid-area: 2 / 2;
+  justify-self: end;
+  padding-top: 0.2rem;
+}
+
+.makbuz--odendi .makbuz-eylem > .dugme-metin {
+  min-height: 32px;
+  padding: 0;
+}
+
+/* Kaşe inince makbuz sarsılır, okunduktan sonra yerinden çekilir. */
+.makbuz--basiliyor {
+  animation:
+    sars 200ms 230ms ease-out,
+    cekil 280ms 1210ms ease-in forwards;
+}
+
+@keyframes cekil {
+  from {
+    max-height: 9rem;
+  }
+  to {
+    max-height: 0;
+    margin-bottom: -0.5rem;
+    opacity: 0;
+    transform: translateX(2.5rem);
+  }
+}
+
+.makbuz-devam {
+  margin-top: 0.2rem;
+}
+
+@container (min-width: 27rem) {
+  .makbuz-ic {
+    gap: 0 1rem;
+    padding: 0.7rem 1rem 0.75rem;
+  }
+
+  .makbuz-ne {
+    grid-row: 1 / span 2;
+  }
+
+  .makbuz-tutar {
+    grid-column: 2;
+    text-align: right;
+  }
+
+  .makbuz-eylem {
+    grid-column: 2;
+    justify-content: flex-end;
+  }
+
+  .makbuz-eylem > .dugme {
+    flex: none;
+    margin-top: 0.4rem;
+  }
+
+  .makbuz--odendi .makbuz-ic {
+    grid-template-columns: minmax(0, 1fr) auto minmax(6.5rem, auto);
+    align-items: center;
+  }
+
+  .makbuz--odendi .makbuz-kase {
+    grid-area: 1 / 2 / span 2;
+    padding: 0;
+  }
+
+  .makbuz--odendi .makbuz-tutar {
+    grid-area: 1 / 3;
+  }
+
+  .makbuz--odendi .makbuz-eylem {
+    grid-area: 2 / 3;
+  }
+}
+
+/* ---------- Pencere formları ---------- */
+
+.pencere-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.95rem;
+}
+
+.pencere-form > .uyari {
+  margin: 0;
+}
+
+/* ---------- Sözleşme çizgisi: başlangıçtan bitişe, bugün işaretli ---------- */
+
+.serit {
+  --serit-renk: var(--emaye);
+}
+
+.serit--bitiyor {
+  --serit-renk: var(--sari);
+}
+
+.serit--bitti {
+  --serit-renk: var(--kirmizi);
+}
+
+.serit-cizgi {
+  position: relative;
+  height: 10px;
+  background: var(--duvar);
+  box-shadow: inset 0 0 0 1px var(--cizgi);
+}
+
+.serit-gecen {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: calc(var(--oran) * 100%);
+  background: var(--serit-renk);
+}
+
+.serit-bugun {
+  position: absolute;
+  top: -5px;
+  bottom: -5px;
+  left: calc(var(--oran) * 100%);
+  width: 4px;
+  margin-left: -2px;
+  background: var(--murekkep);
+  box-shadow: 0 0 0 2px var(--kagit);
+}
+
+.serit-metin {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.25rem 0.6rem;
+  margin: 0.55rem 0 0;
+  font-size: 0.95rem;
+}
+
+.serit--suruyor .durum {
+  background: var(--emaye-tint);
+  color: var(--emaye);
+}
+
+/* ---------- Kazanılan listesi ---------- */
+
+.mk-bolum {
+  padding: 1rem 0.95rem 1.15rem;
+}
+
+.mk-bolum-ust {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem 1rem;
+  min-height: 40px;
+  margin-bottom: 0.75rem;
+}
+
+.mk-bolum-ust h2 {
+  margin: 0;
+  font-size: 1.45rem;
+}
+
+.mk-bolum h3 {
+  margin: 1.25rem 0 0.5rem;
+  font-size: 1.15rem;
+}
+
+.musteriler {
+  margin-top: 1.5rem;
+}
+
+.musteriler > .ekran-ust {
+  margin-bottom: 0.7rem;
+}
+
+.musteriler > .ekran-ust h2 {
+  margin: 0;
+  font-size: 1.45rem;
+}
+
+.musteriler > .ekran-ust input:not([type='checkbox'], [type='radio']) {
+  width: min(18rem, 100%);
+}
+
+.musteri-listesi {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Satırın tamamı kartı açar: adın bağlantısı bütün satırı kaplar. */
+.musteri {
+  position: relative;
+  display: grid;
+  gap: 0.85rem;
+  padding: 1rem 0.95rem 1.05rem;
+  transition: background-color var(--cabuk);
+}
+
+.musteri + .musteri {
+  border-top: 1px solid var(--cizgi);
+}
+
+.musteri .kart-ad a::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+
+.musteri:hover {
+  background: #f4f7fb;
+}
+
+.musteri:has(a:focus-visible) {
+  outline: 2px solid var(--murekkep);
+  outline-offset: -2px;
+  box-shadow: inset 0 0 0 5px var(--sari);
+}
+
+.musteri .kart-ad a:focus-visible {
+  outline: 0;
+  box-shadow: none;
+}
+
+.musteri-tutarlar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.35fr);
+  gap: 0.5rem;
+  margin: 0;
+}
+
+.musteri-tutarlar dt {
+  color: var(--soluk);
+  font-size: 0.875rem;
+}
+
+.musteri-tutarlar dd {
+  margin: 0;
+  font-family: var(--baslik);
+  font-size: 1.12rem;
+  font-weight: 600;
+}
+
+@media (min-width: 700px) {
+  .mk-bolum {
+    padding: 1.1rem 1.4rem 1.4rem;
+  }
+
+  .musteri {
+    padding-inline: 1.4rem;
+  }
+}
+
+@media (min-width: 960px) {
+  .musteri {
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1.1fr) minmax(0, 1.35fr);
+    align-items: center;
+    gap: 2rem;
+    padding-block: 1.1rem;
+  }
+
+  .musteri-tutarlar {
+    text-align: right;
+  }
+}
+
+/* ---------- Müşteri kartı ---------- */
+
+.mk-ust {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0 1rem;
+  align-items: start;
+  padding: 1.1rem 0.95rem;
+}
+
+.mk-ust .ekran-basligi {
+  grid-area: 1 / 1;
+  margin: 0;
+  font-size: 1.75rem;
+  overflow-wrap: anywhere;
+}
+
+/* Telefonda kaşe yalnız adın yanında durur; sektör ve iletişim satırları kartın bütün enini kullanır. */
+.mk-kimlik {
+  display: contents;
+}
+
+.mk-ust .kart-sektor,
+.mk-ust .kart-bilgi,
+.mk-ust > .kart-eylemler {
+  grid-column: 1 / -1;
+}
+
+.mk-ust > .kase {
+  grid-area: 1 / 2;
+  margin: 0.4rem 0.25rem 0.5rem 0;
+}
+
+@media (max-width: 699px) {
+  .mk-ust > .kase .kase-ad {
+    font-size: 1.05rem;
+  }
+}
+
+.mk-ust > .kart-eylemler > :last-child:nth-child(even) {
+  grid-column: 1 / -1;
+}
+
+.mk-govde {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+  margin-top: 1rem;
+}
+
+.mk-toplam {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+  margin: 0 0 0.6rem;
+}
+
+.mk-toplam dt {
+  color: var(--soluk);
+  font-weight: 600;
+}
+
+.mk-toplam dd {
+  margin: 0;
+  font-family: var(--baslik);
+  font-size: clamp(1.5rem, 7vw, 2.1rem);
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+.mk-alinan dd {
+  color: var(--yesil);
+}
+
+/* Alınan, geciken ve kalan; ödeme alındıkça yeşil ilerler. */
+.mk-olcek {
+  display: flex;
+  height: 14px;
+  background: var(--duvar);
+}
+
+.mk-olcek > span {
+  flex: 0 1 0;
+  transition: flex-grow 600ms var(--cik);
+}
+
+.mk-olcek-alinan {
+  background: var(--yesil);
+}
+
+.mk-olcek-geciken {
+  background: var(--kirmizi);
+}
+
+.mk-olcek-kalan {
+  background: var(--emaye-tint);
+}
+
+.mk-geciken {
+  margin: 0.5rem 0 0;
+  color: var(--kirmizi);
+  font-weight: 600;
+}
+
+.bilgiler {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem 1rem;
+  margin: 1.1rem 0 0;
+}
+
+.bilgiler dt {
+  color: var(--soluk);
+  font-size: 0.9rem;
+}
+
+.bilgiler dd {
+  margin: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.sozlesme-kapsam {
+  margin: 1rem 0 0;
+  padding-top: 0.85rem;
+  border-top: 1px solid var(--cizgi);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.sozlesme-formu {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.95rem;
+  animation: belir var(--orta) ease-out;
+}
+
+.sozlesme-formu > .uyari {
+  margin: 0;
+}
+
+.sozlesme-sure {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 0.9rem;
+}
+
+.plan-ozeti {
+  margin: 0;
+  padding: 0.6rem 0.85rem;
+  background: var(--yesil-tint);
+  font-weight: 600;
+}
+
+/* Dipnot çizgili defter kâğıdına yazılır. */
+.mk-dipnot textarea {
+  display: block;
+  min-height: 8.75rem;
+  padding: 0 0.5rem 0 1rem;
+  border: 0;
+  border-left: 2px solid #e6a3a1;
+  border-radius: 0;
+  background: linear-gradient(transparent calc(1.75rem - 1px), var(--cizgi) 0) 0 0 / 100% 1.75rem local;
+  line-height: 1.75rem;
+}
+
+.mk-dipnot textarea:focus-visible {
+  border-color: #e6a3a1;
+}
+
+.mk-son {
+  margin: 1.5rem 0 0;
+}
+
+@media (min-width: 700px) {
+  .mk-ust {
+    padding: 1.4rem;
+  }
+
+  .mk-ust .ekran-basligi {
+    font-size: 2.1rem;
+  }
+
+  .mk-kimlik {
+    display: block;
+  }
+
+  .mk-ust .kart-bilgi {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 1.5rem;
+  }
+
+  .mk-ust > .kase {
+    margin: 0.4rem 1rem 0 0;
+  }
+
+}
+
+/* Solda sözleşme, dipnot ve teklifler; sağda boydan boya ödemeler. */
+@media (min-width: 1100px) {
+  .mk-govde {
+    grid-template-columns: 25rem minmax(0, 1fr);
+    grid-template-rows: auto auto auto 1fr;
+    align-items: start;
+    gap: 1.25rem;
+  }
+
+  .mk-govde > * {
+    grid-column: 1;
+  }
+
+  .mk-govde > .mk-odemeler {
+    grid-column: 2;
+    grid-row: 1 / span 4;
+  }
+}

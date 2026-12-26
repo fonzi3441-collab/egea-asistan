@@ -7,6 +7,7 @@ import { sektor } from '../lib/sektor.js';
 import { oncelik } from '../lib/skor.js';
 import { telLinki } from '../lib/telefon.js';
 import { ONCELIK_ADI, ulasim, yolTarifiLinki } from './IsletmeKarti.jsx';
+import { teklifAdresi } from './islemler.js';
 
 // Telefonda akıcı kalsın diye en yüksek puanlı bu kadar nokta çizilir (kayıtlar puana göre sıralı gelir).
 export const EN_FAZLA_NOKTA = 3000;
@@ -37,7 +38,7 @@ function acilirPencere(k, ayar) {
   const u = ulasim(k, ayar);
   if (u.whatsapp) eylem.append(baglanti(u.whatsapp, 'WhatsApp'));
   if (u.ara) eylem.append(baglanti(telLinki(u.ara), 'Ara', false));
-  eylem.append(baglanti(`#/teklif/${encodeURIComponent(k.id)}`, 'Teklif gönder', false));
+  eylem.append(baglanti(teklifAdresi(k.id), 'Teklif gönder', false));
   eylem.append(baglanti(yolTarifiLinki(k), 'Yol tarifi'));
   kutu.append(ad, bilgi, eylem);
   return kutu;

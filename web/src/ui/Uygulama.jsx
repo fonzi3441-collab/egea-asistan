@@ -4,9 +4,14 @@ import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { ayarBirlestir, VARSAYILAN_AYAR } from '../lib/ayarlar.js';
 import { kayitBul } from '../lib/kayit.js';
 import { bekleyenSayisi } from '../lib/muhasebe.js';
+import { takipBolumu } from '../lib/takip.js';
 import { hedefGuncelle, tara } from '../lib/tarama.js';
 import { AyarlarEkrani } from './AyarlarEkrani.jsx';
 import { GirisEkrani } from './GirisEkrani.jsx';
+import { musteriAdresi } from './islemler.js';
+import { KazanilanEkrani } from './KazanilanEkrani.jsx';
+import { MusteriKarti } from './MusteriKarti.jsx';
+import { OlumluEkrani } from './OlumluEkrani.jsx';
 import { EkranBasligi, Simge, Tabela, useBugun, YenileDugmesi } from './ortak.jsx';
 import { Bildirimler } from './parcalar.jsx';
 import { SektorCozumleri } from './SektorCozumleri.jsx';
@@ -33,6 +38,9 @@ const EKRANLAR = ['tara', 'sonuc', 'teklif', 'takip', 'olumlu', 'kazanilan', 'mu
 const MENU_YERI = { sonuc: 'tara', musteri: 'kazanilan' };
 // Teklif ekranına bu ekranlardan gelinir; "geri" linki ve menüdeki işaret gelinen yeri gösterir.
 const GERI = { sonuc: 'Sonuca dön', takip: 'Takibe dön', olumlu: 'Olumlu listesine dön', musteri: 'Müşteri kartına dön' };
+// Müşteri kartına bu ekranlardan gelinir.
+const KARTTAN_GERI = { kazanilan: 'Kazanılan listesine dön', muhasebe: 'Muhasebeye dön' };
+const BOS = new Map();
 
 const menuYeri = (ad) => MENU_YERI[ad] ?? ad;
 
@@ -77,6 +85,16 @@ function sonTaramaOku() {
   } catch {
     return null;
   }
+}
+
+/** Kayıtlar gelene kadar: "yok" demek yanıltıcı olurdu. */
+function Yukleniyor({ baslik }) {
+  return (
+    <section>
+      <EkranBasligi>{baslik}</EkranBasligi>
+      <p role="status">Kayıtlar yükleniyor…</p>
+    </section>
+  );
 }
 
 /** Teklif verilecek işletmenin tam kaydı: açık tarama sonucundan, yoksa takipteki özetinden (yalnız kendi ilçesinin
@@ -207,16 +225,29 @@ function Ekran({ rota, children }) {
   );
 }
 
+/** Teklif ekranının "geri" yeri: 'sonuc' | 'takip' | 'olumlu' | 'musteri'. gelinen: son açılan ekran ya da null. */
+function teklifinYeri(id, gelinen, takipler, musteriler) {
+  if (gelinen && (gelinen.ad !== 'musteri' || gelinen.id === id)) return gelinen.ad;
+  const takip = takipler?.get(id);
+  if (!takip) return musteriler?.has(id) ? 'musteri' : 'sonuc';
+  const bolum = takipBolumu(takip.durum);
+  return bolum === 'kazanilan' ? 'musteri' : bolum;
+}
+
 export function Uygulama({ depo, kaynak }) {
   const [oturum, setOturum] = useState(null);
   const [ayarHam, setAyarHam] = useState(null);
-  const [takipler, setTakipler] = useState(() => new Map());
-  const [hareketler, setHareketler] = useState([]);
+  // Takip, müşteri ve hareketler null: henüz gelmedi.
+  const [takipler, setTakipler] = useState(null);
+  const [musteriler, setMusteriler] = useState(null);
+  const [hareketler, setHareketler] = useState(null);
   const [teklifler, setTeklifler] = useState([]);
   const [sonuc, setSonuc] = useState(null);
   const rota = useRota();
-  const gelinen = useRef({ ad: 'sonuc' });
+  const gelinen = useRef(null);
   if (GERI[rota.ad]) gelinen.current = rota;
+  const karttan = useRef('kazanilan');
+  if (KARTTAN_GERI[rota.ad]) karttan.current = rota.ad;
   const bugun = useBugun();
   const ilkRota = useRef(true);
 
@@ -224,6 +255,7 @@ export function Uygulama({ depo, kaynak }) {
   const hazir = oturum?.durum === 'hazir';
   useEffect(() => (hazir ? depo.ayarlariDinle(setAyarHam) : undefined), [depo, hazir]);
   useEffect(() => (hazir ? depo.takipleriDinle(setTakipler) : undefined), [depo, hazir]);
+  useEffect(() => (hazir ? depo.musterileriDinle(setMusteriler) : undefined), [depo, hazir]);
   useEffect(() => (hazir ? depo.hareketleriDinle(setHareketler) : undefined), [depo, hazir]);
   useEffect(() => (hazir ? depo.teklifleriDinle(setTeklifler) : undefined), [depo, hazir]);
   const ayar = useMemo(() => ayarBirlestir(VARSAYILAN_AYAR, ayarHam), [ayarHam]);
@@ -260,18 +292,54 @@ export function Uygulama({ depo, kaynak }) {
   // HTTPS yoklaması bitene kadar yeni bir tarama yapılmışsa eski taramanın sonucu yenisinin üstüne yazılmaz.
   const sonucGuncelle = (yeni, eski) => setSonuc((s) => (s === eski ? yeni : s));
 
+  const hepsiGeldi = Boolean(takipler && musteriler && hareketler);
+  // Teklif ekranı nereden açıldıysa oraya döner; sayfa orada yenilendiyse işletmenin bulunduğu ekrana.
+  const teklifYeri = rota.ad === 'teklif' ? teklifinYeri(rota.id, gelinen.current, takipler, musteriler) : '';
+  const teklifGeri = { ad: GERI[teklifYeri], adres: teklifYeri === 'musteri' ? musteriAdresi(rota.id) : `#/${teklifYeri}` };
+
   let ekran;
   switch (rota.ad) {
     case 'sonuc':
       ekran = sonuc ? (
-        <SonucEkrani sonuc={sonuc} ayar={ayar} takipler={takipler} depo={depo} onSonucGuncelle={sonucGuncelle} />
+        <SonucEkrani sonuc={sonuc} ayar={ayar} takipler={takipler ?? BOS} depo={depo} onSonucGuncelle={sonucGuncelle} />
       ) : (
         <SonucYukleyici kaynak={kaynak} onSonuc={setSonuc} />
       );
       break;
     case 'takip':
-      ekran = <TakipEkrani takipler={takipler} depo={depo} ayar={ayar} />;
+      ekran = takipler ? <TakipEkrani takipler={takipler} depo={depo} /> : <Yukleniyor baslik="Takip" />;
       break;
+    case 'olumlu':
+      ekran = takipler ? <OlumluEkrani takipler={takipler} teklifler={teklifler} depo={depo} /> : <Yukleniyor baslik="Olumlu" />;
+      break;
+    case 'kazanilan':
+      ekran = hepsiGeldi ? (
+        <KazanilanEkrani takipler={takipler} musteriler={musteriler} hareketler={hareketler} ayar={ayar} depo={depo} bugun={bugun} />
+      ) : (
+        <Yukleniyor baslik="Kazanılan" />
+      );
+      break;
+    case 'musteri': {
+      const geri = { adres: `#/${karttan.current}`, ad: KARTTAN_GERI[karttan.current] };
+      const musteri = musteriler?.get(rota.id) ?? null;
+      const takip = takipler?.get(rota.id) ?? null;
+      if (!hepsiGeldi) ekran = <Yukleniyor baslik="Müşteri" />;
+      else if (musteri || takip) {
+        ekran = (
+          <MusteriKarti key={rota.id} id={rota.id} musteri={musteri} takip={takip} hareketler={hareketler} teklifler={teklifler} ayar={ayar} depo={depo} bugun={bugun} geri={geri} />
+        );
+      } else {
+        ekran = (
+          <section>
+            <EkranBasligi>Müşteri</EkranBasligi>
+            <p class="bos">
+              Bu müşteri bulunamadı, silinmiş olabilir. <a href={geri.adres}>{geri.ad}</a>
+            </p>
+          </section>
+        );
+      }
+      break;
+    }
     case 'sektorler':
       ekran = (
         <section>
@@ -285,16 +353,19 @@ export function Uygulama({ depo, kaynak }) {
       ekran = <AyarlarEkrani ayar={ayar} depo={depo} oturum={oturum} />;
       break;
     case 'teklif': {
-      const takip = takipler.get(rota.id) ?? null;
-      const g = gelinen.current;
-      ekran = (
-        <IsletmeBul key={rota.id} id={rota.id} sonuc={sonuc} ozet={takip?.ozet} kaynak={kaynak} onSonuc={setSonuc}>
-          {(k) => (
-            <TeklifEkrani kayit={k} ayar={ayar} depo={depo} takip={takip} teklifler={teklifler} bugun={bugun}
-              geri={{ ad: GERI[g.ad], adres: `#/${g.ad}${g.id ? `/${encodeURIComponent(g.id)}` : ''}` }} />
-          )}
-        </IsletmeBul>
-      );
+      const musteri = musteriler?.get(rota.id) ?? null;
+      // Elle eklenen müşterinin takip kaydı yoktur; o zaten kazanılmıştır.
+      const takip = takipler?.get(rota.id) ?? (musteri && { durum: 'kazanildi', not: '', ozet: musteri.ozet });
+      ekran =
+        takipler && musteriler ? (
+          <IsletmeBul key={rota.id} id={rota.id} sonuc={sonuc} ozet={musteri?.ozet ?? takip?.ozet} kaynak={kaynak} onSonuc={setSonuc}>
+            {(k) => (
+              <TeklifEkrani kayit={k} ayar={ayar} depo={depo} takip={takip} musteri={musteri} teklifler={teklifler} bugun={bugun} geri={teklifGeri} />
+            )}
+          </IsletmeBul>
+        ) : (
+          <Yukleniyor baslik="Teklif" />
+        );
       break;
     }
     default:
@@ -311,7 +382,7 @@ export function Uygulama({ depo, kaynak }) {
           <Simge ad="tara" />
           İşletme Radarı
         </a>
-        <AnaMenu yer={menuYeri(rota.ad === 'teklif' ? gelinen.current.ad : rota.ad)} bekleyen={bekleyenSayisi(hareketler, bugun)} />
+        <AnaMenu yer={menuYeri(teklifYeri || rota.ad)} bekleyen={bekleyenSayisi(hareketler ?? [], bugun)} />
         <YanMenu rota={rota} />
       </header>
       <main class="icerik" id="icerik" tabIndex={-1}>

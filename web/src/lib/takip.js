@@ -15,6 +15,10 @@ export const NOT_SINIRI = 2000;
 export const GECMIS_SINIRI = 20;
 const OZET_ALANLARI = ['ad', 'sektor', 'tel', 'eposta', 'ilce', 'mahalle', 'il'];
 
+const BOLUMLER = { olumlu: 'olumlu', kazanildi: 'kazanilan' };
+/** İşletmenin göründüğü ekran: 'takip' | 'olumlu' | 'kazanilan'. */
+export const takipBolumu = (durum) => BOLUMLER[durum] ?? 'takip';
+
 export const durumAdi = (id) => TAKIP_DURUMLARI.find((d) => d.id === id)?.ad ?? id;
 
 /** Kısa işletme özeti: yalnız bilinen alanlar, her biri en fazla 200 karakter. */

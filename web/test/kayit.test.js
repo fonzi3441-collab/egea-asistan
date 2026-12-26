@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { VARSAYILAN_AYAR } from '../src/lib/ayarlar.js';
 import { kanallar, kisiselMesaj } from '../src/lib/gonderim.js';
-import { kayitBul, kayitOzeti, ozetKaydi } from '../src/lib/kayit.js';
+import { kayitBul, kayitOzeti, ozetKaydi, yeniKimlik } from '../src/lib/kayit.js';
 import { teklifBaglami } from '../src/lib/teklif.js';
 import { fiksturKaynagi } from './yardimci.js';
 
@@ -11,6 +11,14 @@ const KAYIT = {
   il: 'İzmir', ilce: 'Bornova', mahalle: 'Kazımdirik',
 };
 const OZET = { ad: 'Makas Erkek Kuaförü', sektor: 'berber', tel: '+905321234567', eposta: 'makas@ornek.example', ilce: 'Bornova', mahalle: 'Kazımdirik', il: 'İzmir' };
+
+describe('yeniKimlik', () => {
+  it('elle eklenen kayıtların kimliği tekrarlanmaz ve veritabanı kuralına uyar', () => {
+    const k = new Set(Array.from({ length: 500 }, () => yeniKimlik('elle-')));
+    expect(k.size).toBe(500);
+    for (const x of k) expect(x).toMatch(/^elle-[0-9a-z]{14}$/);
+  });
+});
 
 describe('kayitOzeti', () => {
   it('takipte gösterilecek kısa bilgi: ad, sektör, aranacak numara, e-posta, yer', () => {

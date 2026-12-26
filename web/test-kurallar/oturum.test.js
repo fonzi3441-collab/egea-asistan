@@ -231,6 +231,12 @@ describe('Firebase deposu: müşteri, hareket, teklif gönderimi', () => {
     const sonra = await hareketler.bekle((h) => h.some((x) => x.id === `${ID}_d1_k1_r1`));
     expect(sonra.find((h) => h.id === `${ID}_d1_k1`)).toMatchObject({ durum: 'odendi', tutar: 100000, odemeTarihi: '2026-12-26' });
     expect(sonra.some((h) => h.id === `${ID}_d1_a12`)).toBe(false);
+    // İki kişi aynı kartın ayrı bölümlerini yazar: biri diğerinin yazdığını eskisine çevirmez.
+    await b.depo.musteriKaydet(ID, { ...musteri, sozlesme: null }, ['sozlesme']);
+    await a.depo.musteriKaydet(ID, { ...musteri, dipnot: 'Logo geldi' }, ['dipnot']);
+    const kart = (await musteriler.bekle((m) => m.get(ID)?.dipnot === 'Logo geldi')).get(ID);
+    expect(kart).toMatchObject({ ozet, sozlesme: null, kazanma: '2026-12-26', guncelleyen: UYE });
+
     await a.depo.musteriSil(ID);
     await musteriler.bekle((m) => !m.has(ID));
     musteriler.birak();

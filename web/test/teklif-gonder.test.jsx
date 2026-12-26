@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { GmailHatasi } from '../src/depo/gmail.js';
 import { ayarBirlestir, VARSAYILAN_AYAR } from '../src/lib/ayarlar.js';
 import { paylasimCoz } from '../src/lib/paylasim.js';
+import { Bildirimler } from '../src/ui/parcalar.jsx';
 import { TeklifEkrani } from '../src/ui/TeklifEkrani.jsx';
 
 const AYAR = ayarBirlestir(VARSAYILAN_AYAR, {
@@ -413,6 +414,28 @@ describe('Teklif gönder: yeniden gönderme ve kayıtlar', () => {
     expect(depo.paylasimKapat).not.toHaveBeenCalled();
     fireEvent.click(within(liste).getByRole('button', { name: 'Evet, kapat' }));
     expect(depo.paylasimKapat).toHaveBeenCalledWith('TKL-2026-0007', eski.paylasimId);
+  });
+
+  it('link kapatılamazsa kapatıldığı söylenmez', async () => {
+    const eski = await ilkGonderim();
+    render(<Bildirimler />);
+    ciz(depoYap({ paylasimKapat: vi.fn(async () => { throw new Error('izin yok'); }) }), { teklifler: [eski] });
+    fireEvent.click(screen.getByRole('button', { name: /Linki kapat/ }));
+    fireEvent.click(dugme('Evet, kapat'));
+    expect((await screen.findByRole('alert')).textContent).toMatch(/Link kapatılamadı: izin yok/);
+    expect(screen.queryByText(/linki kapatıldı/)).toBeNull();
+  });
+
+  it('kazanılan müşteride elle yazılan yeni adres müşteri kartına yazılır; takip kaydı açılmaz', async () => {
+    const depo = depoYap({ musteriKaydet: vi.fn(async () => {}) });
+    const ozet = { ad: 'Makas Erkek Kuaförü', sektor: 'berber', tel: '+905321234567', eposta: 'makas@ornek.example' };
+    const musteri = { ozet, sozlesme: null, dipnot: 'Not', kazanma: '2026-12-01' };
+    ciz(depo, { musteri, takip: { durum: 'kazanildi', not: '', ozet } });
+    yaz('E-posta adresi', 'yeni@makas.example');
+    fireEvent.click(dugme('E-posta ve WhatsApp ile gönder'));
+    await screen.findByText('Gönderildi');
+    expect(depo.musteriKaydet.mock.calls).toEqual([['x1', { ...musteri, ozet: { ...ozet, eposta: 'yeni@makas.example' } }, ['ozet']]]);
+    expect(depo.takipKaydet).not.toHaveBeenCalled();
   });
 
   it('başka yoldan göndermek için yalnız müşteri linki alınabilir', async () => {

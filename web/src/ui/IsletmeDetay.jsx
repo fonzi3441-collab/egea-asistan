@@ -48,8 +48,7 @@ function TakipNotu({ kayit, takip, onTakip }) {
 
   function kaydet(e) {
     e.preventDefault();
-    // Yazma çevrimdışıyken ancak bağlantı gelince biter; ekranı bekletmeyiz (dinleyici hemen günceller).
-    Promise.resolve(onTakip?.(kayit, { durum: takip?.durum || 'yeni', not })).catch((h) => setDurum(`Not kaydedilemedi: ${h.message}`));
+    onTakip?.(kayit, { durum: takip?.durum || 'yeni', not });
     setDurum('Not kaydedildi.');
   }
 

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  ayAdi, ayAnahtari, ayEkle, ayGunu, ayKaydir, ayKisa, gunEkle, gunFarki, gunKisa, gunMetni, gunMi, gunYaz, sureMetni, vadeMetni,
+  ayAdi, ayAnahtari, ayEkle, ayGunu, ayinGunu, ayKaydir, ayKisa, gunEkle, gunFarki, gunKisa, gunMetni, gunMi, gunYaz, sureMetni, vadeMetni,
 } from '../src/lib/gun.js';
 import { kdvAyir, kdvEkle, kurusGiris, kurusMetni, kurusOku, KURUS_SINIRI } from '../src/lib/para.js';
 import { takvimDosyasi } from '../src/lib/takvim.js';
@@ -69,6 +69,7 @@ describe('gün', () => {
     expect(gunMetni('2026-12-26')).toBe('26.12.2026');
     expect(gunMetni('')).toBe('');
     expect(gunKisa('2027-02-05')).toBe('5 Şub');
+    expect([1, 2, 3, 4, 6, 9, 10, 20, 26, 30, 31].map(ayinGunu)).toEqual(["1'i", "2'si", "3'ü", "4'ü", "6'sı", "9'u", "10'u", "20'si", "26'sı", "30'u", "31'i"]);
     expect(ayAnahtari('2026-12-26')).toBe('2026-12');
     expect(ayKaydir('2026-12', 1)).toBe('2027-01');
     expect(ayKaydir('2026-01', -1)).toBe('2025-12');

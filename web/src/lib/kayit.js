@@ -27,6 +27,9 @@ export const ozetKaydi = (id, o) => ({
 
 export const ELLE_ONEKI = 'elle-';
 
+/** Elle eklenen müşteri ve hareket için tekrarlanmayan kısa kimlik. */
+export const yeniKimlik = (onek = '') => onek + Array.from(globalThis.crypto.getRandomValues(new Uint8Array(14)), (b) => (b % 36).toString(36)).join('');
+
 /** İşletmenin tam kaydı; bulunamazsa ozetKaydi. */
 export async function kayitBul(id, ozet, kaynak) {
   if (!id.startsWith(ELLE_ONEKI)) {

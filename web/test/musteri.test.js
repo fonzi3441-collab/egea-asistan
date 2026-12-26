@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { ayarBirlestir, VARSAYILAN_AYAR } from '../src/lib/ayarlar.js';
 import {
-  musteriListesi, musteriOdemeleri, odemePlani, planFarki, sozlesmeBitisi, sozlesmeDogrula, sozlesmeDurumu, sozlesmeTaslagi, sozlesmeYenile, takvimOlaylari,
+  bekleyenOdemeler, eksikPlan, musteriKaydi, musteriListesi, musteriOdemeleri, odemePlani, planFarki, sozlesmeBitisi, sozlesmeDogrula, sozlesmeDurumu, sozlesmeTaslagi, sozlesmeYenile,
+  sureAyi, takvimOlaylari,
 } from '../src/lib/musteri.js';
 import { odemeAl } from '../src/lib/muhasebe.js';
 
@@ -29,6 +30,14 @@ describe('sözleşme', () => {
     expect(sozlesmeBitisi('2026-12-26', 12)).toBe('2027-12-25');
     expect(sozlesmeBitisi('2027-01-31', 1)).toBe('2027-02-27');
     expect(sozlesmeBitisi('2027-01-01', 12)).toBe('2027-12-31');
+  });
+
+  it('elle seçilen bitişten süre en yakın aya yuvarlanır (yenileme bu süreyle açılır)', () => {
+    expect(sureAyi('2026-12-26', '2027-12-25')).toBe(12);
+    expect(sureAyi('2027-01-01', '2027-06-30')).toBe(6);
+    expect(sureAyi('2027-01-01', '2027-02-20')).toBe(2);
+    expect(sureAyi('2027-01-01', '2027-01-05')).toBe(1);
+    expect(sureAyi('2027-01-01', '2026-01-01')).toBe(1);
   });
 
   it('doğrulama ne yapılacağını söyler', () => {
@@ -67,7 +76,7 @@ describe('ödeme planı', () => {
       ['m1_d1_k1', '2026-12-26', 400000], ['m1_d1_k2', '2027-01-26', 400000], ['m1_d1_k3', '2027-02-26', 400000],
     ]);
     expect(k[0]).toMatchObject({
-      tur: 'gelir', durum: 'bekliyor', kdvOrani: 20, musteriId: 'm1', musteriAd: 'Makas Erkek Kuaförü', kaynak: 'plan', aciklama: 'Kurulum, 1. taksit (3 taksit)',
+      tur: 'gelir', durum: 'bekliyor', kdvOrani: 20, musteriId: 'm1', musteriAd: 'Makas Erkek Kuaförü', kaynak: 'plan', aciklama: 'Kurulum, 1. taksit',
     });
     const artik = plan({ kurulum: 10000, kdv: 'yok' }).filter((x) => x.kategori === 'kurulum');
     expect(artik.map((x) => x.tutar)).toEqual([3333, 3333, 3334]);
@@ -126,6 +135,48 @@ describe('planFarki', () => {
     const fark = planFarki([...plan(), elle], p2, 'm1_d2_');
     expect(fark.sil).toEqual([]);
     expect(fark.yaz).toHaveLength(12);
+  });
+});
+
+describe('müşteri kaydı', () => {
+  const takip = {
+    durum: 'kazanildi', not: 'Logo bekleniyor', ozet: OZET,
+    gecmis: [{ durum: 'arandi', zaman: new Date(2026, 11, 1) }, { durum: 'kazanildi', zaman: new Date(2026, 11, 20, 23, 30) }, { durum: 'olumlu', zaman: new Date(2026, 11, 21) }, { durum: 'kazanildi', zaman: new Date(2026, 11, 24, 0, 5) }],
+  };
+
+  it('kartı henüz yazılmamış müşteri takipten dolar: özeti, notu ve kazanıldığı gün', () => {
+    expect(musteriKaydi({ takip, bugun: BUGUN })).toEqual({ ozet: OZET, sozlesme: null, dipnot: 'Logo bekleniyor', kazanma: '2026-12-24' });
+    expect(musteriKaydi({ takip: { ...takip, gecmis: [], not: undefined }, bugun: BUGUN })).toMatchObject({ dipnot: '', kazanma: BUGUN });
+  });
+
+  it('yazılmış kart takipten önce gelir; yazan bilgisi kayda karışmaz', () => {
+    const m = { ...musteri(), dipnot: 'Peşin ödedi', guncelleyen: 'a@ornek.example', guncelleme: new Date() };
+    expect(musteriKaydi({ musteri: m, takip, bugun: BUGUN })).toEqual({ ozet: OZET, sozlesme: SOZLESME, dipnot: 'Peşin ödedi', kazanma: BUGUN });
+  });
+});
+
+describe('planı eksik müşteri', () => {
+  const m = musteri();
+
+  it('sözleşmesi olup bekleyen planı kalmayan müşteride (listeden çıkarılıp geri alınan) eksik ödemeler bulunur', () => {
+    const p = plan();
+    expect(eksikPlan('m1', m, p)).toBeNull();
+    expect(eksikPlan('m1', m, []).yaz).toEqual(p);
+    const odenen = { ...p[0], durum: 'odendi', odemeTarihi: BUGUN };
+    expect(eksikPlan('m1', m, [odenen]).yaz.map((h) => h.id)).toEqual(p.slice(1).map((h) => h.id));
+  });
+
+  it('bir ödemesi bilerek silinen, bütün ödemeleri alınan ya da sözleşmesi olmayan müşteride sorulmaz', () => {
+    const p = plan();
+    expect(eksikPlan('m1', m, p.slice(1))).toBeNull();
+    expect(eksikPlan('m1', m, p.map((h) => ({ ...h, durum: 'odendi', odemeTarihi: BUGUN })))).toBeNull();
+    expect(eksikPlan('m1', { ...m, sozlesme: null }, [])).toBeNull();
+  });
+
+  it('listeden çıkan müşterinin yalnız bekleyen gelirleri silinir', () => {
+    const p = plan();
+    const h = [{ ...p[0], durum: 'odendi', odemeTarihi: BUGUN }, p[1], { ...p[2], id: 'gider', tur: 'gider' }, { ...p[3], id: 'baska', musteriId: 'm2' }];
+    expect(bekleyenOdemeler(h, 'm1').map((x) => x.id)).toEqual([p[1].id]);
   });
 });
 
