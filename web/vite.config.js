@@ -73,5 +73,6 @@ export default defineConfig({
   test: {
     environment: 'node',
     include: ['test/**/*.test.{js,jsx}'],
+    setupFiles: ['test/kapanis.js'],
   },
 });
