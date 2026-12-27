@@ -73,7 +73,9 @@ export function hareketDurumu(h, bugun) {
 }
 
 const bekleyenGelir = (h) => h.tur === 'gelir' && h.durum !== 'odendi';
-export const vadeSirasi = (a, b) => (a.vade < b.vade ? -1 : a.vade > b.vade ? 1 : a.id < b.id ? -1 : 1);
+const kurulumOnce = (a, b) => (b.kategori === 'kurulum') - (a.kategori === 'kurulum');
+/** En eski vade başta; aynı güne düşen kurulum bedeli aylık hizmetten önce gelir. */
+export const vadeSirasi = (a, b) => (a.vade < b.vade ? -1 : a.vade > b.vade ? 1 : kurulumOnce(a, b) || (a.id < b.id ? -1 : 1));
 
 /** Geciken, bugün ve `gun` gün içinde vadesi gelen alacaklar, en eskiden başlayarak. */
 export function vadesiGelenler(hareketler, bugun, gun = YAKIN_GUN) {

@@ -58,6 +58,11 @@ describe('durum ve vade', () => {
     expect(vadesiGelenler(liste, BUGUN).map((x) => x.id)).toEqual(['eski', 'bugun', 'yakin']);
     expect(bekleyenSayisi(liste, BUGUN)).toBe(2); // rozet: geciken + bugün
   });
+
+  it('aynı güne düşen kurulum, aylık hizmetten önce gelir', () => {
+    const liste = [h({ id: 'm1_d1_a1', vade: BUGUN }), h({ id: 'm1_d1_k1', vade: BUGUN, kategori: 'kurulum' }), h({ id: 'm1_d0_a9', vade: '2026-12-01' })];
+    expect(vadesiGelenler(liste, BUGUN).map((x) => x.id)).toEqual(['m1_d0_a9', 'm1_d1_k1', 'm1_d1_a1']);
+  });
 });
 
 describe('odemeAl', () => {
