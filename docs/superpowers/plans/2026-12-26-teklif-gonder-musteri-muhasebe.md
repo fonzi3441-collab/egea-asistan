@@ -154,7 +154,7 @@ Test `web/test/musteri-ekranlari.test.jsx`.
 
 - [x] e2e (masaüstü + telefon): teklif gönder (WhatsApp penceresi adresi, müşteri sayfasında yeni fiyat), olumlu → kazanıldı →
   sözleşme → ödeme → muhasebe toplamı.
-- [ ] Bütün testler, derleme, yayın (hosting + kurallar), canlı belge sayılarının değişmediğini denetle.
+- [x] Bütün testler, derleme, yayın (hosting + kurallar), canlı belge sayılarının değişmediğini denetle.
 
 ---
 
