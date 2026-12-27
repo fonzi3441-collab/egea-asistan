@@ -36,6 +36,7 @@ import {
   writeBatch,
 } from 'firebase/firestore';
 import { ayarNesnesi } from '../lib/ayarlar.js';
+import { kisiNesnesi, rolOku } from '../lib/ekip.js';
 import { hareketDogrula } from '../lib/muhasebe.js';
 import { musteriDogrula } from '../lib/musteri.js';
 import { ekipEpostasi, takipGuncelle, teklifNumarasi } from '../lib/takip.js';
@@ -56,6 +57,9 @@ const takipNesnesi = (d) => ({
 });
 
 const teklifNesnesi = (d) => ({ ...d, zaman: tarihe(d.zaman), gonderimler: (d.gonderimler ?? []).map((g) => ({ ...g, zaman: tarihe(g.zaman) })) });
+
+const ROL_SIRASI = ['sahip', 'yonetici', 'uye'];
+const ekipSirasi = (a, b) => ROL_SIRASI.indexOf(a.rol) - ROL_SIRASI.indexOf(b.rol) || a.eposta.localeCompare(b.eposta);
 
 const GMAIL_IZNI = 'https://www.googleapis.com/auth/gmail.send'; // yalnız gönderme: gelen kutusu okunamaz
 
@@ -149,7 +153,7 @@ export function firebaseDeposu({ auth, db, yonlendirme = null, eposta = null }) 
           (s) => {
             // "hazir" ancak sunucunun onayladığı (ya da önceden onaylanıp önbellekte duran) belgeyle verilir.
             if (s.metadata.hasPendingWrites) return;
-            if (s.exists()) return cb({ durum: 'hazir', kullanici, rol: s.data().rol === 'sahip' ? 'sahip' : 'uye' });
+            if (s.exists()) return cb({ durum: 'hazir', kullanici, rol: rolOku(s.data().rol) });
             if (s.metadata.fromCache || olusturuldu) return; // sunucunun kesin yanıtı beklenir
             // Belgesi olmayan birinin okuması yalnız sahipte başarılı olur: sahip ilk girişte kendini yazar.
             olusturuldu = true;
@@ -179,7 +183,10 @@ export function firebaseDeposu({ auth, db, yonlendirme = null, eposta = null }) 
       }
       return undefined;
     },
-    cikisYap: () => signOut(auth),
+    cikisYap: () => {
+      eposta?.unut();
+      return signOut(auth);
+    },
 
     ekipDinle(cb) {
       return onSnapshot(
@@ -187,21 +194,35 @@ export function firebaseDeposu({ auth, db, yonlendirme = null, eposta = null }) 
         (qs) => {
           const ekip = qs.docs.map((d) => {
             const v = d.data(TAHMINI);
-            return { eposta: d.id, rol: v.rol, ekleyen: v.ekleyen ?? null, tarih: tarihe(v.tarih) };
+            return { eposta: d.id, rol: rolOku(v.rol), ekleyen: v.ekleyen ?? null, tarih: tarihe(v.tarih) };
           });
-          cb(ekip.sort((a, b) => (b.rol === 'sahip') - (a.rol === 'sahip') || a.eposta.localeCompare(b.eposta)));
+          cb(ekip.sort(ekipSirasi));
         },
         () => cb([]),
       );
     },
-    async uyeEkle(eposta) {
+    /** Ekler ya da yetkisini değiştirir. rol: 'uye' | 'yonetici'. */
+    async uyeKaydet(eposta, rol = 'uye') {
       const e = ekipEpostasi(eposta);
       const ben = benim();
       if (e === ben) throw new Error('Kendi hesabınız zaten ekipte.');
-      await setDoc(doc(db, 'izinliler', e), { rol: 'uye', ekleyen: ben, tarih: serverTimestamp() });
+      await setDoc(doc(db, 'izinliler', e), { rol, ekleyen: ben, tarih: serverTimestamp() });
     },
     async uyeSil(eposta) {
       await deleteDoc(doc(db, 'izinliler', ekipEpostasi(eposta)));
+    },
+
+    /** Yalnız kendisinin görüp yazdığı kayıt: gönderen hesabı, bağladığı hesaplar, tekliflerdeki adı (lib/ekip.js). */
+    kisiDinle(cb) {
+      return onSnapshot(
+        doc(db, 'kullanicilar', benim()),
+        (s) => cb(kisiNesnesi(s.data())),
+        () => cb(kisiNesnesi(null)),
+      );
+    },
+    /** Yalnız verilen alanlar yazılır. */
+    async kisiKaydet(alanlar) {
+      await setDoc(doc(db, 'kullanicilar', benim()), { ...sade(alanlar), guncelleme: serverTimestamp() }, { mergeFields: [...Object.keys(alanlar), 'guncelleme'] });
     },
 
     ayarlariDinle(cb) {
@@ -278,10 +299,11 @@ export function firebaseDeposu({ auth, db, yonlendirme = null, eposta = null }) 
     teklifleriDinle(cb) {
       return onSnapshot(query(collection(db, 'teklifler'), orderBy('zaman', 'desc'), limit(1000)), (qs) => cb(qs.docs.map((d) => teklifNesnesi(d.data(TAHMINI)))));
     },
-    async teklifGonderimi(no, { kanal, alici }) {
+    /** gonderen: e-postanın çıktığı hesap (e-postada). */
+    async teklifGonderimi(no, { kanal, alici, gonderen }) {
       const kim = benim();
       await updateDoc(doc(db, 'teklifler', no), {
-        gonderimler: arrayUnion({ kanal, alici, kim, zaman: Timestamp.now() }), // dizi içinde sunucu saati yazılamaz
+        gonderimler: arrayUnion({ kanal, alici, ...(gonderen ? { gonderen } : {}), kim, zaman: Timestamp.now() }), // dizi içinde sunucu saati yazılamaz
         kim,
         zaman: serverTimestamp(),
       });

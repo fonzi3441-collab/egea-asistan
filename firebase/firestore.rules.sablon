@@ -24,6 +24,11 @@ service cloud.firestore {
     function izinli() {
       return sahip() || uye();
     }
+    // Ekibi yönetebilenler: sahip ve ekipte "tam yetkili" yapılmış kişiler.
+    function yonetici() {
+      return sahip()
+        || (uye() && get(/databases/$(veritabani)/documents/izinliler/$(eposta())).data.rol == 'yonetici');
+    }
 
     // ---- Yardımcılar -----------------------------------------------------------------------------------
     function yazi(v, en) {
@@ -45,20 +50,37 @@ service cloud.firestore {
       return request.resource.data[alan] == request.time;
     }
 
-    // ---- Ekip: yalnız sahip yazar ----------------------------------------------------------------------
+    // ---- Ekip: sahip ve tam yetkililer yazar; sahibin kaydını yalnız kendisi yazar ----------------------
     function gecerliIzin(e) {
       let d = request.resource.data;
       return e == e.lower()
         && e.matches('^[^@\\s]+@[^@\\s]+[.][^@\\s]+$')
         && d.keys().hasOnly(['rol', 'ekleyen', 'tarih'])
-        && (d.rol == 'uye' || (d.rol == 'sahip' && e == '__SAHIP_EPOSTA__'))
+        && (e == '__SAHIP_EPOSTA__' ? (sahip() && d.rol == 'sahip') : d.rol in ['uye', 'yonetici'])
         && benYazdim('ekleyen')
         && simdi('tarih');
     }
     match /izinliler/{e} {
       allow read: if izinli();
-      allow create, update: if sahip() && gecerliIzin(e);
-      allow delete: if sahip();
+      allow create, update: if yonetici() && gecerliIzin(e);
+      allow delete: if yonetici() && (e != '__SAHIP_EPOSTA__' || sahip());
+    }
+
+    // ---- Kişisel ayar: gönderen Google hesapları ve tekliflerde yazacak ad; yalnız kendisi görür ---------
+    function gecerliKisi() {
+      let d = request.resource.data;
+      return d.keys().hasOnly(['gonderen', 'hesaplar', 'imza', 'guncelleme'])
+        && (!('gonderen' in d) || yazi(d.gonderen, 254))
+        && (!('hesaplar' in d) || (d.hesaplar is list && d.hesaplar.size() <= 10))
+        && (!('imza' in d) || (d.imza is map
+          && d.imza.keys().hasOnly(['yetkili', 'unvan', 'telefon', 'e_posta'])
+          && kisaAlan(d.imza, 'yetkili') && kisaAlan(d.imza, 'unvan')
+          && kisaAlan(d.imza, 'telefon') && kisaAlan(d.imza, 'e_posta')))
+        && simdi('guncelleme');
+    }
+    match /kullanicilar/{e} {
+      allow get: if izinli() && e == eposta();
+      allow create, update: if izinli() && e == eposta() && gecerliKisi();
     }
 
     // ---- Ajans ayarları --------------------------------------------------------------------------------

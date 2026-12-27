@@ -2,7 +2,7 @@ import { assertFails, assertSucceeds, initializeTestEnvironment } from '@firebas
 import { addDoc, collection, deleteDoc, doc, getDoc, getDocs, serverTimestamp, setDoc, Timestamp, writeBatch } from 'firebase/firestore';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';
 import { TAKIP_DURUMLARI } from '../src/lib/takip.js';
-import { FIRESTORE, kurallar, PROJE, SAHIP, UYE, YABANCI } from './ortak.js';
+import { FIRESTORE, kurallar, PROJE, SAHIP, UYE, YABANCI, YONETICI } from './ortak.js';
 
 let ortam;
 const kisi = (eposta, email_verified = true) => ortam.authenticatedContext(eposta, { email: eposta, email_verified }).firestore();
@@ -28,6 +28,7 @@ beforeEach(async () => {
   await ortam.withSecurityRulesDisabled(async (c) => {
     const db = c.firestore();
     await setDoc(doc(db, 'izinliler', UYE), { rol: 'uye', ekleyen: SAHIP, tarih: Timestamp.now() });
+    await setDoc(doc(db, 'izinliler', YONETICI), { rol: 'yonetici', ekleyen: SAHIP, tarih: Timestamp.now() });
     await setDoc(doc(db, 'takip', ID), { ...takip(UYE), guncelleme: Timestamp.now() });
     await setDoc(doc(db, 'ayarlar', 'ajans'), { ajans: { ad: 'Örnek Ajans' }, teklif: {}, mesaj: {}, guncelleyen: UYE, guncelleme: Timestamp.now() });
   });
@@ -51,7 +52,7 @@ describe('Firestore kuralları', () => {
     await assertFails(getDoc(doc(db, 'takip', ID)));
   });
 
-  it('sahip ilk girişte kendi belgesini yazar; izinliler e yalnız sahip yazar', async () => {
+  it('sahip ilk girişte kendi belgesini yazar; üye izinliler e yazamaz', async () => {
     const sahip = kisi(SAHIP);
     await assertSucceeds(getDoc(doc(sahip, 'izinliler', SAHIP)));
     await assertSucceeds(setDoc(doc(sahip, 'izinliler', SAHIP), izin('sahip', SAHIP)));
@@ -68,6 +69,52 @@ describe('Firestore kuralları', () => {
     await assertFails(setDoc(doc(uye, 'izinliler', 'baska@ornek.example'), izin('uye', UYE)));
     await assertFails(setDoc(doc(uye, 'izinliler', UYE), izin('sahip', UYE)));
     await assertFails(deleteDoc(doc(uye, 'izinliler', UYE)));
+  });
+
+  it('tam yetkili üye ekler, çıkarır, yetki verir; sahibin kaydına dokunamaz, sahiplik dağıtamaz', async () => {
+    await assertSucceeds(setDoc(doc(kisi(SAHIP), 'izinliler', SAHIP), izin('sahip', SAHIP)));
+    const sahip = kisi(SAHIP);
+    await assertSucceeds(setDoc(doc(sahip, 'izinliler', UYE), izin('yonetici')));
+    await assertSucceeds(setDoc(doc(sahip, 'izinliler', UYE), izin('uye')));
+
+    const db = kisi(YONETICI);
+    await assertSucceeds(getDoc(doc(db, 'takip', ID)));
+    await assertSucceeds(setDoc(doc(db, 'izinliler', 'yeni@ornek.example'), izin('uye', YONETICI)));
+    await assertSucceeds(setDoc(doc(db, 'izinliler', 'yeni@ornek.example'), izin('yonetici', YONETICI)));
+    await assertSucceeds(deleteDoc(doc(db, 'izinliler', 'yeni@ornek.example')));
+    await assertFails(setDoc(doc(db, 'izinliler', 'yeni@ornek.example'), izin('sahip', YONETICI)));
+    await assertFails(setDoc(doc(db, 'izinliler', 'yeni@ornek.example'), izin('patron', YONETICI)));
+    await assertFails(setDoc(doc(db, 'izinliler', 'yeni@ornek.example'), izin('uye', SAHIP))); // başkası adına
+    for (const rol of ['uye', 'yonetici', 'sahip']) await assertFails(setDoc(doc(db, 'izinliler', SAHIP), izin(rol, YONETICI)));
+    await assertFails(deleteDoc(doc(db, 'izinliler', SAHIP)));
+
+    // Yetkisi alınınca ekibi düzenleyemez ama uygulamayı kullanır.
+    await assertSucceeds(setDoc(doc(sahip, 'izinliler', YONETICI), izin('uye')));
+    await assertFails(setDoc(doc(db, 'izinliler', 'yeni@ornek.example'), izin('uye', YONETICI)));
+    await assertSucceeds(getDoc(doc(db, 'takip', ID)));
+    await assertSucceeds(deleteDoc(doc(sahip, 'izinliler', YONETICI)));
+    await assertFails(getDoc(doc(db, 'takip', ID)));
+  });
+
+  it('kişisel ayar: herkes yalnız kendisininkini okur ve yazar', async () => {
+    const kayit = (ek = {}) => ({ gonderen: UYE, hesaplar: [UYE, 'teklif@ornek.example'], imza: { yetkili: 'Ekin Örnek', unvan: '', telefon: '0533 111 11 11', e_posta: '' }, guncelleme: serverTimestamp(), ...ek });
+    const ref = doc(kisi(UYE), 'kullanicilar', UYE);
+    await assertSucceeds(getDoc(ref)); // daha yazılmamışken de
+    await assertSucceeds(setDoc(ref, kayit()));
+    await assertSucceeds(getDoc(ref));
+    await assertSucceeds(setDoc(ref, { gonderen: '', hesaplar: [], guncelleme: serverTimestamp() }));
+    await assertSucceeds(setDoc(doc(kisi(SAHIP), 'kullanicilar', SAHIP), { imza: { yetkili: 'S' }, guncelleme: serverTimestamp() }));
+    for (const db of [kisi(SAHIP), kisi(YONETICI), kisi(YABANCI), ortam.unauthenticatedContext().firestore()]) {
+      await assertFails(getDoc(doc(db, 'kullanicilar', UYE)));
+      await assertFails(setDoc(doc(db, 'kullanicilar', UYE), kayit()));
+    }
+    await assertFails(setDoc(doc(kisi(YABANCI), 'kullanicilar', YABANCI), kayit())); // ekipte değil
+    await assertFails(getDocs(collection(kisi(UYE), 'kullanicilar')));
+    const bozuk = [
+      { gonderen: 5 }, { gonderen: 'a'.repeat(255) }, { hesaplar: UYE }, { hesaplar: Array.from({ length: 11 }, (_, i) => `h${i}@ornek.example`) },
+      { imza: 'Ekin' }, { imza: { yetkili: 'x'.repeat(201) } }, { imza: { yetkili: 'E', fazla: '1' } }, { guncelleme: Timestamp.fromDate(new Date(2020, 0, 1)) }, { rol: 'sahip' },
+    ];
+    for (const ek of bozuk) await assertFails(setDoc(ref, kayit(ek)));
   });
 
   it('büyük harfli e-postayla gelen sahip de sahip sayılır', async () => {

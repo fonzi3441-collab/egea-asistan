@@ -1,6 +1,7 @@
 // Yerel mod: giriş yok, veriler bu tarayıcının localStorage'ında durur. Yalnız geliştirmede ve VITE_YEREL=1 ile
 // derlenen test sürümünde kullanılır; üretimde Firebase yapılandırması yoksa uygulama hata gösterir.
 import { ayarNesnesi } from '../lib/ayarlar.js';
+import { kisiNesnesi } from '../lib/ekip.js';
 import { hareketDogrula } from '../lib/muhasebe.js';
 import { musteriDogrula } from '../lib/musteri.js';
 import { ekipEpostasi, takipGuncelle, teklifNumarasi } from '../lib/takip.js';
@@ -32,6 +33,7 @@ export function yerelDepo({ depolama = globalThis.localStorage, saat = () => new
         .map((u) => ({ ...u, tarih: tarih(u.tarih) }))
         .sort((a, b) => a.eposta.localeCompare(b.eposta)),
     ],
+    kisi: () => kisiNesnesi(oku('kisi', null)),
     musteriler: () => new Map(Object.entries(oku('musteriler', {})).map(([id, m]) => [id, { ...m, guncelleme: tarih(m.guncelleme) }])),
     hareketler: () => Object.entries(oku('hareketler', {})).map(([id, h]) => ({ id, ...h })),
     teklifler: () => oku('teklifler', []).map(teklifNesnesi).sort((a, b) => b.zaman - a.zaman),
@@ -61,16 +63,22 @@ export function yerelDepo({ depolama = globalThis.localStorage, saat = () => new
     async cikisYap() {},
 
     ekipDinle: (cb) => dinle('ekip', cb),
-    async uyeEkle(eposta) {
+    async uyeKaydet(eposta, rol = 'uye') {
       const e = ekipEpostasi(eposta);
       const ekip = oku('ekip', []).filter((u) => u.eposta !== e);
-      yaz('ekip', [...ekip, { eposta: e, rol: 'uye', ekleyen: KULLANICI.eposta, tarih: saat().toISOString() }]);
+      yaz('ekip', [...ekip, { eposta: e, rol, ekleyen: KULLANICI.eposta, tarih: saat().toISOString() }]);
       bildir('ekip');
     },
     async uyeSil(eposta) {
       const e = ekipEpostasi(eposta);
       yaz('ekip', oku('ekip', []).filter((u) => u.eposta !== e));
       bildir('ekip');
+    },
+
+    kisiDinle: (cb) => dinle('kisi', cb),
+    async kisiKaydet(alanlar) {
+      yaz('kisi', { ...oku('kisi', {}), ...alanlar });
+      bildir('kisi');
     },
 
     ayarlariDinle: (cb) => dinle('ayar', cb),
@@ -114,9 +122,10 @@ export function yerelDepo({ depolama = globalThis.localStorage, saat = () => new
       yaz('teklifler', [...oku('teklifler', []), { ...JSON.parse(JSON.stringify(teklif)), kim: KULLANICI.eposta, zaman: saat().toISOString() }]);
       bildir('teklifler');
     },
-    async teklifGonderimi(no, { kanal, alici }) {
+    async teklifGonderimi(no, { kanal, alici, gonderen }) {
       const zaman = saat().toISOString();
-      const ekle = (t) => ({ ...t, gonderimler: [...(t.gonderimler ?? []), { kanal, alici, kim: KULLANICI.eposta, zaman }], zaman });
+      const g = { kanal, alici, ...(gonderen ? { gonderen } : {}), kim: KULLANICI.eposta, zaman };
+      const ekle = (t) => ({ ...t, gonderimler: [...(t.gonderimler ?? []), g], zaman });
       yaz('teklifler', oku('teklifler', []).map((t) => (t.no === no ? ekle(t) : t)));
       bildir('teklifler');
     },

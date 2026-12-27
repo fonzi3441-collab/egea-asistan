@@ -1,8 +1,10 @@
-// Ayarlar: tekliflerin gideceği adres, ajans bilgileri (mesaj ve tekliflerde kullanılır), paket fiyatları, KDV,
-// geçerlilik; ekip (yalnız sahip düzenler).
+// Ayarlar. Kişiye özel: tekliflerin gideceği Google hesabı, tekliflerde yazacak ad ve telefon. Ortak: ajans bilgileri
+// (mesaj ve tekliflerde kullanılır), paket fiyatları, KDV, geçerlilik; ekip (sahip ve tam yetkililer düzenler).
 import { useEffect, useId, useState } from 'preact/hooks';
 import { PAKETLER } from '../lib/ayarlar.js';
-import { EkranBasligi, Simge } from './ortak.jsx';
+import { ekibiYonetir, hesapCikar, hesapEkle, kisiNesnesi, kisiyeGore, ROLLER } from '../lib/ekip.js';
+import { ekipEpostasi } from '../lib/takip.js';
+import { EkranBasligi } from './ortak.jsx';
 import { arkadaYaz, bildir } from './parcalar.jsx';
 
 const AJANS_ALANLARI = [
@@ -42,60 +44,82 @@ function Ekip({ depo, oturum }) {
   const id = useId();
   const [ekip, setEkip] = useState(null);
   const [eposta, setEposta] = useState('');
+  const [tam, setTam] = useState(false);
   const [hata, setHata] = useState('');
-  const sahip = oturum?.rol === 'sahip';
+  const yonetir = ekibiYonetir(oturum?.rol);
+  const ben = oturum?.kullanici?.eposta;
   useEffect(() => depo.ekipDinle?.((l) => setEkip(l)), [depo]);
 
-  async function ekle(e) {
-    e.preventDefault();
+  async function yap(is) {
     setHata('');
     try {
-      await depo.uyeEkle(eposta);
-      setEposta('');
+      await is();
     } catch (h) {
       setHata(h.message);
     }
   }
 
-  async function cikar(kim) {
-    if (!window.confirm(`${kim} ekipten çıkarılsın mı? Bu hesap uygulamaya giremez.`)) return;
-    setHata('');
-    try {
-      await depo.uyeSil(kim);
-    } catch (h) {
-      setHata(h.message);
-    }
+  function ekle(e) {
+    e.preventDefault();
+    return yap(async () => {
+      const yeni = ekipEpostasi(eposta);
+      if (ekip?.some((u) => u.eposta === yeni)) throw new Error('Bu hesap zaten ekipte. Yetkisini listedeki düğmeden değiştirebilirsiniz.');
+      await depo.uyeKaydet(yeni, tam ? 'yonetici' : 'uye');
+      setEposta('');
+      setTam(false);
+    });
   }
+
+  const cikar = (kim) =>
+    window.confirm(`${kim} ekipten çıkarılsın mı? Bu hesap uygulamaya giremez.`) ? yap(() => depo.uyeSil(kim)) : undefined;
 
   return (
     <section class="ayar-bolumu" aria-labelledby={`${id}-baslik`}>
       <h2 id={`${id}-baslik`}>Ekip</h2>
-      <p class="soluk">Uygulamaya yalnız bu listedeki Google hesapları girebilir. {sahip ? '' : 'Listeyi sahip düzenler.'}</p>
+      <p class="soluk">
+        Uygulamaya yalnız bu listedeki Google hesapları girebilir. {yonetir ? 'Tam yetkililer sizin gibi kişi ekler, çıkarır ve yetki verir.' : 'Listeyi sahip ve tam yetkililer düzenler.'}
+      </p>
       {ekip === null ? (
         <p role="status">Ekip yükleniyor…</p>
       ) : (
         <ul class="ekip-listesi">
-          {ekip.map((u) => (
-            <li key={u.eposta}>
-              <span class="ekip-eposta">{u.eposta}</span>
-              <span class="etiket">{u.rol === 'sahip' ? 'sahip' : 'üye'}</span>
-              {sahip && u.rol !== 'sahip' ? (
-                <button type="button" class="dugme-metin" aria-label={`${u.eposta} adresini ekipten çıkar`} onClick={() => cikar(u.eposta)}>
-                  Çıkar
-                </button>
-              ) : null}
-            </li>
-          ))}
+          {ekip.map((u) => {
+            const tamYetkili = u.rol === 'yonetici';
+            const yetkiDugmesi = tamYetkili ? 'Tam yetkiyi kaldır' : 'Tam yetki ver';
+            return (
+              <li key={u.eposta}>
+                <span class="ekip-eposta">{u.eposta}</span>
+                <span class="etiket">{ROLLER[u.rol]}</span>
+                {yonetir && u.rol !== 'sahip' && u.eposta !== ben ? (
+                  <span class="ekip-islem">
+                    <button type="button" class="dugme-metin" aria-label={`${u.eposta}: ${yetkiDugmesi}`}
+                      onClick={() => yap(() => depo.uyeKaydet(u.eposta, tamYetkili ? 'uye' : 'yonetici'))}>
+                      {yetkiDugmesi}
+                    </button>
+                    <button type="button" class="dugme-metin" aria-label={`${u.eposta} adresini ekipten çıkar`} onClick={() => cikar(u.eposta)}>
+                      Çıkar
+                    </button>
+                  </span>
+                ) : null}
+              </li>
+            );
+          })}
         </ul>
       )}
-      {sahip ? (
-        <form class="satir satir--form" onSubmit={ekle}>
-          <div class="alan">
-            <label for={`${id}-eposta`}>Eklenecek e-posta</label>
-            <input id={`${id}-eposta`} type="email" autocomplete="off" required value={eposta} onInput={(e) => setEposta(e.currentTarget.value)}
-              placeholder="ornek@gmail.com" />
+      {yonetir ? (
+        <form class="ekip-ekle" onSubmit={ekle}>
+          <div class="satir satir--form">
+            <div class="alan">
+              <label for={`${id}-eposta`}>Eklenecek e-posta</label>
+              <input id={`${id}-eposta`} type="email" autocomplete="off" required value={eposta} onInput={(e) => setEposta(e.currentTarget.value)}
+                placeholder="ornek@gmail.com" />
+            </div>
+            <button type="submit" class="dugme">Ekibe ekle</button>
           </div>
-          <button type="submit" class="dugme">Ekibe ekle</button>
+          <label class="suzgec-onay">
+            <input type="checkbox" checked={tam} onChange={(e) => setTam(e.currentTarget.checked)} />
+            <span>Tam yetkili olsun (ekibe kişi ekleyip çıkarabilir)</span>
+          </label>
         </form>
       ) : null}
       {hata ? (
@@ -107,23 +131,27 @@ function Ekip({ depo, oturum }) {
   );
 }
 
-/** Teklifin gideceği adres. Bağlanınca hemen kaydedilir; formdaki yarım kalmış değişiklikler buna karışmaz. */
-function GonderenAdresi({ ayar, depo, onDegisti }) {
+/** Kişinin tekliflerinin gideceği Google hesabı. Seçince hemen kaydedilir; aşağıdaki ortak ayarlar buna karışmaz.
+ *  gonderim: {eposta, hesaplar} (lib/ekip.js). */
+function GonderenHesabi({ gonderim, depo }) {
+  const id = useId();
   const [hata, setHata] = useState(null);
   const [suruyor, setSuruyor] = useState(false);
-  const adres = ayar.gonderim.eposta;
+  const { eposta: secili, hesaplar } = gonderim;
   useEffect(() => {
     depo.eposta.hazirla();
   }, [depo]);
+
+  const kaydet = (alanlar) => {
+    arkadaYaz(depo.kisiKaydet(alanlar), 'Gönderen hesabı kaydedilemedi');
+    if (alanlar.gonderen && alanlar.gonderen !== secili) bildir(`Teklifleriniz bundan sonra ${alanlar.gonderen} adresinden gider.`);
+  };
 
   async function bagla() {
     setHata(null);
     setSuruyor(true);
     try {
-      const gonderim = { ...ayar.gonderim, eposta: await depo.eposta.bagla('') };
-      onDegisti(gonderim);
-      arkadaYaz(depo.ayarlariKaydet({ ...ayar, gonderim }), 'Gönderen adresi kaydedilemedi');
-      if (gonderim.eposta !== adres) bildir(`Teklifler bundan sonra ${gonderim.eposta} adresinden gider.`);
+      kaydet(hesapEkle(gonderim, await depo.eposta.bagla('')));
     } catch (h) {
       setHata(h);
     } finally {
@@ -132,18 +160,28 @@ function GonderenAdresi({ ayar, depo, onDegisti }) {
   }
 
   return (
-    <section class="ayar-bolumu">
-      <h2>Teklif hangi e-postadan gitsin?</h2>
-      {adres ? (
-        <p class="gonderen-adresi">
-          <Simge ad="eposta" />
-          <strong>{adres}</strong>
-        </p>
-      ) : (
-        <p class="soluk">Bir Google hesabı bağlayın; "Teklif gönder" dediğinizde e-posta o adresten çıkar ve Gmail'inizin "Gönderilenler" kutusunda durur.</p>
-      )}
-      <button type="button" class={adres ? 'dugme' : 'dugme dugme--ana'} onClick={bagla} disabled={suruyor}>
-        {suruyor ? 'Google penceresi bekleniyor…' : adres ? 'Başka hesap seç' : 'Google hesabını bağla'}
+    <section class="ayar-bolumu" aria-labelledby={`${id}-baslik`}>
+      <h2 id={`${id}-baslik`}>Teklif hangi e-postadan gitsin?</h2>
+      <p class="soluk">
+        {hesaplar.length
+          ? 'Bu seçim yalnız size aittir; ekipteki herkes kendi hesabından gönderir.'
+          : 'Bir Google hesabı bağlayın; "Teklif gönder" dediğinizde e-posta o adresten çıkar ve Gmail\'inizin "Gönderilenler" kutusunda durur. Ekipteki herkes kendi hesabını seçer.'}
+      </p>
+      {hesaplar.length ? (
+        <ul class="hesap-listesi">
+          {hesaplar.map((h, i) => (
+            <li key={h}>
+              <input type="radio" name={`${id}-hesap`} id={`${id}-${i}`} checked={h === secili} onChange={() => kaydet(hesapEkle(gonderim, h))} />
+              <label for={`${id}-${i}`}>{h}</label>
+              <button type="button" class="dugme-metin" aria-label={`${h} hesabını listeden çıkar`} onClick={() => kaydet(hesapCikar(gonderim, h))}>
+                Çıkar
+              </button>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      <button type="button" class={hesaplar.length ? 'dugme' : 'dugme dugme--ana'} onClick={bagla} disabled={suruyor}>
+        {suruyor ? 'Google penceresi bekleniyor…' : hesaplar.length ? 'Başka hesap ekle' : 'Google hesabını bağla'}
       </button>
       {hata ? (
         <p class="uyari uyari--hata" role="alert">
@@ -158,7 +196,7 @@ function GonderenAdresi({ ayar, depo, onDegisti }) {
       <details class="soluk">
         <summary>Google "Bu uygulama doğrulanmadı" derse</summary>
         <p>
-          Bu uyarı, uygulamanın yalnız size ait olmasından çıkar. "Gelişmiş" yazısına, sonra "devam et" linkine basın ve "adınıza e-posta gönderme" kutusunu
+          Bu uyarı, uygulamanın yalnız ekibinize ait olmasından çıkar. "Gelişmiş" yazısına, sonra "devam et" linkine basın ve "adınıza e-posta gönderme" kutusunu
           işaretleyin. İzin yalnız e-posta göndermek içindir; gelen kutunuz okunmaz.
         </p>
       </details>
@@ -166,7 +204,58 @@ function GonderenAdresi({ ayar, depo, onDegisti }) {
   );
 }
 
-export function AyarlarEkrani({ ayar, depo, oturum }) {
+const IMZA_ALANLARI = [
+  ['yetkili', 'Adınız soyadınız', 'text', 'name'],
+  ['unvan', 'Unvanınız', 'text', 'organization-title'],
+  ['telefon', 'Telefonunuz', 'tel', 'tel'],
+  ['e_posta', 'E-postanız', 'email', 'email'],
+];
+
+/** Kişinin gönderdiği teklif ve mesajlarda ajans yetkilisinin yerine yazacak bilgiler. ajans: ortak ajans bilgileri. */
+function KisiBilgileri({ imza, ajans, depo }) {
+  const id = useId();
+  const [taslak, setTaslak] = useState(null);
+  const [durum, setDurum] = useState('');
+  const gorunen = taslak ?? imza;
+  const dolu = Object.values(imza).some(Boolean);
+
+  function kaydet(e) {
+    e.preventDefault();
+    const temiz = Object.fromEntries(Object.entries(gorunen).map(([k, v]) => [k, v.trim()]));
+    arkadaYaz(depo.kisiKaydet({ imza: temiz }), 'Bilgileriniz kaydedilemedi');
+    setTaslak(null);
+    setDurum('Bilgileriniz kaydedildi.');
+  }
+
+  return (
+    <form class="ayar-bolumu" onSubmit={kaydet} role="group" aria-labelledby={`${id}-baslik`}>
+      <h2 id={`${id}-baslik`}>Tekliflerde sizin adınız</h2>
+      <p class="soluk">
+        Sizin gönderdiğiniz teklif ve mesajlarda bunlar yazar; müşteri sizi arar. Boş bıraktığınız yerde ajansın bilgisi kalır
+        {dolu ? '.' : `, şu an ${yerTutucuMu(ajans.yetkili) ? 'yetkili adı girilmemiş' : `"${ajans.yetkili}" yazıyor`}.`}
+      </p>
+      <div class="alanlar">
+        {IMZA_ALANLARI.map(([alan, etiket, tur, oto]) => (
+          <Alan key={alan} etiket={etiket} tur={tur} autocomplete={oto} placeholder={yerTutucuMu(ajans[alan]) ? undefined : ajans[alan] || undefined}
+            deger={gorunen[alan]} maxLength={200}
+            degistir={(v) => {
+              setDurum('');
+              setTaslak({ ...gorunen, [alan]: v });
+            }} />
+        ))}
+      </div>
+      <div class="satir">
+        <button type="submit" class="dugme">Bilgilerimi kaydet</button>
+        <span role="status" class="soluk">
+          {durum}
+        </span>
+      </div>
+    </form>
+  );
+}
+
+/** ayar: ortak ajans ayarları; kisi: giren kişinin kendi kaydı (lib/ekip.js). */
+export function AyarlarEkrani({ ayar, kisi = null, depo, oturum }) {
   const [taslak, setTaslak] = useState(() => structuredClone(ayar));
   const [degisti, setDegisti] = useState(false);
   const [durum, setDurum] = useState({ tur: '', metin: '' });
@@ -220,7 +309,12 @@ export function AyarlarEkrani({ ayar, depo, oturum }) {
   return (
     <section class="ayarlar">
       <EkranBasligi>Ayarlar</EkranBasligi>
-      {depo.eposta ? <GonderenAdresi ayar={ayar} depo={depo} onDegisti={(gonderim) => setTaslak((x) => ({ ...x, gonderim }))} /> : null}
+      {depo.eposta ? (
+        <>
+          <GonderenHesabi gonderim={kisiyeGore(ayar, kisi, oturum?.kullanici?.eposta).gonderim} depo={depo} />
+          <KisiBilgileri imza={kisiNesnesi(kisi).imza} ajans={ayar.ajans} depo={depo} />
+        </>
+      ) : null}
 
       <form onSubmit={kaydet} class="ayar-formu">
         <section class="ayar-bolumu">
@@ -299,7 +393,7 @@ export function AyarlarEkrani({ ayar, depo, oturum }) {
         {firebase ? (
           <div class="satir">
             <p>
-              Giriş yapan: <strong>{oturum?.kullanici?.eposta}</strong> ({oturum?.rol === 'sahip' ? 'sahip' : 'üye'})
+              Giriş yapan: <strong>{oturum?.kullanici?.eposta}</strong> ({ROLLER[oturum?.rol] ?? ROLLER.uye})
             </p>
             <button type="button" class="dugme" onClick={() => depo.cikisYap()}>
               Çıkış yap

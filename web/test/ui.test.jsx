@@ -420,55 +420,134 @@ describe('Sektör çözümleri, takip ve ayarlar', () => {
     expect(depo.takipKaydet).toHaveBeenCalledWith('x1', { durum: 'teklif', not: 'Akşam ara' }, ozet);
   });
 
-  it('ayarlar kaydedilir; ekip bölümü yalnız sahibe görünür', async () => {
-    const depo = { ayarlariKaydet: vi.fn(async () => {}), ekipDinle: vi.fn((cb) => { cb([{ eposta: 'sahip@ornek.example', rol: 'sahip' }]); return () => {}; }), uyeEkle: vi.fn(async () => {}), uyeSil: vi.fn(async () => {}), cikisYap: vi.fn(), mod: 'firebase' };
-    const oturum = { durum: 'hazir', kullanici: { eposta: 'sahip@ornek.example', ad: 'Sahip' }, rol: 'sahip' };
-    const { unmount } = render(<AyarlarEkrani ayar={AYAR} depo={depo} oturum={oturum} />);
+  const EKIP = [
+    { eposta: 'sahip@ornek.example', rol: 'sahip' },
+    { eposta: 'ekin@ornek.example', rol: 'yonetici' },
+    { eposta: 'uye@ornek.example', rol: 'uye' },
+  ];
+  const ayarDeposu = (ek = {}) => ({
+    mod: 'firebase', ayarlariKaydet: vi.fn(async () => {}), kisiKaydet: vi.fn(async () => {}), uyeKaydet: vi.fn(async () => {}), uyeSil: vi.fn(async () => {}), cikisYap: vi.fn(),
+    ekipDinle: vi.fn((cb) => {
+      cb(EKIP);
+      return () => {};
+    }),
+    ...ek,
+  });
+  const oturumu = (kim, rol) => ({ durum: 'hazir', kullanici: { eposta: `${kim}@ornek.example`, ad: kim }, rol });
+  const satir = (eposta) => screen.getByText(eposta, { selector: '.ekip-eposta' }).closest('li');
+
+  it('ayarlar kaydedilir; ekibi üye göremez biçimde değil, düzenleyemez biçimde görür', async () => {
+    const depo = ayarDeposu();
+    const { unmount } = render(<AyarlarEkrani ayar={AYAR} depo={depo} oturum={oturumu('sahip', 'sahip')} />);
     fireEvent.input(screen.getByLabelText('Ajans adı'), { target: { value: 'Yeni Ajans' } });
     fireEvent.click(screen.getByRole('button', { name: 'Ayarları kaydet' }));
     await waitFor(() => expect(depo.ayarlariKaydet).toHaveBeenCalled());
     const kaydedilen = depo.ayarlariKaydet.mock.calls[0][0];
     expect(kaydedilen.ajans.ad).toBe('Yeni Ajans');
     expect(kaydedilen.teklif.fiyatlar).toEqual(AYAR.teklif.fiyatlar);
-    expect(screen.getByRole('heading', { name: 'Ekip' })).toBeTruthy();
-    fireEvent.input(screen.getByLabelText('Eklenecek e-posta'), { target: { value: 'uye@ornek.example' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Ekibe ekle' }));
-    await waitFor(() => expect(depo.uyeEkle).toHaveBeenCalledWith('uye@ornek.example'));
     unmount();
-    render(<AyarlarEkrani ayar={AYAR} depo={depo} oturum={{ ...oturum, rol: 'uye' }} />);
+    render(<AyarlarEkrani ayar={AYAR} depo={depo} oturum={oturumu('uye', 'uye')} />);
+    expect(screen.getByRole('heading', { name: 'Ekip' })).toBeTruthy();
+    expect(satir('ekin@ornek.example').textContent).toContain('tam yetkili');
     expect(screen.queryByRole('button', { name: 'Ekibe ekle' })).toBeNull();
+    expect(screen.queryByRole('button', { name: /ekipten çıkar|Tam yetki/ })).toBeNull();
   });
 
-  it('teklifin gideceği Google hesabı bağlanır; hemen kaydedilir, yarım kalan ayarlara dokunmaz', async () => {
+  it('sahip üye ekler, tam yetki verir ve geri alır; ekipte olan adres ikinci kez eklenmez', async () => {
+    const depo = ayarDeposu();
+    render(<AyarlarEkrani ayar={AYAR} depo={depo} oturum={oturumu('sahip', 'sahip')} />);
+    const ekle = async (adres, tam = false) => {
+      fireEvent.input(screen.getByLabelText('Eklenecek e-posta'), { target: { value: adres } });
+      if (tam) fireEvent.click(screen.getByLabelText(/Tam yetkili olsun/));
+      fireEvent.click(screen.getByRole('button', { name: 'Ekibe ekle' }));
+    };
+    await ekle('yeni@ornek.example');
+    await waitFor(() => expect(depo.uyeKaydet).toHaveBeenLastCalledWith('yeni@ornek.example', 'uye'));
+    await waitFor(() => expect(screen.getByLabelText('Eklenecek e-posta').value).toBe(''));
+    await ekle('ikinci@ornek.example', true);
+    await waitFor(() => expect(depo.uyeKaydet).toHaveBeenLastCalledWith('ikinci@ornek.example', 'yonetici'));
+    await waitFor(() => expect(screen.getByLabelText(/Tam yetkili olsun/).checked).toBe(false));
+
+    await ekle(' Ekin@Ornek.Example ');
+    expect((await screen.findByRole('alert')).textContent).toContain('zaten ekipte');
+    expect(depo.uyeKaydet).toHaveBeenCalledTimes(2);
+
+    fireEvent.click(within(satir('uye@ornek.example')).getByRole('button', { name: 'uye@ornek.example: Tam yetki ver' }));
+    await waitFor(() => expect(depo.uyeKaydet).toHaveBeenLastCalledWith('uye@ornek.example', 'yonetici'));
+    fireEvent.click(within(satir('ekin@ornek.example')).getByRole('button', { name: 'ekin@ornek.example: Tam yetkiyi kaldır' }));
+    await waitFor(() => expect(depo.uyeKaydet).toHaveBeenLastCalledWith('ekin@ornek.example', 'uye'));
+    expect(within(satir('sahip@ornek.example')).queryByRole('button')).toBeNull();
+  });
+
+  it('tam yetkili de ekibi düzenler; sahibi ve kendini değiştiremez', async () => {
+    const depo = ayarDeposu();
+    render(<AyarlarEkrani ayar={AYAR} depo={depo} oturum={oturumu('ekin', 'yonetici')} />);
+    expect(screen.getByRole('button', { name: 'Ekibe ekle' })).toBeTruthy();
+    expect(within(satir('sahip@ornek.example')).queryByRole('button')).toBeNull();
+    expect(within(satir('ekin@ornek.example')).queryByRole('button')).toBeNull();
+    vi.spyOn(window, 'confirm').mockReturnValue(true);
+    try {
+      fireEvent.click(within(satir('uye@ornek.example')).getByRole('button', { name: 'uye@ornek.example adresini ekipten çıkar' }));
+      await waitFor(() => expect(depo.uyeSil).toHaveBeenCalledWith('uye@ornek.example'));
+    } finally {
+      window.confirm.mockRestore();
+    }
+    expect(screen.getByText(/Giriş yapan/).textContent).toContain('(tam yetkili)');
+  });
+
+  it('herkes kendi gönderen hesabını bağlar; ortak ayarlara ve yarım kalan forma dokunulmaz', async () => {
     const bagla = vi.fn().mockResolvedValueOnce('teklif@ornek.example').mockResolvedValueOnce('baska@ornek.example');
-    const depo = { mod: 'firebase', ayarlariKaydet: vi.fn(async () => {}), ekipDinle: () => () => {}, cikisYap: vi.fn(), eposta: { hazirla: vi.fn(), bagli: () => false, bagla } };
-    const oturum = { durum: 'hazir', kullanici: { eposta: 'sahip@ornek.example', ad: 'Sahip' }, rol: 'sahip' };
+    const depo = ayarDeposu({ eposta: { hazirla: vi.fn(), bagli: () => false, bagla } });
+    const oturum = oturumu('ekin', 'uye');
     const { rerender } = render(<AyarlarEkrani ayar={AYAR} depo={depo} oturum={oturum} />);
     expect(depo.eposta.hazirla).toHaveBeenCalled();
     expect(screen.getAllByRole('heading', { level: 2 })[0].textContent).toBe('Teklif hangi e-postadan gitsin?'); // ayarların başında
     fireEvent.input(screen.getByLabelText('Ajans adı'), { target: { value: 'Yarım kalan ad' } });
     fireEvent.click(screen.getByRole('button', { name: 'Google hesabını bağla' }));
-    await waitFor(() => expect(depo.ayarlariKaydet).toHaveBeenCalledWith({ ...AYAR, gonderim: { eposta: 'teklif@ornek.example' } }));
+    await waitFor(() => expect(depo.kisiKaydet).toHaveBeenCalledWith({ gonderen: 'teklif@ornek.example', hesaplar: ['teklif@ornek.example'] }));
     expect(bagla).toHaveBeenCalledWith('');
-    const kayitli = { ...AYAR, gonderim: { eposta: 'teklif@ornek.example' } };
-    rerender(<AyarlarEkrani ayar={kayitli} depo={depo} oturum={oturum} />);
-    expect(screen.getByText('teklif@ornek.example')).toBeTruthy();
-    // Sonradan "Ayarları kaydet" denince gönderen adresi eski haline dönmez.
-    fireEvent.click(screen.getByRole('button', { name: 'Ayarları kaydet' }));
-    expect(depo.ayarlariKaydet.mock.calls.at(-1)[0]).toMatchObject({ ajans: { ad: 'Yarım kalan ad' }, gonderim: { eposta: 'teklif@ornek.example' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Başka hesap seç' }));
-    await waitFor(() => expect(depo.ayarlariKaydet.mock.calls.at(-1)[0].gonderim).toEqual({ eposta: 'baska@ornek.example' }));
+    expect(depo.ayarlariKaydet).not.toHaveBeenCalled();
+    rerender(<AyarlarEkrani ayar={AYAR} kisi={{ gonderen: 'teklif@ornek.example', hesaplar: ['teklif@ornek.example'] }} depo={depo} oturum={oturum} />);
+    expect(screen.getByLabelText('teklif@ornek.example').checked).toBe(true);
+    expect(screen.getByLabelText('Ajans adı').value).toBe('Yarım kalan ad');
+    fireEvent.click(screen.getByRole('button', { name: 'Başka hesap ekle' }));
+    await waitFor(() => expect(depo.kisiKaydet).toHaveBeenLastCalledWith({ gonderen: 'baska@ornek.example', hesaplar: ['baska@ornek.example', 'teklif@ornek.example'] }));
+  });
+
+  it('bağlanmış hesaplar arasında geçilir, istenmeyen listeden çıkarılır', async () => {
+    const depo = ayarDeposu({ eposta: { hazirla: vi.fn(), bagli: () => false, bagla: vi.fn() } });
+    const kisi = { gonderen: 'a@ornek.example', hesaplar: ['a@ornek.example', 'b@ornek.example'] };
+    render(<AyarlarEkrani ayar={AYAR} kisi={kisi} depo={depo} oturum={oturumu('ekin', 'uye')} />);
+    fireEvent.click(screen.getByLabelText('b@ornek.example'));
+    await waitFor(() => expect(depo.kisiKaydet).toHaveBeenLastCalledWith({ gonderen: 'b@ornek.example', hesaplar: ['b@ornek.example', 'a@ornek.example'] }));
+    fireEvent.click(screen.getByRole('button', { name: 'a@ornek.example hesabını listeden çıkar' }));
+    await waitFor(() => expect(depo.kisiKaydet).toHaveBeenLastCalledWith({ gonderen: 'b@ornek.example', hesaplar: ['b@ornek.example'] }));
+    expect(depo.eposta.bagla).not.toHaveBeenCalled();
+  });
+
+  it('kişi tekliflerde görünecek adını ve telefonunu yazar; yalnız kendi kaydına yazılır', async () => {
+    const depo = ayarDeposu({ eposta: { hazirla: vi.fn(), bagli: () => false, bagla: vi.fn() } });
+    render(<AyarlarEkrani ayar={AYAR} kisi={{ gonderen: null, hesaplar: [], imza: { yetkili: 'Ekin', unvan: '', telefon: '', e_posta: '' } }} depo={depo} oturum={oturumu('ekin', 'uye')} />);
+    const kutu = screen.getByRole('group', { name: 'Tekliflerde sizin adınız' });
+    expect(within(kutu).getByLabelText('Adınız soyadınız').value).toBe('Ekin');
+    expect(within(kutu).getByLabelText('Telefonunuz').placeholder).toBe('0555 000 00 00'); // boşken ajansınki yazar
+    fireEvent.input(within(kutu).getByLabelText('Adınız soyadınız'), { target: { value: ' Ekin Örnek ' } });
+    fireEvent.input(within(kutu).getByLabelText('Telefonunuz'), { target: { value: '0533 111 11 11' } });
+    fireEvent.click(within(kutu).getByRole('button', { name: 'Bilgilerimi kaydet' }));
+    await waitFor(() => expect(depo.kisiKaydet).toHaveBeenCalledWith({ imza: { yetkili: 'Ekin Örnek', unvan: '', telefon: '0533 111 11 11', e_posta: '' } }));
+    expect(depo.ayarlariKaydet).not.toHaveBeenCalled();
+    expect(await screen.findByText('Bilgileriniz kaydedildi.')).toBeTruthy();
   });
 
   it('hesap bağlanamazsa nedeni ve çözüm sayfası söylenir', async () => {
     const hata = Object.assign(new Error('Google penceresi tamamlanmadan kapandı.'), { baglanti: 'https://console.cloud.google.com/auth/audience' });
-    const depo = { mod: 'firebase', ayarlariKaydet: vi.fn(), ekipDinle: () => () => {}, eposta: { hazirla: vi.fn(), bagli: () => false, bagla: vi.fn(async () => { throw hata; }) } };
-    render(<AyarlarEkrani ayar={AYAR} depo={depo} oturum={{ durum: 'hazir', kullanici: { eposta: 'a@ornek.example' }, rol: 'uye' }} />);
+    const depo = ayarDeposu({ eposta: { hazirla: vi.fn(), bagli: () => false, bagla: vi.fn(async () => { throw hata; }) } });
+    render(<AyarlarEkrani ayar={AYAR} depo={depo} oturum={oturumu('uye', 'uye')} />);
     fireEvent.click(screen.getByRole('button', { name: 'Google hesabını bağla' }));
     const uyari = await screen.findByRole('alert');
     expect(uyari.textContent).toContain('Google penceresi tamamlanmadan kapandı.');
     expect(within(uyari).getByRole('link', { name: 'Google sayfasını aç' }).getAttribute('href')).toBe(hata.baglanti);
-    expect(depo.ayarlariKaydet).not.toHaveBeenCalled();
+    expect(depo.kisiKaydet).not.toHaveBeenCalled();
   });
 });
 
@@ -481,6 +560,7 @@ describe('Uygulama', () => {
     mod: 'yerel',
     oturumDinle: dinle(oturum),
     ayarlariDinle: dinle(null),
+    kisiDinle: dinle(null),
     takipleriDinle: dinle(takipler),
     musterileriDinle: dinle(musteriler),
     hareketleriDinle: dinle(hareketler),
@@ -719,6 +799,46 @@ describe('Uygulama', () => {
     render(<Uygulama depo={depo(hazir, { takipler: new Map([[MAKAS, makasTakibi()]]), teklifler })} kaynak={fiksturKaynagi().kaynak} />);
     expect((await screen.findByRole('list', { name: 'Önceki teklifler' })).textContent).toMatch(/TKL-2026-0003.*Premium: 24\.000 TL/);
     expect(screen.getByLabelText('Premium kurulum fiyatı').value).toBe('24.000');
+  });
+
+  it('teklif, gönderen kişinin kendi adı ve hesabıyla hazırlanır; ajans ayarları ekranında ortak bilgiler durur', async () => {
+    const d = depo({ ...hazir, kullanici: { eposta: 'ekin@ornek.example', ad: 'Ekin' }, rol: 'uye' }, { takipler: new Map([[MAKAS, makasTakibi()]]) });
+    d.ayarlariDinle = dinle({ ajans: AYAR.ajans, gonderim: { eposta: 'sahip@ornek.example' } });
+    d.kisiDinle = dinle({ gonderen: 'ekin@ornek.example', hesaplar: ['ekin@ornek.example'], imza: { yetkili: 'Ekin Örnek', unvan: '', telefon: '0533 111 11 11', e_posta: '' } });
+    d.eposta = { hazirla: vi.fn(), bagli: () => false, bagla: vi.fn() };
+    window.location.hash = `#/teklif/${MAKAS}`;
+    render(<Uygulama depo={d} kaynak={fiksturKaynagi().kaynak} />);
+    expect((await screen.findByLabelText('Mesaj')).value).toContain('Merhaba, ben Ekin Örnek (Örnek Dijital Ajans).');
+    const belge = screen.getByRole('region', { name: 'Müşterinin göreceği teklif' });
+    expect(belge.textContent).toContain('0533 111 11 11');
+    expect(belge.textContent).not.toContain('Deniz Yılmaz');
+    fireEvent.input(screen.getByLabelText('E-posta adresi'), { target: { value: 'makas@ornek.example' } });
+    expect(screen.getByText(/ekin@ornek\.example adresinden gider/)).toBeTruthy();
+    window.location.hash = '#/ayarlar';
+    expect((await screen.findByLabelText('Yetkili adı soyadı')).value).toBe('Deniz Yılmaz');
+  });
+
+  it('hesap değişince önceki kişinin gönderen adresi ekranda kalmaz', async () => {
+    let oturumCb;
+    const kisiler = [];
+    const d = { ...depo(hazir, { takipler: new Map([[MAKAS, makasTakibi()]]) }), eposta: { hazirla: vi.fn(), bagli: () => false, bagla: vi.fn() } };
+    d.oturumDinle = (cb) => {
+      oturumCb = cb;
+      cb({ durum: 'hazir', kullanici: { eposta: 'a@ornek.example', ad: 'A' }, rol: 'uye' });
+      return () => {};
+    };
+    d.kisiDinle = (cb) => {
+      kisiler.push(cb);
+      return () => {};
+    };
+    window.location.hash = `#/teklif/${MAKAS}`;
+    render(<Uygulama depo={d} kaynak={fiksturKaynagi().kaynak} />);
+    fireEvent.input(await screen.findByLabelText('E-posta adresi'), { target: { value: 'makas@ornek.example' } });
+    act(() => kisiler[0]({ gonderen: 'a@ornek.example', hesaplar: ['a@ornek.example'] }));
+    expect(screen.getByText(/a@ornek\.example adresinden gider/)).toBeTruthy();
+    act(() => oturumCb({ durum: 'hazir', kullanici: { eposta: 'b@ornek.example', ad: 'B' }, rol: 'uye' }));
+    await waitFor(() => expect(kisiler).toHaveLength(2));
+    await waitFor(() => expect(screen.queryByText(/a@ornek\.example adresinden gider/)).toBeNull());
   });
 
   it('site yoklaması biterken yazılmakta olan fiyat ve mesaj kaybolmaz', async () => {

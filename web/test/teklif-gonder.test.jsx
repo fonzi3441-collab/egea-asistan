@@ -10,7 +10,7 @@ import { TeklifEkrani } from '../src/ui/TeklifEkrani.jsx';
 
 const AYAR = ayarBirlestir(VARSAYILAN_AYAR, {
   ajans: { ad: 'Ege Dijital', yetkili: 'Deniz Örnek', telefon: '0532 000 00 00', e_posta: 'bilgi@ornek.example' },
-  gonderim: { eposta: 'teklif@ornek.example' },
+  gonderim: { eposta: 'teklif@ornek.example', hesaplar: ['teklif@ornek.example'] },
 });
 const KAYIT = {
   id: 'x1', ad: 'MAKAS ERKEK KUAFÖRÜ', s: 'berber', t: ['+902324641006', '+905321234567'], e: ['makas@ornek.example', 'info@makas.example'], w: '',
@@ -32,6 +32,7 @@ const depoYap = ({ eposta = {}, ...ek } = {}) => ({
   teklifGonderimi: vi.fn(async () => {}),
   takipKaydet: vi.fn(async () => {}),
   ayarlariKaydet: vi.fn(async () => {}),
+  kisiKaydet: vi.fn(async () => {}),
   eposta: { hazirla: vi.fn(), bagli: vi.fn(() => false), bagla: adim('hesap', (e) => e || 'secilen@ornek.example'), gonder: adim('eposta', {}), ...eposta },
   ...ek,
 });
@@ -83,7 +84,7 @@ describe('Teklif gönder', () => {
 
     expect(depo.teklifKaydet).toHaveBeenCalledWith(expect.objectContaining({ no: 'TKL-2026-0007', isletmeId: 'x1', kurulum: 15900, aylik: 790, gonderimler: [] }));
     expect(depo.teklifGonderimi.mock.calls).toEqual([
-      ['TKL-2026-0007', { kanal: 'eposta', alici: 'makas@ornek.example' }],
+      ['TKL-2026-0007', { kanal: 'eposta', alici: 'makas@ornek.example', gonderen: 'teklif@ornek.example' }],
       ['TKL-2026-0007', { kanal: 'whatsapp', alici: '+905321234567' }],
     ]);
     expect(depo.takipKaydet).toHaveBeenCalledTimes(1);
@@ -297,15 +298,50 @@ describe('Teklif gönder: aksilikler', () => {
 });
 
 describe('Teklif gönder: gönderen adresi', () => {
-  it('belirlenmemişse Google penceresinde seçilen adres ayarlara yazılır ve oradan gönderilir', async () => {
+  it('belirlenmemişse Google penceresinde seçilen adres kişinin hesabı olur ve oradan gönderilir', async () => {
     const depo = depoYap();
-    const ayar = ayarBirlestir(AYAR, { gonderim: { eposta: '' } });
-    ciz(depo, { ayar });
+    ciz(depo, { ayar: { ...AYAR, gonderim: { eposta: '', hesaplar: [] } } });
     fireEvent.click(dugme('E-posta ve WhatsApp ile gönder'));
     await screen.findByText('Gönderildi');
     expect(depo.eposta.bagla).toHaveBeenCalledWith('');
-    expect(depo.ayarlariKaydet).toHaveBeenCalledWith({ ...ayar, gonderim: { eposta: 'secilen@ornek.example' } });
+    expect(depo.kisiKaydet).toHaveBeenCalledWith({ gonderen: 'secilen@ornek.example', hesaplar: ['secilen@ornek.example'] });
+    expect(depo.ayarlariKaydet).not.toHaveBeenCalled();
     expect(depo.eposta.gonder.mock.calls[0][0].gonderen.eposta).toBe('secilen@ornek.example');
+    expect(depo.teklifGonderimi).toHaveBeenCalledWith('TKL-2026-0007', { kanal: 'eposta', alici: 'makas@ornek.example', gonderen: 'secilen@ornek.example' });
+  });
+
+  it('gönderirken başka Google hesabı seçilir; yazılmış mesaj durur, teklif yeni hesaptan gider', async () => {
+    const depo = depoYap();
+    const { rerender } = ciz(depo);
+    yaz('Mesaj', 'Kendi mesajım');
+    fireEvent.click(dugme('Başka hesap seç'));
+    await waitFor(() => expect(depo.kisiKaydet).toHaveBeenCalledWith({ gonderen: 'secilen@ornek.example', hesaplar: ['secilen@ornek.example', 'teklif@ornek.example'] }));
+    expect(depo.eposta.bagla).toHaveBeenLastCalledWith('');
+    rerender(<TeklifEkrani kayit={KAYIT} ayar={{ ...AYAR, gonderim: { eposta: 'secilen@ornek.example', hesaplar: ['secilen@ornek.example', 'teklif@ornek.example'] } }} depo={depo} bugun={BUGUN} sekmeAc={sekmeAc} />);
+    expect(screen.getByLabelText('Mesaj').value).toBe('Kendi mesajım');
+    expect(screen.getByText(/secilen@ornek\.example adresinden gider/)).toBeTruthy();
+    fireEvent.click(dugme('E-posta ve WhatsApp ile gönder'));
+    await screen.findByText('Gönderildi');
+    expect(depo.eposta.gonder.mock.calls[0][0].gonderen.eposta).toBe('secilen@ornek.example');
+  });
+
+  it('daha önce kullanılan hesaplar arasında pencere açılmadan geçilir', async () => {
+    const depo = depoYap();
+    ciz(depo, { ayar: { ...AYAR, gonderim: { eposta: 'teklif@ornek.example', hesaplar: ['teklif@ornek.example', 'kisisel@ornek.example'] } } });
+    const secenekler = screen.getByRole('group', { name: 'Gönderen hesap' });
+    expect(within(secenekler).getAllByRole('button').map((d) => [d.textContent, d.getAttribute('aria-pressed')])).toEqual([['teklif@ornek.example', 'true'], ['kisisel@ornek.example', 'false']]);
+    fireEvent.click(within(secenekler).getByRole('button', { name: 'kisisel@ornek.example' }));
+    await waitFor(() => expect(depo.kisiKaydet).toHaveBeenCalledWith({ gonderen: 'kisisel@ornek.example', hesaplar: ['kisisel@ornek.example', 'teklif@ornek.example'] }));
+    expect(depo.eposta.bagla).not.toHaveBeenCalled();
+  });
+
+  it('hesap penceresi kapatılırsa eski hesap kalır ve neden söylenir', async () => {
+    const depo = depoYap({ eposta: { bagla: vi.fn(async () => { throw new GmailHatasi('vazgecildi', 'Google penceresi tamamlanmadan kapandı.'); }) } });
+    ciz(depo);
+    fireEvent.click(dugme('Başka hesap seç'));
+    expect((await screen.findByRole('alert')).textContent).toContain('Google penceresi tamamlanmadan kapandı.');
+    expect(depo.kisiKaydet).not.toHaveBeenCalled();
+    expect(screen.getByText(/teklif@ornek\.example adresinden gider/)).toBeTruthy();
   });
 
   it('hesap bağlıysa pencere açılmaz', async () => {
@@ -335,7 +371,7 @@ describe('Teklif gönder: yeniden gönderme ve kayıtlar', () => {
     yaz('Profesyonel kurulum fiyatı', '14.500');
     fireEvent.click(dugme('E-posta ve WhatsApp ile gönder'));
     await screen.findByText('Gönderildi');
-    const teklif = { ...depo.teklifKaydet.mock.calls[0][0], paylasimId: depo.paylasimAc.mock.calls[0][1], zaman: new Date(), gonderimler: [{ kanal: 'eposta', alici: 'makas@ornek.example', kim: 'deniz@ornek.example', zaman: new Date(2026, 11, 26, 14, 0) }] };
+    const teklif = { ...depo.teklifKaydet.mock.calls[0][0], paylasimId: depo.paylasimAc.mock.calls[0][1], zaman: new Date(), gonderimler: [{ kanal: 'eposta', alici: 'makas@ornek.example', gonderen: 'teklif@ornek.example', kim: 'deniz@ornek.example', zaman: new Date(2026, 11, 26, 14, 0) }] };
     cleanup();
     sira = [];
     return teklif;
@@ -407,7 +443,7 @@ describe('Teklif gönder: yeniden gönderme ve kayıtlar', () => {
     const depo = depoYap();
     ciz(depo, { teklifler: [eski] });
     const liste = screen.getByRole('list', { name: 'Önceki teklifler' });
-    expect(liste.textContent).toMatch(/TKL-2026-0007.*14\.500 TL.*makas@ornek\.example/s);
+    expect(liste.textContent).toMatch(/TKL-2026-0007.*14\.500 TL.*makas@ornek\.example.*teklif@ornek\.example hesabından/s);
     expect(within(liste).getByRole('link', { name: /Linki aç/ }).getAttribute('href')).toBe(`${window.location.origin}/teklif.html#${eski.paylasimId}`);
     // Kapatılan link müşteride bir daha açılmaz: tek dokunuşla kapanmaz.
     fireEvent.click(within(liste).getByRole('button', { name: /Linki kapat/ }));

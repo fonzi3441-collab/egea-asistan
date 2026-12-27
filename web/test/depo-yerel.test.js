@@ -130,9 +130,11 @@ describe('yerel depo', () => {
       ekip = e;
     });
     expect(ekip).toEqual([expect.objectContaining({ eposta: 'yerel', rol: 'sahip' })]);
-    await depo.uyeEkle('  Satis@Ornek.Example ');
+    await depo.uyeKaydet('  Satis@Ornek.Example ');
     expect(ekip.map((u) => [u.eposta, u.rol])).toEqual([['yerel', 'sahip'], ['satis@ornek.example', 'uye']]);
-    await expect(depo.uyeEkle('adres-degil')).rejects.toThrow(/Geçerli bir e-posta/);
+    await depo.uyeKaydet('satis@ornek.example', 'yonetici');
+    expect(ekip.map((u) => [u.eposta, u.rol])).toEqual([['yerel', 'sahip'], ['satis@ornek.example', 'yonetici']]);
+    await expect(depo.uyeKaydet('adres-degil')).rejects.toThrow(/Geçerli bir e-posta/);
     await depo.uyeSil('satis@ornek.example');
     expect(ekip.map((u) => u.eposta)).toEqual(['yerel']);
   });
@@ -171,6 +173,14 @@ describe('yerel depo: müşteri, hareket, teklif gönderimi', () => {
     expect(l.at(-1)).toEqual({ ajans: { ad: 'A' }, teklif: {}, mesaj: {}, gonderim: { eposta: 'ajans@ornek.example' } });
     await depo.ayarlariKaydet({ ajans: { ad: 'A' } });
     expect(l.at(-1)).toEqual({ ajans: { ad: 'A' }, teklif: {}, mesaj: {} });
+  });
+
+  it('kişinin gönderen hesabı ve adı ayrı saklanır; biri yazılınca öteki silinmez', async () => {
+    const l = izle('kisiDinle');
+    expect(l).toEqual([{ gonderen: null, hesaplar: [], imza: { yetkili: '', unvan: '', telefon: '', e_posta: '' } }]);
+    await depo.kisiKaydet({ gonderen: 'a@ornek.example', hesaplar: ['a@ornek.example'] });
+    await depo.kisiKaydet({ imza: { yetkili: 'Ekin Örnek', unvan: '', telefon: '', e_posta: '' } });
+    expect(l.at(-1)).toEqual({ gonderen: 'a@ornek.example', hesaplar: ['a@ornek.example'], imza: { yetkili: 'Ekin Örnek', unvan: '', telefon: '', e_posta: '' } });
   });
 
   it('müşteri kaydedilir, sözleşmesiz de olabilir, silinir; bozuk sözleşme reddedilir', async () => {
@@ -216,8 +226,13 @@ describe('yerel depo: müşteri, hareket, teklif gönderimi', () => {
     await depo.teklifKaydet({ no: 'TKL-2026-0002', isletmeId: 'x1', gonderimler: [] });
     expect(l.at(-1).map((t) => t.no)).toEqual(['TKL-2026-0002', 'TKL-2026-0001']);
     zaman = new Date('2026-12-26T12:00:00Z');
-    await depo.teklifGonderimi('TKL-2026-0001', { kanal: 'eposta', alici: 'makas@ornek.example' });
-    expect(l.at(-1)[0]).toMatchObject({ no: 'TKL-2026-0001', zaman, gonderimler: [{ kanal: 'eposta', alici: 'makas@ornek.example', kim: 'yerel', zaman }] });
+    await depo.teklifGonderimi('TKL-2026-0001', { kanal: 'eposta', alici: 'makas@ornek.example', gonderen: 'ajans@ornek.example' });
+    await depo.teklifGonderimi('TKL-2026-0001', { kanal: 'whatsapp', alici: '+905321234567' });
+    expect(l.at(-1)[0]).toMatchObject({ no: 'TKL-2026-0001', zaman });
+    expect(l.at(-1)[0].gonderimler).toEqual([
+      { kanal: 'eposta', alici: 'makas@ornek.example', gonderen: 'ajans@ornek.example', kim: 'yerel', zaman },
+      { kanal: 'whatsapp', alici: '+905321234567', kim: 'yerel', zaman },
+    ]);
   });
 
   it('müşteri linki açılıp kapanır, teklif kaydı ve gönderim geçmişi kalır; yerel modda e-posta gönderici yoktur', async () => {

@@ -1,4 +1,4 @@
-// Teklifi belirlenen Google hesabından gönderir (Gmail API). Tarayıcıdan, sunucusuz çalışır: Google penceresinden alınan
+// Teklifi gönderen kişinin seçtiği Google hesabından gönderir (Gmail API). Tarayıcıdan, sunucusuz çalışır: Google penceresinden alınan
 // jeton yalnız bellekte durur ve yaklaşık bir saat geçerlidir; süre dolunca bir tıkla yeniden bağlanılır.
 import { base64url, mimeMesaji } from '../lib/eposta.js';
 
@@ -62,9 +62,10 @@ function yanitHatasi(durum, govde, projeId) {
 
 /** pencereAc(eposta) -> {eposta, jeton}: Google hesap penceresi (firebase.js). */
 export function gmailGonderici({ pencereAc, projeId, getir = (...a) => globalThis.fetch(...a), saat = () => Date.now() }) {
-  let oturum = null; // {eposta, jeton, son}
+  const oturumlar = new Map(); // eposta -> {jeton, son}: hesaplar arasında geçilince öteki de bağlı kalır
   const kucult = (e) => String(e ?? '').trim().toLowerCase();
-  const bagli = (eposta = '') => Boolean(oturum && oturum.son > saat() && (!eposta || oturum.eposta === kucult(eposta)));
+  const suruyor = (o) => Boolean(o && o.son > saat());
+  const bagli = (eposta = '') => (eposta ? suruyor(oturumlar.get(kucult(eposta))) : [...oturumlar.values()].some(suruyor));
 
   return {
     /** Bu adresle (verilmezse herhangi bir hesapla) hemen gönderilebilir mi? */
@@ -80,27 +81,31 @@ export function gmailGonderici({ pencereAc, projeId, getir = (...a) => globalThi
       }
       const gelen = kucult(s.eposta);
       if (eposta && gelen !== kucult(eposta)) {
-        throw new GmailHatasi('hesap', `Gönderen adresi ${kucult(eposta)}, ama pencerede ${gelen} seçildi. Doğru hesabı seçin ya da Ayarlar'dan gönderen adresini değiştirin.`);
+        throw new GmailHatasi('hesap', `Gönderen adresi ${kucult(eposta)}, ama pencerede ${gelen} seçildi. Aynı hesabı seçin ya da önce "Başka hesap seç" ile gönderen adresini değiştirin.`);
       }
       if (!s.jeton) throw IZIN();
-      oturum = { eposta: gelen, jeton: s.jeton, son: saat() + JETON_SURESI };
+      oturumlar.set(gelen, { jeton: s.jeton, son: saat() + JETON_SURESI });
       return gelen;
     },
 
+    /** Uygulamadan çıkılınca: bu sekmeyi sonra açan kişi önceki kişinin hesabından gönderemesin. */
+    unut: () => oturumlar.clear(),
+
     /** ileti: {gonderen: {ad, eposta}, alici, konu, metin, html} */
     async gonder(ileti) {
-      if (!bagli(ileti.gonderen.eposta)) throw new GmailHatasi('oturum', 'Gmail bağlı değil. Önce gönderen hesabı bağlayın.');
+      const gonderen = kucult(ileti.gonderen.eposta);
+      if (!bagli(gonderen)) throw new GmailHatasi('oturum', 'Gmail bağlı değil. Önce gönderen hesabı bağlayın.');
       const govde = JSON.stringify({ raw: base64url(mimeMesaji(ileti)) });
       let yanit;
       try {
-        yanit = await getir(GONDER, { method: 'POST', headers: { authorization: `Bearer ${oturum.jeton}`, 'content-type': 'application/json' }, body: govde });
+        yanit = await getir(GONDER, { method: 'POST', headers: { authorization: `Bearer ${oturumlar.get(gonderen).jeton}`, 'content-type': 'application/json' }, body: govde });
       } catch {
         throw AG();
       }
       const sonuc = await yanit.json().catch(() => null);
       if (yanit.ok) return sonuc ?? {};
       const hata = yanitHatasi(yanit.status, sonuc, projeId);
-      if (hata.kod === 'oturum' || hata.kod === 'izin') oturum = null;
+      if (hata.kod === 'oturum' || hata.kod === 'izin') oturumlar.delete(gonderen);
       throw hata;
     },
   };

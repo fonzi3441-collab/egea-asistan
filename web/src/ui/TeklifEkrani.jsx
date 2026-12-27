@@ -3,6 +3,7 @@
 // Hesap, kayıt ya da link adımı olmazsa gönderim durur (hesap bağlanamazsa numara harcanmaz); yalnız e-posta gitmezse
 // WhatsApp yine açılır. Kaydı tamamlanmış teklif değişmediyse aynı numara ve linkle yeniden gider.
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { hesapEkle } from '../lib/ekip.js';
 import { epostaMi } from '../lib/eposta.js';
 import { gmailLinki, kanallar as adresler, kisiselMesaj, teklifEpostasi, whatsappMetni, yerTutucular } from '../lib/gonderim.js';
 import { gunYaz } from '../lib/gun.js';
@@ -192,8 +193,8 @@ export function TeklifEkrani({
     arkadaYaz(depo.takipKaydet(kayit.id, { durum: ileri ? takip.durum : 'teklif', not: takip?.not ?? '' }, kayitOzeti(kayit, yeni)), 'Takip durumu güncellenemedi');
   }
 
-  function isle({ no, kime: k }, kanal, alici) {
-    arkadaYaz(depo.teklifGonderimi(no, { kanal, alici }), 'Gönderim kaydedilemedi');
+  function isle({ no, kime: k }, kanal, alici, gonderen) {
+    arkadaYaz(depo.teklifGonderimi(no, { kanal, alici, ...(gonderen ? { gonderen } : {}) }), 'Gönderim kaydedilemedi');
     takibeYaz(no, { eposta: k.eposta, tel: k.tel?.e164 });
   }
 
@@ -217,16 +218,24 @@ export function TeklifEkrani({
       if (!canli.current) bildir(`${firma}: e-posta gitmedi. ${hataMetni(h)}`, { tur: 'hata' });
       return { durum: 'hata', hata: h, gmail };
     }
-    isle(g, 'eposta', g.kime.eposta);
+    isle(g, 'eposta', g.kime.eposta, g.gonderen);
     return { durum: 'gonderildi', gmail };
   }
 
-  /** Gönderen hesabın izni; gerekiyorsa Google penceresi açılır (dokunuşun hemen ardından açılmalı). */
+  /** Bundan sonra bu kişinin teklifleri bu hesaptan gider. */
+  const gonderenYap = (eposta) => arkadaYaz(depo.kisiKaydet(hesapEkle(ayar.gonderim, eposta)), 'Gönderen hesabı kaydedilemedi');
+
+  /** Gönderen hesabın izni; gerekiyorsa Google penceresi açılır (dokunuşun hemen ardından açılmalı). gonderen boşsa
+   *  pencerede seçilen hesap kişinin gönderen hesabı olur. */
   async function hesapBagla(gonderen) {
     if (gonderen && depo.eposta.bagli(gonderen)) return gonderen;
     setAdim('Google penceresinde hesabınızı seçin…');
-    return depo.eposta.bagla(gonderen);
+    const bagli = await depo.eposta.bagla(gonderen);
+    if (!gonderen) gonderenYap(bagli);
+    return bagli;
   }
+
+  const baskaHesap = () => yurut(() => hesapBagla(''));
 
   const gonder = () =>
     yurut(async () => {
@@ -235,11 +244,7 @@ export function TeklifEkrani({
       const giden = alicilar();
       setSonuc(null);
       let gonderen = ayar.gonderim.eposta;
-      if (giden.eposta && depo.eposta) {
-        const secilen = await hesapBagla(gonderen);
-        if (!gonderen) arkadaYaz(depo.ayarlariKaydet({ ...ayar, gonderim: { ...ayar.gonderim, eposta: secilen } }), 'Gönderen adresi ayarlara yazılamadı');
-        gonderen = secilen;
-      }
+      if (giden.eposta && depo.eposta) gonderen = await hesapBagla(gonderen);
       const t = await teklifiHazirla({ linkli: true });
       const g = {
         sira: ++sonucSirasi.current, no: t.no, b: baglam(t.no, teklifTarihi(t), form), link: paylasimLinki(koken, t.paylasimId), mesaj, ret: ayar.mesaj?.ret_satiri ?? '',
@@ -330,8 +335,10 @@ export function TeklifEkrani({
               kanallar={adres}
               sabit={telefonlar(kayit).find((t) => !t.mobil)}
               onKime={(ek) => setKimeTaslak((k) => ({ ...k, ...ek }))}
-              gonderen={ayar.gonderim.eposta}
-              otomatik={Boolean(depo.eposta)}
+              gonderim={depo.eposta ? ayar.gonderim : null}
+              onHesap={gonderenYap}
+              onBaskaHesap={baskaHesap}
+              mesgul={mesgul}
             />
             <MesajBolumu mesaj={mesaj} onMesaj={setMesaj} onerilenMesaj={onerilenMesaj} b={b} ret={ayar.mesaj?.ret_satiri ?? ''} />
             <KosulBolumu form={form} bugun={bugun} onForm={setTaslak} />

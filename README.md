@@ -23,7 +23,7 @@ Bir **bölge** seçiyorsunuz (mahalle, ilçe, il, bulunduğunuz konum ya da bir 
 Menü satışın sırasını izler:
 
 - **Tara:** Bölge seçip taratırsınız; sonuç **Sitesi Yok / Sitesi Var / Harita** sekmelerinde gelir. Her kartta sektöre göre "neler yapılabilir" listesi, **Teklif gönder**, **WhatsApp** ve **Ara** düğmeleri vardır. Listeyi Excel olarak indirebilir, siteleri tek düğmeyle yoklayabilirsiniz.
-- **Teklif gönder:** Paket fiyatlarını değiştirir ya da hazır indirim uygularsınız (%5–20), not eklersiniz; müşterinin göreceği belge yanda canlı durur. İşletmenin e-postası varsa teklif belirlediğiniz Gmail adresinden, cep numarası varsa WhatsApp'tan gider (ikisi birden de olur). E-postayı uygulama gönderir; WhatsApp mesajı hazır açılır, gönder tuşuna siz basarsınız. Müşteri linkten teklifin tamamını açar, paketini seçip "Teklifi onaylıyorum" der.
+- **Teklif gönder:** Paket fiyatlarını değiştirir ya da hazır indirim uygularsınız (%5–20), not eklersiniz; müşterinin göreceği belge yanda canlı durur. İşletmenin e-postası varsa teklif kendi seçtiğiniz Gmail adresinden, cep numarası varsa WhatsApp'tan gider (ikisi birden de olur). E-postayı uygulama gönderir; WhatsApp mesajı hazır açılır, gönder tuşuna siz basarsınız. Müşteri linkten teklifin tamamını açar, paketini seçip "Teklifi onaylıyorum" der.
 - **Takip:** Süren görüşmeler (arandı, görüşüldü, teklif verildi…), notlarıyla. Durumu "Olumlu" ya da "Kazanıldı" olan işletme kendi bölümüne geçer.
 - **Olumlu:** Anlaşmaya yakın işletmeler, son teklifleriyle. **Kazanıldı** düğmesi müşteri kartını açar.
 - **Kazanılan:** Günü gelen ödemeler ve müşteriler. Müşteri kartında sözleşme (başlangıç, bitiş, süre, kurulum ve aylık bedel, ödeme günü), sözleşmeden kendiliğinden çıkan ödeme planı, "Ödeme alındı", WhatsApp'tan ödeme hatırlatma, takvime ekleme (.ics) ve dipnot bulunur. Taramadan gelmeyen müşterilerinizi elle ekleyebilirsiniz.
@@ -59,7 +59,9 @@ Uygulama tam ekran açılır. Taradığınız ilçelerin verisi telefonda saklan
 
 ### 1.3 Ekip
 
-**Ayarlar → Ekip** bölümünden e-posta ekleyin; yalnız bu listedeki Google hesapları girebilir. Herkes aynı takip listesini, müşterileri, muhasebeyi ve ayarları görür ve değiştirebilir; kaydı kimin ne zaman değiştirdiği yazılır. Listeden çıkarılan kişinin erişimi hemen kapanır. Listede olmayan biri girerse "Bu hesabın erişim izni yok" ekranını görür.
+**Ayarlar → Ekip** bölümünden e-posta ekleyin; yalnız bu listedeki Google hesapları girebilir. Herkes aynı takip listesini, müşterileri, muhasebeyi ve ayarları görür ve değiştirebilir; kaydı kimin ne zaman değiştirdiği yazılır. **Tam yetki ver** dediğiniz kişi ekibi de yönetir (kişi ekler, çıkarır, yetki verir); sahibin kaydına dokunamaz, yetkisini istediğiniz an kaldırırsınız. Listeden çıkarılan kişinin erişimi hemen kapanır. Listede olmayan biri girerse "Bu hesabın erişim izni yok" ekranını görür.
+
+Teklifler herkesin **kendi Google hesabından** gider: her kişi **Ayarlar → Google hesabını bağla** ile kendi hesabını seçer, birden çok hesap ekleyebilir ve Teklif gönder ekranında **Başka hesap seç** ile değiştirebilir. **Tekliflerde sizin adınız** bölümüne yazılan ad ve telefon yalnız o kişinin gönderdiği tekliflerde görünür.
 
 Müşteriye giden teklif linkini bilen herkes o teklifi açabilir (yalnız teklifi görür, uygulamaya giremez). Linki teklif ekranındaki **Önceki teklifler** bölümünden ya da müşteri kartından istediğiniz zaman kapatabilirsiniz.
 
@@ -86,7 +88,7 @@ Müşteriye giden teklif linkini bilen herkes o teklifi açabilir (yalnız tekli
 | Durum | Çözüm |
 |---|---|
 | Google ile giriş açılmıyor, `redirect_uri_mismatch` hatası | 1.1'deki 6. adımın adresini ekleyin, birkaç dakika bekleyin. |
-| "Bu hesabın erişim izni yok" | Sahip, **Ayarlar → Ekip**'ten e-postayı eklesin. Sahip hesabı `SAHIP_EPOSTA` ile aynı olmalı. |
+| "Bu hesabın erişim izni yok" | Sahip ya da tam yetkili biri, **Ayarlar → Ekip**'ten e-postayı eklesin. Sahip hesabı `SAHIP_EPOSTA` ile aynı olmalı. |
 | Actions özetinde "Yayın atlandı" | İki secret'ı da ekleyip iş akışını yeniden çalıştırın (1.1, 7. adım). |
 | Yayın adımında `403` / `Permission denied` | 1.1'deki 5. adımın iki rolünü ekleyin. |
 | "Uygulama başlatılamadı" | Web uygulaması eklenmemiş olabilir (1.1, 4. adım); uygulama `…web.app` adresinden açılmalıdır. |

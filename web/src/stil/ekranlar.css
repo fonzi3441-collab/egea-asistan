@@ -247,6 +247,7 @@
 
 .tarama-listesi,
 .haric-listesi,
+.hesap-listesi,
 .ekip-listesi {
   margin: 0;
   padding: 0;
@@ -254,6 +255,7 @@
 }
 
 .tarama-listesi,
+.hesap-listesi,
 .ekip-listesi {
   background: var(--kagit);
   border: 1px solid var(--cizgi);
@@ -269,6 +271,7 @@
 
 .tarama-listesi li + li,
 .haric-listesi li + li,
+.hesap-listesi li + li,
 .ekip-listesi li + li {
   border-top: 1px solid var(--cizgi);
 }
@@ -1596,16 +1599,54 @@ pre.mesaj {
   border-top: 1px solid var(--cizgi);
 }
 
-.ekip-listesi {
+.ekip-listesi,
+.hesap-listesi {
   margin-bottom: 1rem;
 }
 
-.ekip-listesi li {
+.ekip-listesi li,
+.hesap-listesi li {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 0.5rem;
+  gap: 0 0.5rem;
   min-height: 48px;
   padding: 0.2rem 1rem;
+}
+
+.ekip-islem {
+  display: flex;
+  flex-basis: 100%;
+  gap: 1.2rem;
+}
+
+.ekip-ekle > .suzgec-onay {
+  margin-top: 0.4rem;
+}
+
+.hesap-listesi {
+  margin-top: 0.8rem;
+}
+
+.hesap-listesi label {
+  flex: 1;
+  min-width: 0;
+  padding: 0.6rem 0;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.hesap-listesi input:checked + label {
+  font-weight: 600;
+}
+
+.ayar-bolumu > .alanlar + .satir {
+  margin-top: 1rem;
+}
+
+/* Teklif ekranı: e-postanın çıkacağı hesap ve öteki hesaplar. */
+.gonderen-hesap > .cipler {
+  margin-top: 0.45rem;
 }
 
 .ekip-eposta {
@@ -1617,6 +1658,10 @@ pre.mesaj {
 @media (min-width: 700px) {
   .ayar-bolumu {
     padding: 1.4rem 1.6rem 1.6rem;
+  }
+
+  .ekip-islem {
+    flex-basis: auto;
   }
 }
 
@@ -1640,11 +1685,4 @@ pre.mesaj {
   min-height: 40px;
   padding: 0.45rem 0;
   cursor: pointer;
-}
-
-.gonderen-adresi {
-  display: flex;
-  align-items: center;
-  gap: 0.6rem;
-  overflow-wrap: anywhere;
 }

@@ -1,6 +1,7 @@
 // Teklif gönderme ekranının parçaları: fiyat ayarı, gidecek adresler, mesaj, gönderim sonucu, önceki teklifler.
 // Durum ve akış TeklifEkrani.jsx'te.
 import { useId, useRef, useState } from 'preact/hooks';
+import { epostaMi } from '../lib/eposta.js';
 import { gunEkle, gunMetni } from '../lib/gun.js';
 import { whatsappMetni } from '../lib/gonderim.js';
 import { paylasimLinki } from '../lib/paylasim.js';
@@ -131,12 +132,12 @@ function Kanal({ ad, simge, secili, onSecim, children }) {
   );
 }
 
-function Secenekler({ liste, secili, onSec }) {
+function Secenekler({ liste, secili, onSec, ad, kapali = false }) {
   if (liste.length < 2) return null;
   return (
-    <div class="cipler">
+    <div class="cipler" {...(ad ? { role: 'group', 'aria-label': ad } : {})}>
       {liste.map((x) => (
-        <button key={x} type="button" class="cip" aria-pressed={x === secili} onClick={() => onSec(x)}>
+        <button key={x} type="button" class="cip" aria-pressed={x === secili} disabled={kapali} onClick={() => onSec(x)}>
           {x}
         </button>
       ))}
@@ -144,8 +145,27 @@ function Secenekler({ liste, secili, onSec }) {
   );
 }
 
-/** kime: {eposta, tel, epostaSecili, telSecili}; onKime(degisen alanlar). kanallar: lib/gonderim.js kanallar(). */
-export function KanalBolumu({ kime, kanallar, sabit, onKime, gonderen, otomatik }) {
+/** E-postanın hangi Google hesabından gideceği; kişi burada başka hesabına geçebilir. */
+function GonderenHesap({ gonderim: { eposta, hesaplar }, onHesap, onBaskaHesap, mesgul }) {
+  if (!eposta) {
+    return <p class="alan-notu">Hangi adresten gideceğini açılan Google penceresinde seçersiniz; sonrakiler de oradan gider.</p>;
+  }
+  return (
+    <div class="gonderen-hesap">
+      <p class="alan-notu">
+        {`${eposta} adresinden gider. `}
+        <button type="button" class="dugme-metin" onClick={onBaskaHesap} disabled={mesgul}>
+          Başka hesap seç
+        </button>
+      </p>
+      <Secenekler ad="Gönderen hesap" liste={hesaplar} secili={eposta} onSec={onHesap} kapali={mesgul} />
+    </div>
+  );
+}
+
+/** kime: {eposta, tel, epostaSecili, telSecili}; onKime(degisen alanlar). kanallar: lib/gonderim.js kanallar().
+ *  gonderim: {eposta, hesaplar}; null ise (yerel mod) e-posta Gmail penceresinde elle gönderilir. */
+export function KanalBolumu({ kime, kanallar, sabit, onKime, gonderim, onHesap, onBaskaHesap, mesgul }) {
   return (
     <fieldset class="tg-bolum">
       <legend>Kime gidecek?</legend>
@@ -161,20 +181,11 @@ export function KanalBolumu({ kime, kanallar, sabit, onKime, gonderen, otomatik 
           onInput={(e) => onKime({ eposta: e.currentTarget.value, epostaSecili: e.currentTarget.value.trim() !== '' })}
         />
         <Secenekler liste={kanallar.epostalar} secili={kime.eposta} onSec={(eposta) => onKime({ eposta, epostaSecili: true })} />
-        {kime.epostaSecili ? (
-          <p class="alan-notu">
-            {!otomatik ? (
-              "Metni hazır olarak Gmail'de açılır; göndermek için oradan onaylarsınız."
-            ) : gonderen ? (
-              <>
-                {`${gonderen} adresinden gider. `}
-                <a href="#/ayarlar">Değiştir</a>
-              </>
-            ) : (
-              'Hangi adresten gideceğini açılan Google penceresinde seçersiniz; sonrakiler de oradan gider.'
-            )}
-          </p>
-        ) : null}
+        {!kime.epostaSecili ? null : gonderim ? (
+          <GonderenHesap gonderim={gonderim} onHesap={onHesap} onBaskaHesap={onBaskaHesap} mesgul={mesgul} />
+        ) : (
+          <p class="alan-notu">Metni hazır olarak Gmail'de açılır; göndermek için oradan onaylarsınız.</p>
+        )}
       </Kanal>
       <Kanal ad="WhatsApp" simge="whatsapp" secili={kime.telSecili} onSecim={(telSecili) => onKime({ telSecili })}>
         <input
@@ -293,6 +304,9 @@ export function GonderimSonucu({ sonuc, baslikRef, onYeniden, onElle, mesgul }) 
   );
 }
 
+/** Ekipte birden çok kişi gönderir: e-postada çıktığı hesap, ötekilerde gönderen kişi yazar. */
+const gonderenAdi = (g) => (g.gonderen ? `${g.gonderen} hesabından` : epostaMi(g.kim) ? g.kim : '');
+
 const KANAL_ADI = { eposta: 'E-posta', gmail: 'Gmail', whatsapp: 'WhatsApp', link: 'Link' };
 
 export function MusteriLinki({ adres }) {
@@ -328,7 +342,10 @@ export function OncekiTeklifler({ teklifler, koken, onLinkKapat }) {
             {t.gonderimler?.length ? (
               <ul class="ot-gonderimler">
                 {t.gonderimler.map((g, i) => (
-                  <li key={i}>{[KANAL_ADI[g.kanal] ?? g.kanal, g.alici, g.zaman ? tarihSaatMetni(g.zaman) : ''].filter(Boolean).join(', ')}</li>
+                  <li key={i}>
+                    {[KANAL_ADI[g.kanal] ?? g.kanal, g.alici, g.zaman ? tarihSaatMetni(g.zaman) : ''].filter(Boolean).join(', ')}
+                    {gonderenAdi(g) ? <span class="soluk">{` (${gonderenAdi(g)})`}</span> : null}
+                  </li>
                 ))}
               </ul>
             ) : (

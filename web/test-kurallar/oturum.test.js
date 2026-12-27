@@ -9,7 +9,7 @@ import { firebaseDeposu } from '../src/depo/firebase.js';
 import { VARSAYILAN_AYAR } from '../src/lib/ayarlar.js';
 import { odemeAl } from '../src/lib/muhasebe.js';
 import { odemePlani, sozlesmeTaslagi } from '../src/lib/musteri.js';
-import { AUTH_URL, FIRESTORE, kurallar, PROJE, SAHIP, UYE, YABANCI } from './ortak.js';
+import { AUTH_URL, FIRESTORE, kurallar, PROJE, SAHIP, UYE, YABANCI, YONETICI } from './ortak.js';
 
 let ortam;
 const uygulamalar = [];
@@ -117,14 +117,14 @@ describe('Firebase deposu: oturum', () => {
     const sahip = istemci();
     await googleIle(sahip.auth, SAHIP);
     await durumBekle(sahip.depo, 'hazir');
-    await sahip.depo.uyeEkle('  Uye@Ornek.Example ');
+    await sahip.depo.uyeKaydet('  Uye@Ornek.Example ');
     const ekip = sonDeger((cb) => sahip.depo.ekipDinle(cb));
     expect((await ekip.bekle((e) => e.length === 2)).map((u) => [u.eposta, u.rol])).toEqual([
       [SAHIP, 'sahip'],
       [UYE, 'uye'],
     ]);
     ekip.birak();
-    await expect(sahip.depo.uyeEkle('adres-degil')).rejects.toThrow(/Geçerli bir e-posta/);
+    await expect(sahip.depo.uyeKaydet('adres-degil')).rejects.toThrow(/Geçerli bir e-posta/);
 
     const uye = istemci();
     await googleIle(uye.auth, UYE);
@@ -133,6 +133,27 @@ describe('Firebase deposu: oturum', () => {
     const izinsiz = durumBekle(uye.depo, 'izinsiz');
     await sahip.depo.uyeSil(UYE);
     await izinsiz;
+  });
+
+  it('üyeye tam yetki verilince uygulaması hemen öğrenir ve ekibe kişi ekleyebilir', async () => {
+    const sahip = istemci();
+    await googleIle(sahip.auth, SAHIP);
+    await durumBekle(sahip.depo, 'hazir');
+    await sahip.depo.uyeKaydet(YONETICI);
+
+    const kisi = istemci();
+    await googleIle(kisi.auth, YONETICI);
+    const roller = sonDeger((cb) => kisi.depo.oturumDinle((d) => cb(d)));
+    expect((await roller.bekle((d) => d.durum === 'hazir')).rol).toBe('uye');
+    await expect(kisi.depo.uyeKaydet(UYE)).rejects.toMatchObject({ code: 'permission-denied' });
+    await sahip.depo.uyeKaydet(YONETICI, 'yonetici');
+    await roller.bekle((d) => d.rol === 'yonetici');
+    roller.birak();
+    await kisi.depo.uyeKaydet(UYE, 'uye');
+    const ekip = sonDeger((cb) => sahip.depo.ekipDinle(cb));
+    expect((await ekip.bekle((e) => e.length === 3)).map((u) => [u.eposta, u.rol])).toEqual([[SAHIP, 'sahip'], [YONETICI, 'yonetici'], [UYE, 'uye']]);
+    ekip.birak();
+    await expect(kisi.depo.uyeKaydet(YONETICI)).rejects.toThrow(/Kendi hesabınız/);
   });
 });
 
@@ -174,6 +195,19 @@ describe('Firebase deposu: veriler kurallardan geçer', () => {
     await a.depo.ayarlariKaydet({ ajans: { ad: 'Örnek Ajans' }, teklif: { kdv_orani: 20 }, mesaj: {} });
     expect(await izle.bekle((x) => x?.ajans?.ad === 'Örnek Ajans')).toEqual({ ajans: { ad: 'Örnek Ajans' }, teklif: { kdv_orani: 20 }, mesaj: {} });
     izle.birak();
+  });
+
+  it('gönderen hesabı ve imza kişiye özeldir: biri yazılınca öteki silinmez, ekip arkadaşına geçmez', async () => {
+    const benim = sonDeger((cb) => a.depo.kisiDinle(cb));
+    const onunki = sonDeger((cb) => b.depo.kisiDinle(cb));
+    expect(await benim.bekle(() => true)).toMatchObject({ gonderen: null, hesaplar: [] });
+    await a.depo.kisiKaydet({ gonderen: 'teklif@ornek.example', hesaplar: ['teklif@ornek.example'] });
+    await a.depo.kisiKaydet({ imza: { yetkili: 'Ekin Örnek', unvan: '', telefon: '', e_posta: '' } });
+    expect(await benim.bekle((k) => k.imza.yetkili !== '' && k.gonderen)).toEqual({ gonderen: 'teklif@ornek.example', hesaplar: ['teklif@ornek.example'], imza: { yetkili: 'Ekin Örnek', unvan: '', telefon: '', e_posta: '' } });
+    await b.depo.kisiKaydet({ gonderen: 'sahip-teklif@ornek.example', hesaplar: ['sahip-teklif@ornek.example'] });
+    expect((await onunki.bekle((k) => k.gonderen)).gonderen).toBe('sahip-teklif@ornek.example');
+    benim.birak();
+    onunki.birak();
   });
 
   it('taramalar eklenir ve en yeniden eskiye gelir', async () => {

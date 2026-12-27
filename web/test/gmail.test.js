@@ -53,6 +53,29 @@ describe('Gmail göndericisi', () => {
     expect(getir).not.toHaveBeenCalled();
   });
 
+  it('iki hesap arasında geçilince ikisi de bağlı kalır; her ileti kendi hesabının jetonuyla gider', async () => {
+    const hesaplar = [{ eposta: 'ajans@ornek.example', jeton: 'jeton-ajans' }, { eposta: 'kisisel@ornek.example', jeton: 'jeton-kisisel' }];
+    let yanit = json(200, {});
+    const { g, getir } = kur({ pencere: async () => hesaplar.shift(), yanit: () => yanit });
+    await g.bagla('ajans@ornek.example');
+    await g.bagla('');
+    expect([g.bagli('ajans@ornek.example'), g.bagli('kisisel@ornek.example')]).toEqual([true, true]);
+    await g.gonder(ILETI);
+    await g.gonder({ ...ILETI, gonderen: { ad: 'Ege Dijital', eposta: 'kisisel@ornek.example' } });
+    expect(getir.mock.calls.map(([, i]) => i.headers.authorization)).toEqual(['Bearer jeton-ajans', 'Bearer jeton-kisisel']);
+    // Birinin süresi dolunca yalnız o düşer.
+    yanit = googleHatasi(401, 'authError');
+    expect(await hatasi(g.gonder(ILETI))).toMatchObject({ kod: 'oturum' });
+    expect([g.bagli('ajans@ornek.example'), g.bagli('kisisel@ornek.example')]).toEqual([false, true]);
+  });
+
+  it('çıkış yapılınca bağlı hesapların hepsi unutulur', async () => {
+    const { g } = kur();
+    await g.bagla('ajans@ornek.example');
+    g.unut();
+    expect(g.bagli()).toBe(false);
+  });
+
   it('adres belirlenmemişse seçilen hesap gönderen olur', async () => {
     const { g } = kur();
     expect(await g.bagla()).toBe('ajans@ornek.example');

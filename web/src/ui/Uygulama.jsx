@@ -2,6 +2,7 @@
 // solda). Ana menü satışın sırasını izler: Tara → Takip → Olumlu → Kazanılan → Muhasebe.
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { ayarBirlestir, VARSAYILAN_AYAR } from '../lib/ayarlar.js';
+import { kisiyeGore } from '../lib/ekip.js';
 import { kayitBul } from '../lib/kayit.js';
 import { bekleyenSayisi } from '../lib/muhasebe.js';
 import { takipBolumu } from '../lib/takip.js';
@@ -266,6 +267,7 @@ function teklifinYeri(id, gelinen, takipler, musteriler) {
 export function Uygulama({ depo, kaynak }) {
   const [oturum, setOturum] = useState(null);
   const [ayarHam, setAyarHam] = useState(null);
+  const [kisi, setKisi] = useState(null);
   // Takip, müşteri ve hareketler null: henüz gelmedi.
   const [takipler, setTakipler] = useState(null);
   const [musteriler, setMusteriler] = useState(null);
@@ -283,12 +285,23 @@ export function Uygulama({ depo, kaynak }) {
 
   useEffect(() => depo.oturumDinle(setOturum), [depo]);
   const hazir = oturum?.durum === 'hazir';
+  const ben = hazir ? oturum.kullanici.eposta : '';
   useEffect(() => (hazir ? depo.ayarlariDinle(setAyarHam) : undefined), [depo, hazir]);
+  // Kişiye özeldir: aynı sekmede başka biri girerse öncekininki ekranda kalmaz.
+  useEffect(() => {
+    if (!ben) return undefined;
+    const birak = depo.kisiDinle(setKisi);
+    return () => {
+      birak();
+      setKisi(null);
+    };
+  }, [depo, ben]);
   useEffect(() => (hazir ? depo.takipleriDinle(setTakipler) : undefined), [depo, hazir]);
   useEffect(() => (hazir ? depo.musterileriDinle(setMusteriler) : undefined), [depo, hazir]);
   useEffect(() => (hazir ? depo.hareketleriDinle(setHareketler) : undefined), [depo, hazir]);
   useEffect(() => (hazir ? depo.teklifleriDinle(setTeklifler) : undefined), [depo, hazir]);
-  const ayar = useMemo(() => ayarBirlestir(VARSAYILAN_AYAR, ayarHam), [ayarHam]);
+  const ortakAyar = useMemo(() => ayarBirlestir(VARSAYILAN_AYAR, ayarHam), [ayarHam]);
+  const ayar = useMemo(() => kisiyeGore(ortakAyar, kisi, ben), [ortakAyar, kisi, ben]);
 
   if (!oturum || oturum.durum === 'yukleniyor') {
     return (
@@ -373,7 +386,7 @@ export function Uygulama({ depo, kaynak }) {
       );
       break;
     case 'ayarlar':
-      ekran = <AyarlarEkrani ayar={ayar} depo={depo} oturum={oturum} />;
+      ekran = <AyarlarEkrani ayar={ortakAyar} kisi={kisi} depo={depo} oturum={oturum} />;
       break;
     case 'teklif': {
       const musteri = musteriler?.get(rota.id) ?? null;
