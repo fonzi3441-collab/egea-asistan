@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Fonz Dijital | Esnaf ve küçük işletmeler için web sitesi</title>
+<meta name="description" content="Web sitesi, online randevu, QR menü, Google Haritalar ve WhatsApp kurulumu. Her şey sizin adınıza açılır, aylık bedel sabittir, taahhüt yoktur.">
+<meta name="theme-color" content="#1b2646">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="tr_TR">
+<meta property="og:title" content="İnternette de açık olun">
+<meta property="og:description" content="Esnaf ve küçük işletmeler için web sitesi, randevu, sipariş ve Google Haritalar kurulumu.">
+<meta property="og:image" content="__ADRES__/assets/paylasim.jpg">
+<meta property="og:url" content="__ADRES__/">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="__ADRES__/">
+<link rel="icon" href="assets/simge.svg" type="image/svg+xml">
+<link rel="preload" href="assets/tilt.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/figtree.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="stil.css">
+</head>
+<body>
+<a class="atla" href="#icerik">İçeriğe geç</a>
+
+<header class="ust" id="ust">
+  <a class="marka" href="#ust">Fonz Dijital</a>
+  <nav aria-label="Sayfa bölümleri">
+    <a href="#tabela">Tabelanızı deneyin</a>
+    <a href="#kurulum">Neler kuruyoruz</a>
+    <a href="#sorular">Sorular</a>
+  </nav>
+  <a class="dugme" href="#teklif">Teklif isteyin</a>
+</header>
+
+<main id="icerik" tabindex="-1">
+<h1 class="gizli">Fonz Dijital: esnaf ve küçük işletmeler için web sitesi, randevu, sipariş ve Google Haritalar kurulumu</h1>
+
+<section class="sahne" id="sahne" aria-label="Açılış">
+  <div class="ekran">
+    <div class="afis"></div>
+    <video id="film" preload="none" muted playsinline aria-hidden="true" tabindex="-1"></video>
+    <div class="perde"></div>
+    <div class="bant" data-a="0" data-b=".2" data-giris="belir"><p class="iri">Müşteriniz sizi önce telefonunda arıyor.</p></div>
+    <div class="bant" data-a=".24" data-b=".43" data-giris="kirpis"><p class="iri">Bulamazsa ışığı yanan yere gidiyor.</p></div>
+    <div class="bant" data-a=".48" data-b=".66" data-giris="kepenk"><p class="iri">Sizin ışığınızı da yakalım.</p></div>
+    <div class="bant bant--son" data-a=".78" data-b="1" data-giris="yuksel">
+      <p class="iri">İnternette&nbsp;de açık&nbsp;olun.</p>
+      <p class="alt">Esnaf ve küçük işletmeler için web sitesi, randevu, sipariş ve Google Haritalar kurulumu.</p>
+      <p class="eylem"><a class="dugme dugme--isik" href="#teklif">Teklif isteyin</a> <a class="dugme dugme--cizgi" href="#tabela">Tabelanızı deneyin</a></p>
+    </div>
+    <svg class="halka" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="20" fill="none" stroke="currentColor" stroke-width="3" stroke-dasharray="126"/></svg>
+  </div>
+</section>
+
+<section class="sakin" aria-label="Açılış">
+  <div class="sakin-yazi">
+    <p class="iri">İnternette&nbsp;de açık&nbsp;olun.</p>
+    <p class="alt">Müşteriniz sizi önce telefonunda arıyor. Bulamazsa ışığı yanan yere gidiyor.</p>
+    <p class="eylem"><a class="dugme dugme--isik" href="#teklif">Teklif isteyin</a></p>
+  </div>
+</section>
+
+<section class="tabela-bolumu" id="tabela">
+  <div class="tente tente--genis" aria-hidden="true"></div>
+  <div class="ic iki">
+    <div>
+      <h2>Tabelanızı deneyin</h2>
+      <p class="giris">Dükkânınızın adını yazın, ne iş yaptığınızı seçin. Sokaktaki ve telefondaki hâlinizi hemen görün.</p>
+      <label class="alan" for="dukkan-adi">Dükkânınızın adı
+        <input id="dukkan-adi" type="text" maxlength="28" autocomplete="organization" placeholder="Örneğin Gül Çiçek">
+      </label>
+      <fieldset class="secim">
+        <legend>Ne iş yapıyorsunuz?</legend>
+        <div id="sektorler">
+          <label><input type="radio" name="is" value="cicek_hediye" checked><span>Çiçekçi</span></label>
+          <label><input type="radio" name="is" value="berber"><span>Berber</span></label>
+          <label><input type="radio" name="is" value="kuafor_guzellik"><span>Güzellik salonu</span></label>
+          <label><input type="radio" name="is" value="restoran"><span>Lokanta</span></label>
+          <label><input type="radio" name="is" value="kafe_pastane"><span>Kafe, pastane</span></label>
+          <label><input type="radio" name="is" value="oto"><span>Oto servis</span></label>
+          <label><input type="radio" name="is" value="yapi_tadilat"><span>Tadilat, usta</span></label>
+        </div>
+      </fieldset>
+      <h3 id="oneri-baslik">İlk kuracaklarımız</h3>
+      <ul class="oneri" id="oneri" aria-live="polite"></ul>
+      <a class="dugme dugme--koyu" href="#teklif" id="bu-dukkan">Bu dükkân için teklif isteyin</a>
+    </div>
+    <div class="onizleme" aria-hidden="true">
+      <div class="cephe" id="cephe">
+        <div class="levha"><span id="levha-yazi">Dükkânınız</span></div>
+        <div class="tente"></div>
+        <div class="vitrin"><i class="lamba"></i><i class="lamba"></i><div class="raf"></div><div class="raf"></div><div class="kapi"></div></div>
+        <div class="esik"></div>
+      </div>
+      <div class="telefon">
+        <div class="tel-ust"><span id="tel-adres">dukkaniniz.com</span></div>
+        <div class="tel-kapak"><b id="tel-ad">Dükkânınız</b><span id="tel-soz"></span></div>
+        <div class="tel-govde"><span class="tel-dugme" id="tel-eylem"></span><span class="tel-dugme tel-dugme--bos">WhatsApp'tan yazın</span><div class="tel-satir" id="tel-satir"></div><p>Bugün açık, 20.00'ye kadar</p></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="kurulum" id="kurulum">
+  <div class="ic">
+    <h2>Neler kuruyoruz</h2>
+    <div class="kutular">
+      <article class="kutu kutu--site">
+        <h3>Kendi adresinizde web sitesi</h3>
+        <p>Telefonda hızlı açılır. Hizmetleriniz, fotoğraflarınız, konumunuz, tek dokunuşla arama ve WhatsApp düğmesi bir arada.</p>
+        <div class="adres-cubugu" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 11V8a5 5 0 0 1 10 0v3M5.5 11h13v9h-13z"/></svg><span id="adres-yazi">gulcicek.com</span><i></i></div>
+      </article>
+      <article class="kutu kutu--harita">
+        <h3>Google Haritalar kaydı</h3>
+        <p>Saatler, fotoğraflar, hizmet listesi. "Yakınımdaki" diye arayan sizi görsün.</p>
+        <svg class="harita" viewBox="0 0 320 170" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><path class="yol" d="M-10 120 90 88l70 34 170-60M96 -10l22 190M230 -10l-26 200M-10 40l340 10"/><g class="igne"><path d="M160 118c-22-28-32-42-32-58a32 32 0 0 1 64 0c0 16-10 30-32 58z"/><circle cx="160" cy="59" r="11"/></g></svg>
+      </article>
+      <article class="kutu kutu--randevu">
+        <h3>Randevu ve sipariş</h3>
+        <p>Müşteri saatini kendi seçer, siparişini sitenizden verir. Lokantaya QR menü, ustaya keşif formu.</p>
+        <ul class="saatler" aria-hidden="true"><li>10.00</li><li class="dolu">11.00</li><li>12.00</li><li class="sec">14.00</li><li class="dolu">15.00</li><li>16.00</li></ul>
+      </article>
+      <article class="kutu kutu--wa">
+        <h3>WhatsApp Business</h3>
+        <p>Katalog, karşılama mesajı ve mesai dışı otomatik yanıt.</p>
+        <div class="sohbet" aria-hidden="true"><span>Yarın açık mısınız?</span><span>Merhaba, 09.00'da açılıyoruz. Buradan randevu alabilirsiniz.</span></div>
+      </article>
+      <article class="kutu kutu--yorum">
+        <h3>Yorum toplama kartı</h3>
+        <p>Kasanın yanında duran QR'lı kart. Memnun müşteri çıkmadan yorumunu bırakır.</p>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section class="anahtarlar">
+  <div class="ic">
+    <h2>Anahtarlar sizde kalır</h2>
+    <p class="giris">Alan adı, site ve bütün hesaplar sizin adınıza açılır. Bizimle çalışmayı bıraksanız da hepsi sizin olmaya devam eder.</p>
+    <ul class="anahtarlik">
+      <li><svg viewBox="0 0 40 90" aria-hidden="true"><circle cx="20" cy="20" r="14"/><path d="M20 34v46M20 66h12M20 78h9"/></svg><span>Alan adı</span></li>
+      <li><svg viewBox="0 0 40 90" aria-hidden="true"><circle cx="20" cy="20" r="14"/><path d="M20 34v46M20 70h10M20 78h13"/></svg><span>Web sitesi</span></li>
+      <li><svg viewBox="0 0 40 90" aria-hidden="true"><circle cx="20" cy="20" r="14"/><path d="M20 34v46M20 62h9M20 78h12"/></svg><span>Google kaydı</span></li>
+      <li><svg viewBox="0 0 40 90" aria-hidden="true"><circle cx="20" cy="20" r="14"/><path d="M20 34v46M20 70h13"/></svg><span>WhatsApp hattı</span></li>
+    </ul>
+    <dl class="odeme">
+      <div><dt>Kurulum bedeli</dt><dd>Bir kez ödenir. Yarısı onayda, yarısı teslimde.</dd></div>
+      <div><dt>Aylık bedel</dt><dd>Sabittir, teklifte yazar. Sonradan sürpriz çıkmaz.</dd></div>
+      <div><dt>Ayrılmak isterseniz</dt><dd>Taahhüt yok. 30 gün önceden haber vermeniz yeter.</dd></div>
+    </dl>
+  </div>
+</section>
+
+<section class="adimlar">
+  <div class="ic">
+    <h2>Kepenk nasıl açılıyor</h2>
+    <ol>
+      <li style="--ac:.06"><div class="kepenk" aria-hidden="true"><i></i></div><h3>Formu doldurursunuz</h3><p>Adınız, dükkânınız, telefonunuz. İki dakika sürmez.</p></li>
+      <li style="--ac:.36"><div class="kepenk" aria-hidden="true"><i></i></div><h3>Teklifiniz gelir</h3><p>Sizi arar, dinleriz. Paketleri ve fiyatları tek sayfada, link olarak yollarız.</p></li>
+      <li style="--ac:.68"><div class="kepenk" aria-hidden="true"><i></i></div><h3>Biz kurarız</h3><p>Seçtiğiniz pakete göre 7 ile 21 iş günü. Fotoğraf ve yazıda takıldığınız yerde yardım ederiz.</p></li>
+      <li style="--ac:1"><div class="kepenk" aria-hidden="true"><i></i></div><h3>Işığınız yanar</h3><p>Siteniz yayına girer. Sonrasında da hep aynı kişiye ulaşırsınız.</p></li>
+    </ol>
+  </div>
+</section>
+
+<section class="sorular" id="sorular">
+  <div class="ic iki">
+    <h2>En çok sorulanlar</h2>
+    <div>
+      <details><summary>Instagram hesabım var, siteye ne gerek var?</summary><p>Instagram sizi zaten takip edene ulaşır. Google'da "yakınımdaki berber" diye arayan kişi ise harita kaydınıza ve sitenize bakar. İkisi birbirinin yerini tutmaz; sitenize Instagram'ınızı da bağlarız.</p></details>
+      <details><summary>Fiyatı ne zaman öğrenirim?</summary><p>Çalışma başlamadan. Teklifte üç paketin kurulum ve aylık bedeli, içinde ne olduğu ve teslim süresi açıkça yazar. Onaylamadan hiçbir ücret ödemezsiniz.</p></details>
+      <details><summary>Bilgisayardan anlamam, siteyi kim güncelleyecek?</summary><p>Aylık bakım olan paketlerde siz telefonla ya da WhatsApp'tan söylersiniz, biz değiştiririz. Menü fiyatı gibi sık değişen şeyler için size basit bir ekran veririz ve nasıl kullanıldığını gösteririz.</p></details>
+      <details><summary>Zaten bir sitem var, ne yapabilirsiniz?</summary><p>Telefonda düzgün görünmüyorsa, yavaşsa ya da "güvenli değil" uyarısı veriyorsa yenileriz. Yazılarınız ve alan adınız korunur.</p></details>
+      <details><summary>Google'da ilk sıraya çıkar mıyım?</summary><p>Bunun sözünü kimse veremez, biz de vermeyiz. Kaydınızı eksiksiz, sitenizi hızlı ve bölgenize uygun hazırlarız; sıralamayı Google belirler.</p></details>
+      <details><summary>Memnun kalmazsam ne olur?</summary><p>30 gün önceden haber verip aylık hizmeti bırakırsınız. Alan adınız ve hesaplarınız zaten sizin adınıza olduğu için yanınızda gider.</p></details>
+    </div>
+  </div>
+</section>
+
+<section class="teklif" id="teklif">
+  <div class="ic iki">
+    <div>
+      <h2 id="teklif-baslik">Dükkânınızı anlatın, teklifinizi hazırlayalım</h2>
+      <p class="giris">Yazdığınız numaradan sizi arar ya da WhatsApp'tan yazarız. Teklif istemek ücretsizdir ve sizi hiçbir şeye bağlamaz.</p>
+    </div>
+    <form id="form" novalidate aria-labelledby="teklif-baslik">
+      <label class="alan">Dükkânınızın adı<input name="isletme" type="text" maxlength="120" autocomplete="organization" required></label>
+      <label class="alan">Adınız<input name="ad" type="text" maxlength="80" autocomplete="name" required></label>
+      <label class="alan">Telefonunuz<input name="telefon" type="tel" maxlength="30" autocomplete="tel" inputmode="tel" placeholder="05xx xxx xx xx" required></label>
+      <label class="alan">Ne iş yapıyorsunuz?<select name="sektor">
+__SEKTORLER__
+      </select></label>
+      <label class="alan">İlçe<input name="yer" type="text" maxlength="80" autocomplete="address-level2"></label>
+      <label class="alan alan--tam">Eklemek istediğiniz<textarea name="not" rows="3" maxlength="1000" placeholder="İsterseniz ne aradığınızı yazın"></textarea></label>
+      <p class="tuzak" aria-hidden="true"><label>Boş bırakın<input name="web" type="text" tabindex="-1" autocomplete="off"></label></p>
+      <p class="hata" id="form-hata" role="alert"></p>
+      <button class="dugme dugme--koyu" type="submit">Teklif isteyin</button>
+      <details class="kvkk"><summary>Bilgileriniz nasıl kullanılıyor?</summary><p>Veri sorumlusu Fonz Dijital'dir. Yazdığınız ad, telefon ve işletme bilgileri yalnız size dönmek ve teklif hazırlamak için kullanılır, reklam amacıyla başkasına verilmez. Kayıtlar Google Firebase'in Avrupa'daki sunucularında durur. 6698 sayılı kanunun 11. maddesindeki haklarınızı kullanmak ya da bilgilerinizi sildirmek için size dönüş yaptığımız numaradan bize ulaşmanız yeterlidir.</p></details>
+    </form>
+    <div class="tamam" id="tamam" tabindex="-1" hidden>
+      <div class="cephe cephe--kucuk"><div class="levha"><span id="tamam-ad"></span></div><div class="tente"></div><div class="vitrin"><i class="lamba"></i><i class="lamba"></i><div class="raf"></div><div class="kapi"></div></div></div>
+      <h3>Işığınız bize ulaştı</h3>
+      <p>Başvurunuzu aldık. Yazdığınız numaradan size döneceğiz.</p>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer class="alt-bilgi">
+  <div class="ic">
+    <p class="marka">Fonz Dijital</p>
+    <p>İşletmenizi dijitalde görünür ve kolay ulaşılır kılıyoruz.</p>
+    <a href="#ust">Başa dön</a>
+  </div>
+</footer>
+<script type="module" src="sayfa.js"></script>
+</body>
+</html>

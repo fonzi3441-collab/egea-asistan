@@ -1,6 +1,7 @@
 import { assertFails, assertSucceeds, initializeTestEnvironment } from '@firebase/rules-unit-testing';
 import { addDoc, collection, deleteDoc, doc, getDoc, getDocs, increment, serverTimestamp, setDoc, Timestamp, writeBatch } from 'firebase/firestore';
-import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { basvuruGonder } from '../../site/basvuru.js';
 import { TAKIP_DURUMLARI } from '../src/lib/takip.js';
 import { FIRESTORE, kurallar, PROJE, SAHIP, UYE, YABANCI, YONETICI } from './ortak.js';
 
@@ -318,6 +319,14 @@ describe('Firestore kuralları', () => {
         await assertFails(gonder(db, { belge: basvuru(ek) }));
       }
       await assertFails(setDoc(doc(db, 'basvuruGunleri', gunNo), { adet: 1, son: kimlik })); // başvurusuz sayaç
+    });
+
+    it('sitedeki formun gönderdiği istek kabul edilir', async () => {
+      const deger = { ad: 'Ayşe', isletme: 'Örnek Çiçek', telefon: '0532 000 00 00', sektor: 'cicek_hediye', yer: '', not: '' };
+      const getir = async (adres, secenek) => (adres.startsWith('/__/') ? new Response(JSON.stringify({ projectId: PROJE, apiKey: 'x' })) : fetch(adres, secenek));
+      await basvuruGonder(deger, { getir, sunucu: `http://${FIRESTORE.host}:${FIRESTORE.port}` });
+      const s = await getDocs(collection(kisi(UYE), 'basvurular'));
+      expect(s.docs.map((d) => d.data().isletme)).toEqual(['Örnek Çiçek']);
     });
 
     it('günde 200 başvurudan sonrası kapanır', async () => {

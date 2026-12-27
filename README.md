@@ -65,6 +65,10 @@ Teklifler herkesin **kendi Google hesabından** gider: her kişi **Ayarlar → G
 
 Müşteriye giden teklif linkini bilen herkes o teklifi açabilir (yalnız teklifi görür, uygulamaya giremez). Linki teklif ekranındaki **Önceki teklifler** bölümünden ya da müşteri kartından istediğiniz zaman kapatabilirsiniz.
 
+### Ajansın web sitesi
+
+`site/` klasörü ajansın kendi tanıtım sitesidir (düz HTML, CSS ve JS). Aynı Firebase projesinde ayrı bir adreste, uygulamayla birlikte kendiliğinden yayınlanır; adres `firebase.site.json` içindeki `site` adıdır (`https://<ad>.web.app`). Sitedeki formu dolduranlar uygulamada **Takip → Web sitesinden gelenler** bölümüne düşer: arayın, WhatsApp'tan yazın, **Takibe al** deyin. Günde en çok 200 başvuru alınır; kötüye kullanım ekibin ücretsiz kotasını bitiremez. Kendi projenizde siteyi bir kez oluşturun: `firebase hosting:sites:create <ad>`.
+
 ### 1.4 Veri nereden geliyor, ne zaman yenileniyor?
 
 - İşletme verisi **Overture Maps Foundation**'ın açık verisidir: Microsoft, Meta, Amazon, TomTom ve OpenStreetMap kaynaklarını birleştirir. Türkiye'de yaklaşık 1,2 milyon işletme içerir.

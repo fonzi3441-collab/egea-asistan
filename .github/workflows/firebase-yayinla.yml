@@ -14,6 +14,8 @@ on:
       - "veri/**"
       - "firebase/**"
       - "firebase.json"
+      - "firebase.site.json"
+      - "site/**"
       - "scripts/**"
       - "veri_hazirla.py"
       - "requirements*.txt"
@@ -116,6 +118,9 @@ jobs:
         working-directory: web
         run: npm run test:kurallar
 
+      - name: Ajansın web sitesini hazırla
+        run: node scripts/site-hazirla.mjs --adres "https://$(jq -r .hosting.site firebase.site.json).web.app"
+
       - name: Veriyi yayın klasörüne ekle
         run: |
           rm -rf web/dist/veri
@@ -159,9 +164,22 @@ jobs:
           node scripts/kurallari-hazirla.mjs --eposta "$SAHIP_EPOSTA"
           export GOOGLE_APPLICATION_CREDENTIALS="$anahtar"
           ./web/node_modules/.bin/firebase deploy --only hosting,firestore:rules --project "$proje" --non-interactive
+          ./web/node_modules/.bin/firebase deploy --config firebase.site.json --only hosting --project "$proje" --non-interactive
           {
             echo "## Yayınlandı"
             echo
             echo "Uygulama: \`https://<proje-kimliği>.web.app\` (proje kimliği Firebase konsolunda yazar)."
             echo "Veri paketi: \`$KIMLIK\`"
           } >> "$GITHUB_STEP_SUMMARY"
+
+      # Yayındaki sitenin gerçekten açıldığını, dosyaların tam geldiğini ve ne kadar hızlı indiğini gösterir.
+      - name: Web sitesini canlıda denetle
+        if: steps.secret.outputs.var == 'true'
+        run: |
+          adres="https://$(jq -r .hosting.site firebase.site.json).web.app"
+          curl -sf "$adres/__/firebase/init.json" | jq -e '.projectId and .apiKey' > /dev/null
+          cd build/site
+          find . -type f | while read -r d; do
+            curl -sf --compressed -o "$RUNNER_TEMP/canli" -w "%{http_code} %{time_starttransfer}s %{time_total}s %{size_download} bayt $d\n" "$adres/${d#./}?$GITHUB_RUN_ID"
+            cmp "$d" "$RUNNER_TEMP/canli"
+          done
