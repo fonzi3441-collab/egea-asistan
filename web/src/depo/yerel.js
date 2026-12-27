@@ -1,6 +1,7 @@
 // Yerel mod: giriş yok, veriler bu tarayıcının localStorage'ında durur. Yalnız geliştirmede ve VITE_YEREL=1 ile
 // derlenen test sürümünde kullanılır; üretimde Firebase yapılandırması yoksa uygulama hata gösterir.
 import { ayarNesnesi } from '../lib/ayarlar.js';
+import { basvuruNesnesi } from '../lib/basvuru.js';
 import { kisiNesnesi } from '../lib/ekip.js';
 import { hareketDogrula } from '../lib/muhasebe.js';
 import { musteriDogrula } from '../lib/musteri.js';
@@ -36,6 +37,7 @@ export function yerelDepo({ depolama = globalThis.localStorage, saat = () => new
     kisi: () => kisiNesnesi(oku('kisi', null)),
     musteriler: () => new Map(Object.entries(oku('musteriler', {})).map(([id, m]) => [id, { ...m, guncelleme: tarih(m.guncelleme) }])),
     hareketler: () => Object.entries(oku('hareketler', {})).map(([id, h]) => ({ id, ...h })),
+    basvurular: () => oku('basvurular', []).map((b) => basvuruNesnesi(b.id, b, tarih(b.zaman))).sort((a, b) => b.zaman - a.zaman),
     teklifler: () => oku('teklifler', []).map(teklifNesnesi).sort((a, b) => b.zaman - a.zaman),
   };
   const dinleyiciler = Object.fromEntries(Object.keys(goruntu).map((tur) => [tur, new Set()]));
@@ -95,6 +97,16 @@ export function yerelDepo({ depolama = globalThis.localStorage, saat = () => new
       hepsi[id] = JSON.parse(JSON.stringify(yeni)); // tarihler ISO metni olarak saklanır
       yaz('takip', hepsi);
       bildir('takip');
+    },
+
+    basvurulariDinle: (cb) => dinle('basvurular', cb),
+    async basvuruSil(id) {
+      yaz('basvurular', oku('basvurular', []).filter((b) => b.id !== id));
+      bildir('basvurular');
+    },
+    async basvuruyuTakibeAl(id, deger, ozet) {
+      await this.takipKaydet(id, deger, ozet);
+      await this.basvuruSil(id);
     },
 
     async taramaEkle(t) {

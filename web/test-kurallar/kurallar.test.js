@@ -1,5 +1,5 @@
 import { assertFails, assertSucceeds, initializeTestEnvironment } from '@firebase/rules-unit-testing';
-import { addDoc, collection, deleteDoc, doc, getDoc, getDocs, serverTimestamp, setDoc, Timestamp, writeBatch } from 'firebase/firestore';
+import { addDoc, collection, deleteDoc, doc, getDoc, getDocs, increment, serverTimestamp, setDoc, Timestamp, writeBatch } from 'firebase/firestore';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';
 import { TAKIP_DURUMLARI } from '../src/lib/takip.js';
 import { FIRESTORE, kurallar, PROJE, SAHIP, UYE, YABANCI, YONETICI } from './ortak.js';
@@ -282,6 +282,57 @@ describe('Firestore kuralları', () => {
     await assertFails(setDoc(doc(uye, 'paylasimlar', 'y'.repeat(22)), belge({ kim: UYE })));
     await assertFails(setDoc(doc(uye, 'paylasimlar', 'y'.repeat(22)), belge({ veri: 'a'.repeat(100001) })));
     await assertSucceeds(deleteDoc(doc(uye, 'paylasimlar', kimlik)));
+  });
+
+  describe('web sitesi başvurusu', () => {
+    const gunNo = String(Math.floor(Date.now() / 86400000));
+    const kimlik = 'elle-abcdefghij0123456789';
+    const basvuru = (ek = {}) => ({ ad: 'Ayşe Örnek', isletme: 'Örnek Çiçek', telefon: '0532 000 00 00', sektor: 'cicek_hediye', yer: 'Bornova', not: '', zaman: serverTimestamp(), ...ek });
+    const gonder = (db, { id = kimlik, belge = basvuru(), gun = gunNo, sayac = { adet: increment(1), son: id } } = {}) => {
+      const t = writeBatch(db);
+      t.set(doc(db, 'basvurular', id), belge);
+      if (sayac) t.set(doc(db, 'basvuruGunleri', gun), sayac, { merge: true });
+      return t.commit();
+    };
+    const disari = () => ortam.unauthenticatedContext().firestore();
+
+    it('girişsiz ziyaretçi gönderir ama hiçbir başvuruyu okuyamaz, değiştiremez, silemez', async () => {
+      const db = disari();
+      await assertSucceeds(gonder(db));
+      await assertSucceeds(gonder(db, { id: 'elle-ikincibasvuru1234567' }));
+      await assertFails(gonder(db)); // aynı kimlik ikinci kez yazılamaz
+      await assertFails(getDoc(doc(db, 'basvurular', kimlik)));
+      await assertFails(getDocs(collection(kisi(YABANCI), 'basvurular')));
+      await assertFails(deleteDoc(doc(db, 'basvurular', kimlik)));
+      await assertFails(getDoc(doc(db, 'basvuruGunleri', gunNo)));
+    });
+
+    it('eksik, fazla ya da uzun alan ve sayaçsız istek reddedilir', async () => {
+      const db = disari();
+      await assertFails(gonder(db, { sayac: null }));
+      await assertFails(gonder(db, { sayac: { adet: 5, son: kimlik } }));
+      await assertFails(gonder(db, { sayac: { adet: increment(1), son: 'elle-baska0123456789abc' } }));
+      await assertFails(gonder(db, { gun: '1' }));
+      await assertFails(gonder(db, { id: 'kotu' }));
+      for (const ek of [{ fazla: 1 }, { ad: '' }, { telefon: '' }, { isletme: 'a'.repeat(121) }, { not: 'a'.repeat(1001) }, { zaman: Timestamp.fromMillis(0) }]) {
+        await assertFails(gonder(db, { belge: basvuru(ek) }));
+      }
+      await assertFails(setDoc(doc(db, 'basvuruGunleri', gunNo), { adet: 1, son: kimlik })); // başvurusuz sayaç
+    });
+
+    it('günde 200 başvurudan sonrası kapanır', async () => {
+      await ortam.withSecurityRulesDisabled((c) => setDoc(doc(c.firestore(), 'basvuruGunleri', gunNo), { adet: 199, son: 'x' }));
+      await assertSucceeds(gonder(disari()));
+      await assertFails(gonder(disari(), { id: 'elle-fazlabasvuru12345678' }));
+    });
+
+    it('ekip okur ve siler, değiştiremez', async () => {
+      await gonder(disari());
+      const uye = kisi(UYE);
+      await assertSucceeds(getDocs(collection(uye, 'basvurular')));
+      await assertFails(setDoc(doc(uye, 'basvurular', kimlik), basvuru({ ad: 'Başka' })));
+      await assertSucceeds(deleteDoc(doc(uye, 'basvurular', kimlik)));
+    });
   });
 
   it('tanımsız yollar herkese kapalı (foo/bar)', async () => {

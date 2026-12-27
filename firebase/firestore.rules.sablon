@@ -237,6 +237,37 @@ service cloud.firestore {
       allow create, update: if izinli() && gecerliHareket(id);
     }
 
+    // ---- Ajansın web sitesindeki form (girişsiz) -----------------------------------------------------------
+    // Ziyaretçi yalnız yeni başvuru bırakır. Aynı istekte günün sayacı bir artar; günde 200'den fazlası reddedilir,
+    // böylece kötü niyetli biri ücretsiz kotayı bitirip ekibin uygulamasını durduramaz.
+    function gunNo() {
+      return string(int(math.floor(request.time.toMillis() / 86400000.0)));
+    }
+    function doluYazi(v, en) {
+      return yazi(v, en) && v.size() > 0;
+    }
+    function gecerliBasvuru(id) {
+      let d = request.resource.data;
+      return id.matches('^elle-[0-9a-z]{14,24}$')
+        && d.keys().hasOnly(['ad', 'isletme', 'telefon', 'sektor', 'yer', 'not', 'zaman'])
+        && doluYazi(d.ad, 80) && doluYazi(d.isletme, 120) && doluYazi(d.telefon, 30)
+        && yazi(d.sektor, 40) && yazi(d.yer, 80) && yazi(d.not, 1000)
+        && simdi('zaman')
+        && getAfter(/databases/$(veritabani)/documents/basvuruGunleri/$(gunNo())).data.son == id;
+    }
+    match /basvurular/{id} {
+      allow read, delete: if izinli();
+      allow create: if gecerliBasvuru(id);
+    }
+    match /basvuruGunleri/{gun} {
+      allow create, update: if gun == gunNo()
+        && request.resource.data.keys().hasOnly(['adet', 'son'])
+        && request.resource.data.adet == (resource == null ? 1 : resource.data.adet + 1)
+        && request.resource.data.adet <= 200
+        && !exists(/databases/$(veritabani)/documents/basvurular/$(request.resource.data.son))
+        && existsAfter(/databases/$(veritabani)/documents/basvurular/$(request.resource.data.son));
+    }
+
     // Başka her yol kapalıdır (kural yoksa erişim yoktur).
   }
 }

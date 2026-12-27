@@ -1614,6 +1614,15 @@ pre.mesaj {
   padding: 0.2rem 1rem;
 }
 
+.basvurular {
+  margin-bottom: 1.75rem;
+}
+
+.basvurular > h2 {
+  margin: 0 0 0.6rem;
+  font-size: 1.4rem;
+}
+
 .ekip-islem {
   display: flex;
   flex-basis: 100%;

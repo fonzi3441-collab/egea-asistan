@@ -36,6 +36,7 @@ import {
   writeBatch,
 } from 'firebase/firestore';
 import { ayarNesnesi } from '../lib/ayarlar.js';
+import { basvuruNesnesi } from '../lib/basvuru.js';
 import { kisiNesnesi, rolOku } from '../lib/ekip.js';
 import { hareketDogrula } from '../lib/muhasebe.js';
 import { musteriDogrula } from '../lib/musteri.js';
@@ -124,6 +125,15 @@ export function firebaseDeposu({ auth, db, yonlendirme = null, eposta = null }) 
     if (sonTakipler) return sonTakipler.get(id) ?? null;
     const s = await getDoc(doc(db, 'takip', id));
     return s.exists() ? takipNesnesi(s.data(TAHMINI)) : null;
+  }
+
+  async function takipBelgesi(id, deger, ozet) {
+    const yeni = takipGuncelle(await oncekiTakip(id), deger, ozet, benim(), new Date());
+    return {
+      ...yeni,
+      guncelleme: serverTimestamp(),
+      gecmis: yeni.gecmis.map((g) => ({ durum: g.durum, kim: g.kim, zaman: Timestamp.fromDate(g.zaman ?? new Date()) })),
+    };
   }
 
   return {
@@ -250,13 +260,27 @@ export function firebaseDeposu({ auth, db, yonlendirme = null, eposta = null }) 
       };
     },
     async takipKaydet(id, deger, ozet) {
-      const kim = benim();
-      const yeni = takipGuncelle(await oncekiTakip(id), deger, ozet, kim, new Date());
-      await setDoc(doc(db, 'takip', id), {
-        ...yeni,
-        guncelleme: serverTimestamp(),
-        gecmis: yeni.gecmis.map((g) => ({ durum: g.durum, kim: g.kim, zaman: Timestamp.fromDate(g.zaman ?? new Date()) })),
-      });
+      await setDoc(doc(db, 'takip', id), await takipBelgesi(id, deger, ozet));
+    },
+
+    /** Web sitesinden gelen başvurular, son gelen başta. */
+    basvurulariDinle(cb) {
+      return onSnapshot(
+        query(collection(db, 'basvurular'), orderBy('zaman', 'desc'), limit(200)),
+        (qs) => cb(qs.docs.map((d) => basvuruNesnesi(d.id, d.data(TAHMINI), tarihe(d.data(TAHMINI).zaman)))),
+        () => cb([]),
+      );
+    },
+    async basvuruSil(id) {
+      await deleteDoc(doc(db, 'basvurular', id));
+    },
+    /** Takip kaydı yazılır ve başvuru silinir; ikisi birlikte olur. */
+    async basvuruyuTakibeAl(id, deger, ozet) {
+      const belge = await takipBelgesi(id, deger, ozet);
+      const toplu = writeBatch(db);
+      toplu.set(doc(db, 'takip', id), belge);
+      toplu.delete(doc(db, 'basvurular', id));
+      await toplu.commit();
     },
 
     async taramaEkle(t) {

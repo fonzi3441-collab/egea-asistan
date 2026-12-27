@@ -4,6 +4,7 @@ import { useMemo } from 'preact/hooks';
 import { sayi } from '../lib/bicim.js';
 import { sade } from '../lib/metin.js';
 import { TAKIP_DURUMLARI, takipBolumu } from '../lib/takip.js';
+import { Basvurular } from './Basvurular.jsx';
 import { GorusmeKarti } from './GorusmeKarti.jsx';
 import { useHatirlanan } from './hafiza.jsx';
 import { EkranBasligi } from './ortak.jsx';
@@ -17,7 +18,7 @@ export const bolumListesi = (takipler, bolum) =>
     .map(([id, t]) => ({ id, t }))
     .sort((a, b) => zamani(b.t) - zamani(a.t));
 
-export function TakipEkrani({ takipler, depo }) {
+export function TakipEkrani({ takipler, basvurular = [], depo }) {
   const [secilen, setDurum] = useHatirlanan('takip durumu', '');
   const [metin, setMetin] = useHatirlanan('takip araması', '');
 
@@ -36,6 +37,7 @@ export function TakipEkrani({ takipler, depo }) {
   return (
     <section class="takip-ekrani">
       <EkranBasligi>Takip</EkranBasligi>
+      <Basvurular basvurular={basvurular} depo={depo} />
       {!liste.length ? (
         <p class="bos">
           Süren görüşme yok. Bir bölge tarayın, karttaki "Takip durumu" menüsünden durum seçin; işletme buraya gelir ve ekibin

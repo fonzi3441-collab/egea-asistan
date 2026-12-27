@@ -206,15 +206,16 @@ function SonucYukleyici({ kaynak, onSonuc, baslik = 'Sonuç' }) {
   );
 }
 
-function AnaMenu({ yer, bekleyen }) {
+/** rozetler: {ekran adı: [sayı, okunuşu]} */
+function AnaMenu({ yer, rozetler }) {
   const sira = MENU.findIndex(([ad]) => ad === yer);
   return (
     <nav class="ana-menu" aria-label="Ana menü">
       <span class={sira < 0 ? 'menu-isaret menu-isaret--yok' : 'menu-isaret'} style={{ '--sira': Math.max(sira, 0) }} aria-hidden="true" />
       {MENU.map(([ad, href, etiket]) => {
-        const n = ad === 'kazanilan' ? bekleyen : 0;
+        const [n, anlam] = rozetler[ad] ?? [0];
         return (
-          <a key={ad} href={href} aria-current={yer === ad ? 'page' : undefined} aria-label={n ? `${etiket}, ${n} ödemenin günü geldi` : undefined}>
+          <a key={ad} href={href} aria-current={yer === ad ? 'page' : undefined} aria-label={n ? `${etiket}, ${n} ${anlam}` : undefined}>
             <span class="menu-simge">
               <Simge ad={ad} />
               {n ? <span class="rozet">{n > 99 ? '99+' : n}</span> : null}
@@ -273,6 +274,7 @@ export function Uygulama({ depo, kaynak }) {
   const [musteriler, setMusteriler] = useState(null);
   const [hareketler, setHareketler] = useState(null);
   const [teklifler, setTeklifler] = useState([]);
+  const [basvurular, setBasvurular] = useState([]);
   const [sonuc, setSonuc] = useState(null);
   const hafiza = useMemo(() => new Map(), []);
   const rota = useRota();
@@ -300,6 +302,7 @@ export function Uygulama({ depo, kaynak }) {
   useEffect(() => (hazir ? depo.musterileriDinle(setMusteriler) : undefined), [depo, hazir]);
   useEffect(() => (hazir ? depo.hareketleriDinle(setHareketler) : undefined), [depo, hazir]);
   useEffect(() => (hazir ? depo.teklifleriDinle(setTeklifler) : undefined), [depo, hazir]);
+  useEffect(() => (hazir ? depo.basvurulariDinle(setBasvurular) : undefined), [depo, hazir]);
   const ortakAyar = useMemo(() => ayarBirlestir(VARSAYILAN_AYAR, ayarHam), [ayarHam]);
   const ayar = useMemo(() => kisiyeGore(ortakAyar, kisi, ben), [ortakAyar, kisi, ben]);
 
@@ -336,7 +339,7 @@ export function Uygulama({ depo, kaynak }) {
       );
       break;
     case 'takip':
-      ekran = takipler ? <TakipEkrani takipler={takipler} depo={depo} /> : <Yukleniyor baslik="Takip" />;
+      ekran = takipler ? <TakipEkrani takipler={takipler} basvurular={basvurular} depo={depo} /> : <Yukleniyor baslik="Takip" />;
       break;
     case 'olumlu':
       ekran = takipler ? <OlumluEkrani takipler={takipler} teklifler={teklifler} depo={depo} /> : <Yukleniyor baslik="Olumlu" />;
@@ -418,7 +421,10 @@ export function Uygulama({ depo, kaynak }) {
           <Simge ad="tara" />
           İşletme Radarı
         </a>
-        <AnaMenu yer={menuYeri(teklifYeri || rota.ad)} bekleyen={bekleyenSayisi(hareketler ?? [], bugun)} />
+        <AnaMenu yer={menuYeri(teklifYeri || rota.ad)} rozetler={{
+          takip: [basvurular.length, 'yeni başvuru var'],
+          kazanilan: [bekleyenSayisi(hareketler ?? [], bugun), 'ödemenin günü geldi'],
+        }} />
         <YanMenu rota={rota} />
       </header>
       <main class="icerik" id="icerik" tabIndex={-1}>

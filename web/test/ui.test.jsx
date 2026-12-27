@@ -565,6 +565,7 @@ describe('Uygulama', () => {
     musterileriDinle: dinle(musteriler),
     hareketleriDinle: dinle(hareketler),
     teklifleriDinle: dinle(teklifler),
+    basvurulariDinle: (cb) => (cb([]), () => {}),
     taramalariGetir: async () => [],
     girisYap: vi.fn(),
     cikisYap: vi.fn(),
