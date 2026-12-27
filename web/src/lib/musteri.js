@@ -144,14 +144,20 @@ export function odemePlani(id, { ozet, sozlesme: s }) {
 const PLAN_ALANLARI = ['tutar', 'vade', 'kategori', 'aciklama', 'kdvOrani', 'musteriAd'];
 
 /** Kayıtlı ödemeleri yeni plana uydurur. Ödenmiş, elle girilmiş, eksik ödemeden kalan ve önceki dönemlere ait
- *  kayıtlara dokunulmaz; bekleyen plan kayıtları güncellenir, fazlası silinir. */
-export function planFarki(mevcut, plan, onek) {
+ *  kayıtlara dokunulmaz; bekleyen plan kayıtları güncellenir, fazlası silinir. oncekiPlan verilirse yalnız sözleşmede
+ *  değişen işlenir: elle ertelenen ya da silinen ödeme, sözleşmede başka bir şey düzeltildi diye eski hâline dönmez. */
+export function planFarki(mevcut, plan, onek, oncekiPlan = []) {
   const eski = new Map(mevcut.map((h) => [h.id, h]));
+  const onceki = new Map(oncekiPlan.map((h) => [h.id, h]));
   const yeni = new Set(plan.map((h) => h.id));
   return {
-    yaz: plan.filter((h) => {
+    yaz: plan.flatMap((h) => {
       const e = eski.get(h.id);
-      return !e || (e.durum !== 'odendi' && PLAN_ALANLARI.some((a) => e[a] !== h[a]));
+      const o = onceki.get(h.id);
+      if (!e) return o ? [] : [h];
+      if (e.durum === 'odendi') return [];
+      const degisen = PLAN_ALANLARI.filter((a) => e[a] !== h[a] && (!o || o[a] !== h[a]));
+      return degisen.length ? [{ ...e, ...Object.fromEntries(degisen.map((a) => [a, h[a]])) }] : [];
     }),
     sil: mevcut.filter((h) => h.kaynak === 'plan' && h.durum !== 'odendi' && h.id.startsWith(onek) && !yeni.has(h.id)).map((h) => h.id),
   };
@@ -205,6 +211,10 @@ export function musteriListesi({ takipler, musteriler, hareketler, bugun }) {
   const vade = (x) => x.odeme.siradaki?.vade ?? '9999';
   return liste.sort((a, b) => (vade(a) < vade(b) ? -1 : vade(a) > vade(b) ? 1 : String(a.ozet.ad ?? '').localeCompare(String(b.ozet.ad ?? ''), 'tr')));
 }
+
+/** Hareketin müşterisinin bugünkü adı (kartta düzeltilmiş olabilir); kartı ve takibi kalmamışsa kayıttaki ad. */
+export const hareketMusterisi = (h, musteriler, takipler) =>
+  (h.musteriId && (musteriler.get(h.musteriId)?.ozet?.ad || takipler.get(h.musteriId)?.ozet?.ad)) || h.musteriAd;
 
 /** Takvime eklenecek günler: bekleyen ödemeler ve sözleşmenin bitişi. */
 export function takvimOlaylari(id, { ozet, sozlesme: s }, odemeler) {

@@ -346,6 +346,76 @@ describe('Müşteri kartı: ödemeler', () => {
     expect(within(l[4]).queryByRole('link', { name: 'Hatırlat' })).toBeNull(); // Şubat ödemesi
   });
 
+  it('ödeme elle eklenir: KDV oranı sözleşmeden, müşteri karttan gelir', async () => {
+    await musteriHazirla({ ...SOZLESME, kdvOrani: 10 });
+    const once = hareketler().length;
+    await ac(`#/musteri/${MAKAS}`);
+    fireEvent.click(dugme('Ödeme ekle', bolum('Ödemeler')));
+    const p = within(screen.getByRole('dialog', { name: 'Ödeme ekle' }));
+    expect(p.getByLabelText('KDV oranı').value).toBe('10');
+    expect(p.queryByLabelText('Müşteri')).toBeNull();
+    yaz('Tutar (KDV dahil)', '1.100', p);
+    yaz('Açıklama', 'Menü tasarımı', p);
+    yaz('Vade', '2026-12-30', p);
+    fireEvent.click(p.getByRole('button', { name: 'Ödemeyi ekle' }));
+    await waitFor(() => expect(hareketler()).toHaveLength(once + 1));
+    expect(hareketler().find((h) => h.kaynak === 'elle')).toMatchObject({
+      tur: 'gelir', durum: 'bekliyor', tutar: 110000, vade: '2026-12-30', kategori: 'ek_is', aciklama: 'Menü tasarımı', kdvOrani: 10, musteriId: MAKAS,
+      musteriAd: 'Makas Erkek Kuaförü',
+    });
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(screen.getByText('1.100 TL ödeme eklendi, vadesi 30.12.2026.')).toBeTruthy();
+    expect(satirlar('Alınacak ödemeler').map(metin)).toContainEqual(expect.stringMatching(/30 Ara.*Menü tasarımı.*1\.100 TL/));
+  });
+
+  it('sözleşmesiz müşteriye de ödeme eklenir; her ay tekrarlanan ödeme aylara yayılır', async () => {
+    await depo.takipKaydet(MAKAS, { durum: 'kazanildi', not: '' }, OZET);
+    await ac(`#/musteri/${MAKAS}`);
+    fireEvent.click(dugme('Ödeme ekle'));
+    const p = within(screen.getByRole('dialog', { name: 'Ödeme ekle' }));
+    expect(p.getByLabelText('KDV oranı').value).toBe('20'); // Ayarlar'daki oran
+    yaz('Tutar (KDV dahil)', '600', p);
+    fireEvent.click(p.getByLabelText('Her ay tekrarla'));
+    yaz('Kaç ay?', '3', p);
+    fireEvent.click(p.getByRole('button', { name: 'Ödemeyi ekle' }));
+    await waitFor(() => expect(hareketler().map((h) => h.vade)).toEqual(['2026-12-26', '2027-01-26', '2027-02-26']));
+    expect(screen.getByText('3 ay için 600 TL ödeme eklendi.')).toBeTruthy();
+    expect(musteri()).toBeUndefined(); // kart ancak kendisi değişince yazılır
+  });
+
+  it('elle ertelenen ya da silinen ödeme, sözleşmede başka bir şey düzeltilince eski hâline dönmez', async () => {
+    await musteriHazirla();
+    const bul = (son) => hareketler().find((h) => h.id === `${MAKAS}_d1_${son}`);
+    await ac(`#/musteri/${MAKAS}`);
+    fireEvent.click(dugme('Aylık hizmet, Aralık 2026', within(satirlar('Alınacak ödemeler')[1])));
+    let p = within(screen.getByRole('dialog', { name: 'Ödemeyi düzenle' }));
+    expect(p.getByLabelText('Tutar (KDV dahil)').value).toBe('1.200');
+    yaz('Vade', '2026-12-31', p);
+    fireEvent.click(p.getByRole('button', { name: 'Kaydet' }));
+    await waitFor(() => expect(bul('a1').vade).toBe('2026-12-31'));
+
+    fireEvent.click(dugme('Aylık hizmet, Ocak 2027', bolum('Ödemeler')));
+    p = within(screen.getByRole('dialog', { name: 'Ödemeyi düzenle' }));
+    fireEvent.click(p.getByRole('button', { name: 'Sil' }));
+    await waitFor(() => expect(bul('a2')).toBeUndefined());
+
+    fireEvent.click(dugme('Düzenle', bolum('Sözleşme')));
+    yaz('Aylık bedel', '1.500');
+    fireEvent.click(dugme('Sözleşmeyi kaydet'));
+    await waitFor(() => expect(bul('a3').tutar).toBe(180000));
+    expect(bul('a1')).toMatchObject({ vade: '2026-12-31', tutar: 180000 });
+    expect(bul('a2')).toBeUndefined();
+  });
+
+  it('ödeme planı eksikken kaydedilen sözleşme bütün planı yeniden yazar', async () => {
+    await musteriHazirla();
+    await depo.hareketleriYaz({ sil: hareketler().map((h) => h.id) });
+    await ac(`#/musteri/${MAKAS}`);
+    fireEvent.click(dugme('Düzenle', bolum('Sözleşme')));
+    fireEvent.click(dugme('Sözleşmeyi kaydet'));
+    await waitFor(() => expect(hareketler()).toHaveLength(14));
+  });
+
   it('ödeme günleri takvime eklenir (.ics)', async () => {
     let dosya;
     URL.createObjectURL = vi.fn((b) => {

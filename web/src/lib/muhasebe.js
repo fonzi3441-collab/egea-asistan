@@ -1,7 +1,8 @@
 // Gelir-gider defteri. Tutarlar kuruş ve KDV dahildir; günler "YYYY-AA-GG" metnidir. Müşteri kartındaki "ödeme
 // alındı" ile muhasebedeki "tahsil edilen" aynı kayıttır (hareketler), iki yerde ayrı tutulmaz.
 import { ayAnahtari, ayEkle, ayKaydir, gunEkle, gunMi } from './gun.js';
-import { kdvAyir, KURUS_SINIRI, kurusMetni } from './para.js';
+import { sade } from './metin.js';
+import { kdvAyir, KURUS_SINIRI, kurusGiris, kurusMetni } from './para.js';
 
 export const GELIR_KATEGORILERI = Object.freeze([
   { id: 'kurulum', ad: 'Kurulum' },
@@ -85,12 +86,11 @@ export const bekleyenSayisi = (hareketler, bugun) => hareketler.filter((h) => be
 
 const topla = (liste, deger = (h) => h.tutar) => liste.reduce((t, h) => t + deger(h), 0);
 
-/** Ayın fişi. Gerçekleşenler ödeme tarihine göre, bekleyenler vadeye göre sayılır; geciken, bütün ayların toplamıdır. */
+/** Ayın fişi; tutarlar ayın defterindeki (ayinHareketleri) kayıtların toplamıdır. */
 export function ayOzeti(hareketler, ay, bugun) {
-  const odenen = hareketler.filter((h) => h.durum === 'odendi' && ayAnahtari(h.odemeTarihi) === ay);
-  const gelirler = odenen.filter((h) => h.tur === 'gelir');
-  const giderler = odenen.filter((h) => h.tur === 'gider');
-  const bekleyen = hareketler.filter((h) => h.durum !== 'odendi');
+  const { gerceklesen, bekleyen } = ayinHareketleri(hareketler, ay, bugun);
+  const gelirler = gerceklesen.filter((h) => h.tur === 'gelir');
+  const giderler = gerceklesen.filter((h) => h.tur === 'gider');
   const kdv = (h) => kdvAyir(h.tutar, h.kdvOrani).kdv;
   const tahsil = topla(gelirler);
   const gider = topla(giderler);
@@ -100,15 +100,63 @@ export function ayOzeti(hareketler, ay, bugun) {
     tahsil,
     gider,
     net: tahsil - gider,
-    beklenen: topla(bekleyen.filter((h) => h.tur === 'gelir' && h.vade >= bugun && ayAnahtari(h.vade) === ay)),
+    beklenen: topla(bekleyen.filter((h) => h.tur === 'gelir' && h.vade >= bugun)),
     geciken: topla(bekleyen.filter((h) => h.tur === 'gelir' && h.vade < bugun)),
-    giderBekleyen: topla(bekleyen.filter((h) => h.tur === 'gider' && ayAnahtari(h.vade) <= ay)),
+    giderBekleyen: topla(bekleyen.filter((h) => h.tur === 'gider')),
     kdv: { hesaplanan, indirilecek, fark: hesaplanan - indirilecek },
   };
 }
 
+const odemeSirasi = (a, b) => (a.odemeTarihi > b.odemeTarihi ? -1 : a.odemeTarihi < b.odemeTarihi ? 1 : a.id < b.id ? -1 : 1);
+
+/** Ayın defteri: gerçekleşenler ödeme gününe göre (en yenisi üstte), bekleyenler vadeye göre (en eskisi üstte). İçinde
+ *  bulunulan ayda, önceki aylardan gecikenler de bekleyenler arasındadır. */
+export function ayinHareketleri(hareketler, ay, bugun) {
+  const buAy = ay === ayAnahtari(bugun);
+  return {
+    bekleyen: hareketler
+      .filter((h) => h.durum !== 'odendi' && (ayAnahtari(h.vade) === ay || (buAy && h.vade < bugun)))
+      .sort(vadeSirasi),
+    gerceklesen: hareketler.filter((h) => h.durum === 'odendi' && ayAnahtari(h.odemeTarihi) === ay).sort(odemeSirasi),
+  };
+}
+
+/** tur: 'gelir' | 'gider' | '' (hepsi). metin: müşteri, açıklama, kategori ve ödeme yolunda aranır.
+ *  adi(h): kaydın ekranda görünen müşteri adı (kartta düzeltilmiş olabilir). */
+export function hareketleriSuz(hareketler, { tur = '', metin = '', adi = (h) => h.musteriAd } = {}) {
+  const aranan = sade(metin);
+  return hareketler.filter(
+    (h) => (!tur || h.tur === tur) && (!aranan || sade([adi(h), h.aciklama, kategoriAdi(h.kategori), yontemAdi(h.yontem)].join(' ')).includes(aranan)),
+  );
+}
+
+export const GRAFIK_AYI = 6;
+
+/** Grafiğin son ayı: bu ay; seçilen ay pencerenin dışında kalıyorsa o ay. */
+export const grafikSonu = (ay, buAy) => (ay > buAy || ay <= ayKaydir(buAy, -GRAFIK_AYI) ? ay : buAy);
+
+const ADIMLAR = [1, 2, 2.5, 5];
+const BIRIMLER = [[1e9, 1e9, 'mr'], [1e6, 1e6, 'mn'], [1e4, 1e3, 'bin']]; // [bu tavandan sonra, bölen, ad]
+const olcekAdi = (tl, tavan) => {
+  const [, bolen, ad] = BIRIMLER.find(([alt]) => tavan >= alt) ?? [];
+  return bolen && tl ? `${String(tl / bolen).replace('.', ',')} ${ad}` : kurusGiris(tl * 100);
+};
+
+/** Grafiğin dikey ölçeği: en çok beş aralık, yuvarlak adımlar. {tavan, cizgiler: [{deger, ad}]} (kuruş). */
+export function grafikOlcegi(enBuyuk) {
+  const tl = Math.max(enBuyuk, 1) / 100;
+  let adim = 0;
+  for (let kat = 1; !adim; kat *= 10) adim = ADIMLAR.map((a) => a * kat).find((a) => Number.isInteger(a) && tl / a <= 5) ?? 0;
+  const aralik = Math.ceil(tl / adim);
+  const tavan = aralik * adim;
+  return {
+    tavan: tavan * 100,
+    cizgiler: Array.from({ length: aralik + 1 }, (_, i) => ({ deger: i * adim * 100, ad: olcekAdi(i * adim, tavan) })),
+  };
+}
+
 /** Grafik için son n ayın gerçekleşen geliri ve gideri, eskiden yeniye. */
-export function sonAylar(hareketler, ay, n = 6) {
+export function sonAylar(hareketler, ay, n = GRAFIK_AYI) {
   const aylar = Array.from({ length: n }, (_, i) => ({ ay: ayKaydir(ay, i - n + 1), gelir: 0, gider: 0 }));
   const bul = new Map(aylar.map((a) => [a.ay, a]));
   for (const h of hareketler) {
@@ -134,6 +182,24 @@ export function odemeAl(h, { tutar, tarih, yontem = '' }, kimlikler) {
 }
 
 export const odemeyiGeriAl = (h) => ({ ...h, durum: 'bekliyor', odemeTarihi: '', yontem: '' });
+
+const TEKRAR = /^(.+)_t(\d+)$/;
+
+/** Bir tekrarın kayıtlarına sırayla kimlik verir: "<kök>_t1", "<kök>_t2"… Aynı tekrardan geldikleri kimlikten bellidir. */
+export function tekrarKimligi(kok) {
+  let n = 0;
+  return () => `${kok}_t${++n}`;
+}
+
+/** Aynı tekrarın bu kayıttan sonra gelen, henüz ödenmemiş kayıtları. */
+export function tekrarinDevami(hareketler, h) {
+  const [, kok, sira] = TEKRAR.exec(h.id) ?? [];
+  if (!kok) return [];
+  return hareketler.filter((x) => {
+    const y = TEKRAR.exec(x.id);
+    return y && y[1] === kok && Number(y[2]) > Number(sira) && x.durum !== 'odendi';
+  });
+}
 
 /** Aynı kaydı `adet` ay boyunca açar (kira, abonelik, aylık hizmet). Ödenmişse yalnız ilki ödenmiş sayılır. */
 export function tekrarla(h, adet, kimlik) {

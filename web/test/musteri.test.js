@@ -128,6 +128,21 @@ describe('planFarki', () => {
     expect(fark.sil).not.toContain(kalan.id);
   });
 
+  it('eski plan verilince yalnız sözleşmede değişen işlenir: ertelenen ödeme ertelenmiş, silinen silinmiş kalır', () => {
+    const eski = plan();
+    const ertelenen = { ...eski.find((h) => h.id === 'm1_d1_a1'), vade: '2027-01-20', aciklama: 'Ocak, 20\'sinde ödenecek' };
+    const mevcut = eski.filter((h) => h.id !== 'm1_d1_a2').map((h) => (h.id === ertelenen.id ? ertelenen : h));
+    expect(planFarki(mevcut, plan({ kapsam: 'Logo da var' }), onek, eski)).toEqual({ yaz: [], sil: [] });
+
+    const zam = planFarki(mevcut, plan({ aylik: 100000 }), onek, eski);
+    expect(zam.yaz.find((h) => h.id === ertelenen.id)).toEqual({ ...ertelenen, tutar: 120000 });
+    expect(zam.yaz.some((h) => h.id === 'm1_d1_a2')).toBe(false);
+    expect(zam.sil).toEqual([]);
+
+    const uzun = planFarki(mevcut, plan({ bitis: '2028-01-25' }), onek, eski);
+    expect(uzun.yaz.map((h) => h.id)).toEqual(['m1_d1_a13']);
+  });
+
   it('elle girilen kayda ve önceki dönemin borcuna dokunmaz', () => {
     const elle = { ...plan()[0], id: 'elle1', kaynak: 'elle' };
     const yeniDonem = sozlesmeYenile(SOZLESME);

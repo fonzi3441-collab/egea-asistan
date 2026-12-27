@@ -14,34 +14,18 @@ import { OncekiTeklifler } from './GonderimPaneli.jsx';
 import { SektorYer, UlasimBilgisi, UlasimDugmeleri } from './GorusmeKarti.jsx';
 import { gectiBildir, git, linkiKapat, takibiYaz, teklifAdresi } from './islemler.js';
 import { MusteriFormu } from './MusteriFormu.jsx';
+import { HareketPenceresi } from './HareketPenceresi.jsx';
 import { kaseliListe, Makbuz, odemeGeriAl, OdemePenceresi, useKase } from './Odemeler.jsx';
 import { dosyaIndir, EkranBasligi, Simge } from './ortak.jsx';
-import { arkadaYaz, bildir, Kase, OnayliDugme } from './parcalar.jsx';
+import { arkadaYaz, bildir, Kase, OnayliDugme, UzunListe } from './parcalar.jsx';
 import { SozlesmeBolumu } from './SozlesmeBolumu.jsx';
 
 const KISA_LISTE = { alinacak: 5, alinan: 3 };
 
-/** Uzun ödeme listesinin başı; kalanı düğmeyle açılır. */
-function OdemeListesi({ ad, liste, kisa, children }) {
-  const [hepsi, setHepsi] = useState(false);
-  const gorunen = hepsi || liste.length <= kisa + 1 ? liste : liste.slice(0, kisa);
-  return (
-    <>
-      <ul class="makbuzlar" aria-label={ad}>
-        {gorunen.map(children)}
-      </ul>
-      {gorunen.length < liste.length ? (
-        <button type="button" class="dugme-metin makbuz-devam" onClick={() => setHepsi(true)}>
-          {`Kalan ${liste.length - gorunen.length} ödemeyi göster`}
-        </button>
-      ) : null}
-    </>
-  );
-}
-
 function OdemeBolumu({ id, m, hareketler, ayar, depo, bugun }) {
   const baslik = useId();
-  const [alinan, setAlinan] = useState(null); // penceresi açık ödeme
+  const [alinan, setAlinan] = useState(null); // "Ödeme alındı" penceresi açık ödeme
+  const [form, setForm] = useState(null); // ekleme ({}) ya da düzenleme ({hareket}) penceresi
   const [basilan, alindi] = useKase();
   const o = musteriOdemeleri(hareketler, id, bugun);
   const bekleyen = kaseliListe(o.liste, basilan, (l) => l.filter((h) => h.durum !== 'odendi'));
@@ -49,8 +33,16 @@ function OdemeBolumu({ id, m, hareketler, ayar, depo, bugun }) {
   const eksik = eksikPlan(id, m, hareketler);
   const toplam = o.alinan + o.alinacak;
   const satir = (h) => (
-    <Makbuz key={h.id} h={h} bugun={bugun} ayar={ayar} ozet={m.ozet} bas={basilan === h.id} onAl={setAlinan} onGeriAl={(x) => odemeGeriAl(depo, x)} />
+    <Makbuz key={h.id} h={h} bugun={bugun} ayar={ayar} ozet={m.ozet} bas={basilan === h.id} onAl={setAlinan} onGeriAl={(x) => odemeGeriAl(depo, x)}
+      onDuzenle={(x) => setForm({ hareket: x })} />
   );
+
+  function yazildi(kayitlar, eski) {
+    if (eski) return;
+    const [h] = kayitlar;
+    const ne = `${kurusMetni(h.tutar)} ödeme eklendi`;
+    bildir(kayitlar.length > 1 ? `${kayitlar.length} ay için ${ne}.` : h.durum === 'odendi' ? `${ne}.` : `${ne}, vadesi ${gunMetni(h.vade)}.`);
+  }
 
   function takvimeEkle() {
     const olaylar = takvimOlaylari(id, m, o.liste.filter((h) => h.durum !== 'odendi'));
@@ -63,12 +55,10 @@ function OdemeBolumu({ id, m, hareketler, ayar, depo, bugun }) {
     <section class="kagit mk-bolum mk-odemeler" aria-labelledby={baslik}>
       <div class="mk-bolum-ust">
         <h2 id={baslik}>Ödemeler</h2>
-        {bekleyen.length ? (
-          <button type="button" class="dugme dugme--ince" onClick={takvimeEkle}>
-            <Simge ad="takvim" kucuk />
-            Takvime ekle
-          </button>
-        ) : null}
+        <button type="button" class="dugme dugme--ince" onClick={() => setForm({})}>
+          <Simge ad="arti" kucuk />
+          Ödeme ekle
+        </button>
       </div>
       {eksik ? (
         <div class="uyari">
@@ -98,22 +88,41 @@ function OdemeBolumu({ id, m, hareketler, ayar, depo, bugun }) {
           {o.geciken ? <p class="mk-geciken">{`${kurusMetni(o.geciken)} gecikti`}</p> : null}
         </>
       ) : eksik ? null : (
-        <p class="soluk">Henüz ödeme yok. Sözleşmeyi girince ödeme günleri buraya yazılır.</p>
+        <p class="soluk">Henüz ödeme yok. Sözleşmeyi girince ödeme günleri buraya yazılır; tek bir iş için ödemeyi elle ekleyin.</p>
       )}
       {bekleyen.length ? (
         <>
-          <h3>Alınacak</h3>
-          <OdemeListesi ad="Alınacak ödemeler" liste={bekleyen} kisa={KISA_LISTE.alinacak}>{satir}</OdemeListesi>
+          <div class="mk-liste-ust">
+            <h3>Alınacak</h3>
+            <button type="button" class="dugme-metin" onClick={takvimeEkle}>
+              <Simge ad="takvim" kucuk />
+              Takvime ekle
+            </button>
+          </div>
+          <UzunListe class="makbuzlar" ad="Alınacak ödemeler" liste={bekleyen} kisa={KISA_LISTE.alinacak} ne="ödemeyi">{satir}</UzunListe>
         </>
       ) : null}
       {odenen.length ? (
         <>
           <h3>Alındı</h3>
-          <OdemeListesi ad="Alınan ödemeler" liste={odenen} kisa={KISA_LISTE.alinan}>{satir}</OdemeListesi>
+          <UzunListe class="makbuzlar" ad="Alınan ödemeler" liste={odenen} kisa={KISA_LISTE.alinan} ne="ödemeyi">{satir}</UzunListe>
         </>
       ) : null}
       {alinan ? (
         <OdemePenceresi hareket={alinan} hareketler={hareketler} depo={depo} bugun={bugun} onKapat={() => setAlinan(null)} onAlindi={alindi} />
+      ) : null}
+      {form ? (
+        <HareketPenceresi
+          tur="gelir"
+          hareket={form.hareket}
+          musteri={{ id, ad: m.ozet.ad ?? '', kdvOrani: m.sozlesme ? (m.sozlesme.kdv === 'yok' ? 0 : m.sozlesme.kdvOrani) : undefined }}
+          hareketler={hareketler}
+          depo={depo}
+          ayar={ayar}
+          bugun={bugun}
+          onYazildi={yazildi}
+          onKapat={() => setForm(null)}
+        />
       ) : null}
     </section>
   );
@@ -203,10 +212,13 @@ export function MusteriKarti({ id, musteri = null, takip = null, hareketler, tek
     return yeni;
   }
 
-  /** Sözleşmeyi ve ondan çıkan ödeme planını yazar; alınmış ödemelere dokunmaz. */
+  /** Sözleşmeyi ve ondan çıkan ödeme planını yazar. Alınmış ödemelere ve sözleşmede değişmeyen, elle düzeltilmiş
+   *  günlere dokunmaz. */
   function sozlesmeKaydet(sozlesme) {
+    const onceki = son.current.m;
+    const oncekiPlan = eksikPlan(id, onceki, hareketler) ? [] : odemePlani(id, onceki);
     const yeni = kaydet({ sozlesme });
-    const fark = planFarki(hareketler.filter((h) => h.musteriId === id), odemePlani(id, yeni), planOneki(id, sozlesme));
+    const fark = planFarki(hareketler.filter((h) => h.musteriId === id), odemePlani(id, yeni), planOneki(id, sozlesme), oncekiPlan);
     arkadaYaz(depo.hareketleriYaz(fark), 'Ödeme planı kaydedilemedi');
     bildir('Sözleşme kaydedildi.');
   }

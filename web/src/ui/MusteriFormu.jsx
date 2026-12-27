@@ -3,7 +3,7 @@ import { useId, useRef, useState } from 'preact/hooks';
 import { epostaMi } from '../lib/eposta.js';
 import { sektorler } from '../lib/sektor.js';
 import { telefon } from '../lib/telefon.js';
-import { Pencere } from './parcalar.jsx';
+import { Pencere, PencereAlti } from './parcalar.jsx';
 
 /** ilk: düzenlenecek özet. onKaydet(ozet) pencereyi kapatır ya da başka ekrana geçer; false döner (ya da onun sözünü
  *  verirse) kayıt yazılamamıştır, pencere yazılanlarla açık kalır. */
@@ -59,19 +59,14 @@ export function MusteriFormu({ ilk = null, onKaydet, onKapat }) {
           {alan('ilce', 'İlçe')}
           {alan('il', 'İl')}
         </div>
-        {hata ? (
-          <p class="uyari uyari--hata" role="alert">
-            {hata}
-          </p>
-        ) : null}
-        <div class="pencere-alt">
+        <PencereAlti hata={hata}>
           <button type="button" class="dugme" onClick={onKapat}>
             Vazgeç
           </button>
           <button type="submit" class="dugme dugme--ana">
             {ilk ? 'Kaydet' : 'Müşteriyi ekle'}
           </button>
-        </div>
+        </PencereAlti>
       </form>
     </Pencere>
   );

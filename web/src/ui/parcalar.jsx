@@ -43,7 +43,7 @@ export function Radar({ doner = false }) {
 }
 
 /** Üstte açılan pencere: telefonda alttan gelir. Escape, dışına dokunma ve geri hareketi kapatır; kapanınca odak,
- *  pencereyi açan düğmeye döner. */
+ *  pencereyi açan düğmeye döner. Açılınca odak başlığa, varsa data-ilk-odak işaretli kutuya gider. */
 export function Pencere({ baslik, onKapat, children }) {
   const id = useId();
   const kutu = useRef(null);
@@ -55,7 +55,7 @@ export function Pencere({ baslik, onKapat, children }) {
     const onceki = document.activeElement;
     if (d.showModal) d.showModal();
     else d.setAttribute('open', '');
-    d.querySelector('h2').focus({ preventScroll: true });
+    (d.querySelector('[data-ilk-odak]') ?? d.querySelector('h2')).focus({ preventScroll: true });
     return () => {
       canli.current = false;
       d.close?.();
@@ -97,6 +97,21 @@ export function Pencere({ baslik, onKapat, children }) {
   );
 }
 
+/** Penceredeki formun sonu: düğmeler ve varsa hata. Uzun formda alta yapışık durur; düğmeye basınca çıkan hata, form
+ *  başa kaydırılmış olsa da görünür. */
+export function PencereAlti({ hata = '', children }) {
+  return (
+    <div class="pencere-alt">
+      {hata ? (
+        <p class="uyari uyari--hata" role="alert">
+          {hata}
+        </p>
+      ) : null}
+      {children}
+    </div>
+  );
+}
+
 /** Geri alınamayan işlerde ikinci dokunuş ister. */
 export function OnayliDugme({ children, soru, onay, onOnay, class: sinif = 'dugme dugme--ince' }) {
   const [soruluyor, setSoruluyor] = useState(false);
@@ -134,6 +149,24 @@ export function OnayliDugme({ children, soru, onay, onOnay, class: sinif = 'dugm
         Vazgeç
       </button>
     </span>
+  );
+}
+
+/** Uzun listenin başı; kalanı düğmeyle açılır ("Kalan 12 kaydı göster"). */
+export function UzunListe({ ad, liste, kisa, ne, children, class: sinif }) {
+  const [hepsi, setHepsi] = useState(false);
+  const gorunen = hepsi || liste.length <= kisa + 1 ? liste : liste.slice(0, kisa);
+  return (
+    <>
+      <ul class={sinif} aria-label={ad}>
+        {gorunen.map(children)}
+      </ul>
+      {gorunen.length < liste.length ? (
+        <button type="button" class="dugme-metin liste-devam" onClick={() => setHepsi(true)}>
+          {`Kalan ${liste.length - gorunen.length} ${ne} göster`}
+        </button>
+      ) : null}
+    </>
   );
 }
 

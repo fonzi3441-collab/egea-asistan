@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
-  ayOzeti, bekleyenSayisi, GELIR_KATEGORILERI, GIDER_KATEGORILERI, hareketDogrula, hareketDurumu, kategoriAdi, odemeAl, odemeyiGeriAl,
-  sonAylar, tekrarla, vadesiGelenler, yontemAdi,
+  ayinHareketleri, ayOzeti, bekleyenSayisi, GELIR_KATEGORILERI, GIDER_KATEGORILERI, grafikOlcegi, grafikSonu, hareketDogrula, hareketDurumu, hareketleriSuz,
+  kategoriAdi, odemeAl, odemeyiGeriAl, sonAylar, tekrarinDevami, tekrarKimligi, tekrarla, vadesiGelenler, yontemAdi,
 } from '../src/lib/muhasebe.js';
 
 const BUGUN = '2026-12-26';
@@ -108,13 +108,65 @@ describe('ay özeti ve grafik', () => {
     h({ tur: 'gider', vade: '2026-12-30', tutar: 4000 }),
   ];
 
-  it('gerçekleşen ödeme tarihine, bekleyen vadeye göre sayılır', () => {
+  it('gerçekleşen ödeme tarihine, bekleyen vadeye göre sayılır; tutarlar ayın defteriyle aynıdır', () => {
     expect(ayOzeti(liste, '2026-12', BUGUN)).toEqual({
       tahsil: 180000, gider: 46000, net: 134000, beklenen: 50000, geciken: 10000, giderBekleyen: 4000,
       kdv: { hesaplanan: 30000, indirilecek: 6000, fark: 24000 },
     });
-    expect(ayOzeti(liste, '2026-11', BUGUN)).toMatchObject({ tahsil: 240000, gider: 0, beklenen: 0, geciken: 10000 });
+    expect(ayOzeti(liste, '2026-11', BUGUN)).toMatchObject({ tahsil: 240000, gider: 0, beklenen: 0, geciken: 0 });
+    expect(ayOzeti(liste, '2026-10', BUGUN)).toMatchObject({ beklenen: 0, geciken: 3000 });
+    expect(ayOzeti(liste, '2027-01', BUGUN)).toMatchObject({ beklenen: 99000, geciken: 0, giderBekleyen: 0 });
     expect(ayOzeti([], '2026-12', BUGUN)).toMatchObject({ tahsil: 0, net: 0, kdv: { fark: 0 } });
+  });
+
+  it('ayın kayıtları: gerçekleşen ödeme tarihine göre en yenisi üstte, bekleyen vadeye göre en eskisi üstte', () => {
+    const a = ayinHareketleri(liste, '2026-12', BUGUN);
+    expect(a.gerceklesen.map((x) => x.odemeTarihi)).toEqual(['2026-12-20', '2026-12-11', '2026-12-10', '2026-12-03']);
+    // İçinde bulunulan ayda önceki aylardan gecikenler de durur: hâlâ istenecek paradır.
+    expect(a.bekleyen.map((x) => x.vade)).toEqual(['2026-10-01', '2026-12-01', '2026-12-28', '2026-12-30']);
+    expect(ayinHareketleri(liste, '2026-10', BUGUN).bekleyen.map((x) => x.vade)).toEqual(['2026-10-01']);
+    expect(ayinHareketleri(liste, '2027-01', BUGUN)).toMatchObject({ gerceklesen: [], bekleyen: [{ vade: '2027-01-05' }] });
+  });
+
+  it('süzgeç türe ve yazıya bakar: müşteri, açıklama, kategori ve ödeme yolu aranır', () => {
+    const l = [
+      odendi('2026-12-03', { musteriAd: 'Makas Kuaför', aciklama: 'Aylık hizmet' }),
+      odendi('2026-12-04', { tur: 'gider', kategori: 'hosting', musteriAd: '', aciklama: 'Yıllık alan adı', yontem: 'kart' }),
+      odendi('2026-12-05', { tur: 'gider', kategori: 'reklam', musteriId: 'm2', musteriAd: 'Eski Ad', aciklama: '' }),
+    ];
+    const ara = (metin, tur = '') => hareketleriSuz(l, { tur, metin, adi: (x) => (x.musteriId === 'm2' ? 'İğne Oyası' : x.musteriAd) }).map((x) => l.indexOf(x));
+    expect(ara('')).toEqual([0, 1, 2]);
+    expect(ara('', 'gider')).toEqual([1, 2]);
+    expect(ara('MAKAS')).toEqual([0]);
+    expect(ara('barindirma')).toEqual([1]);
+    expect(ara('kart', 'gider')).toEqual([1]);
+    expect(ara('igne')).toEqual([2]);
+    expect(ara('eski ad')).toEqual([]);
+  });
+
+  it('grafiğin penceresi bu ayda biter; seçilen ay dışarıda kalıyorsa ona kayar', () => {
+    expect(grafikSonu('2026-12', '2026-12')).toBe('2026-12');
+    expect(grafikSonu('2026-07', '2026-12')).toBe('2026-12');
+    expect(grafikSonu('2026-06', '2026-12')).toBe('2026-06');
+    expect(grafikSonu('2027-02', '2026-12')).toBe('2027-02');
+  });
+
+  it('grafiğin ölçeği yuvarlak sayılardır ve en uzun sütunu içine alır', () => {
+    const o = (tl) => {
+      const { tavan, cizgiler } = grafikOlcegi(tl * 100);
+      return [tavan / 100, cizgiler.map((c) => c.ad)];
+    };
+    expect(o(22548)).toEqual([25000, ['0', '5 bin', '10 bin', '15 bin', '20 bin', '25 bin']]);
+    expect(o(20000)).toEqual([20000, ['0', '5 bin', '10 bin', '15 bin', '20 bin']]);
+    expect(o(890)).toEqual([1000, ['0', '200', '400', '600', '800', '1.000']]);
+    expect(o(1068)).toEqual([1250, ['0', '250', '500', '750', '1.000', '1.250']]);
+    expect(o(7300)).toEqual([8000, ['0', '2.000', '4.000', '6.000', '8.000']]);
+    expect(o(9100)).toEqual([10000, ['0', '2 bin', '4 bin', '6 bin', '8 bin', '10 bin']]);
+    expect(o(12000)).toEqual([12500, ['0', '2,5 bin', '5 bin', '7,5 bin', '10 bin', '12,5 bin']]);
+    expect(o(1400000)).toEqual([1500000, ['0', '0,5 mn', '1 mn', '1,5 mn']]); // bir eksende tek birim
+    expect(o(3.2e9)).toEqual([4e9, ['0', '1 mr', '2 mr', '3 mr', '4 mr']]);
+    expect(o(0.5)).toEqual([1, ['0', '1']]);
+    expect(o(0)).toEqual([1, ['0', '1']]);
   });
 
   it('son altı ay, hareketsiz aylar dahil, eskiden yeniye', () => {
@@ -136,5 +188,15 @@ describe('tekrarla', () => {
     ]);
     expect(() => tekrarla(h(), 0, () => 'x')).toThrow(/1 ile 36/);
     expect(() => tekrarla(h(), 37, () => 'x')).toThrow(/1 ile 36/);
+  });
+
+  it('aynı tekrarın sonraki bekleyen kayıtları bulunur (abonelik bitince birlikte silinir)', () => {
+    const l = tekrarla(odendi('2026-10-05', { tur: 'gider' }), 12, tekrarKimligi('g-abc'));
+    expect(l.map((x) => x.id).slice(0, 2)).toEqual(['g-abc_t1', 'g-abc_t2']);
+    const baska = tekrarla(h({ vade: '2026-10-05' }), 12, tekrarKimligi('g-ab'));
+    const hepsi = [...baska, ...l.map((x, i) => (i === 5 ? { ...x, durum: 'odendi', odemeTarihi: '2027-01-01' } : x))];
+    expect(tekrarinDevami(hepsi, l[3]).map((x) => x.id)).toEqual(['g-abc_t5', 'g-abc_t7', 'g-abc_t8', 'g-abc_t9', 'g-abc_t10', 'g-abc_t11', 'g-abc_t12']);
+    expect(tekrarinDevami(hepsi, l[11])).toEqual([]);
+    expect(tekrarinDevami(hepsi, h({ id: 'm1_d1_a1' }))).toEqual([]);
   });
 });

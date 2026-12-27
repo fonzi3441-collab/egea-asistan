@@ -10,6 +10,7 @@ import { AyarlarEkrani } from './AyarlarEkrani.jsx';
 import { GirisEkrani } from './GirisEkrani.jsx';
 import { musteriAdresi } from './islemler.js';
 import { KazanilanEkrani } from './KazanilanEkrani.jsx';
+import { MuhasebeEkrani } from './MuhasebeEkrani.jsx';
 import { MusteriKarti } from './MusteriKarti.jsx';
 import { OlumluEkrani } from './OlumluEkrani.jsx';
 import { EkranBasligi, Simge, Tabela, useBugun, YenileDugmesi } from './ortak.jsx';
@@ -243,6 +244,7 @@ export function Uygulama({ depo, kaynak }) {
   const [hareketler, setHareketler] = useState(null);
   const [teklifler, setTeklifler] = useState([]);
   const [sonuc, setSonuc] = useState(null);
+  const [muhasebe, setMuhasebe] = useState({ ay: '', tur: '', ara: '' }); // muhasebede bakılan ay ('' = bu ay) ve süzgeç
   const rota = useRota();
   const gelinen = useRef(null);
   if (GERI[rota.ad]) gelinen.current = rota;
@@ -317,6 +319,14 @@ export function Uygulama({ depo, kaynak }) {
         <KazanilanEkrani takipler={takipler} musteriler={musteriler} hareketler={hareketler} ayar={ayar} depo={depo} bugun={bugun} />
       ) : (
         <Yukleniyor baslik="Kazanılan" />
+      );
+      break;
+    case 'muhasebe':
+      ekran = hepsiGeldi ? (
+        <MuhasebeEkrani takipler={takipler} musteriler={musteriler} hareketler={hareketler} ayar={ayar} depo={depo} bugun={bugun}
+          gorunum={muhasebe} onGorunum={(deger) => setMuhasebe((g) => ({ ...g, ...deger }))} />
+      ) : (
+        <Yukleniyor baslik="Muhasebe" />
       );
       break;
     case 'musteri': {

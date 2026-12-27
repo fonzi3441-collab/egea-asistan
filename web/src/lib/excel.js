@@ -24,7 +24,7 @@ export const YASAL_NOT =
 export const VERI_ATFI =
   '© Overture Maps Foundation (CDLA-Permissive-2.0; içerdiği OpenStreetMap verisi © OSM katkıcıları, ODbL)';
 
-const LACIVERT = 'FF163E7A';
+export const LACIVERT = 'FF163E7A';
 const ONCELIK_ADI = { sicak: 'Sıcak', ilik: 'Ilık', soguk: 'Soğuk' };
 const ONCELIK_DOLGU = { sicak: 'FFFFD9D9', ilik: 'FFFFEFD1', soguk: 'FFE3EEFB' };
 const LINK_YAZI = { color: { argb: 'FF0563C1' }, underline: true };
@@ -120,7 +120,7 @@ function sutunHarfi(n) {
   return harf;
 }
 
-function baslikSatiri(satir) {
+export function baslikSatiri(satir) {
   satir.height = 30;
   satir.eachCell((h) => {
     h.font = { bold: true, color: { argb: 'FFFFFFFF' } };
@@ -129,7 +129,8 @@ function baslikSatiri(satir) {
   });
 }
 
-function sutunlariKur(ws, sutunlar) {
+/** sutunlar: [[başlık, genişlik], …]; satırlar başlık adıyla yazılır ({Müşteri: '…'}). */
+export function sutunlariKur(ws, sutunlar) {
   ws.columns = sutunlar.map(([ad, genislik]) => ({ header: ad, key: ad, width: genislik }));
   baslikSatiri(ws.getRow(1));
 }
@@ -261,20 +262,25 @@ function ozetSayfasi(wb, sonuc, ayar) {
   ws.addRow([`Veri kaynağı: ${VERI_ATFI}`]).getCell(1).font = { italic: true, color: { argb: 'FF666666' } };
 }
 
-/** Tarama sonucunun Excel dosyası. takipler: ekibin takip kayıtları (durum ve not sütunları). */
-export async function excelDosyasi(sonuc, ayar, { takipler = new Map() } = {}) {
+/** Boş bir çalışma kitabını doldur(wb) ile doldurup dosyaya çevirir. */
+export async function xlsxDosyasi(doldur) {
   const mod = await import('exceljs');
   const ExcelJS = mod.default ?? mod;
   const wb = new ExcelJS.Workbook();
   wb.creator = 'İşletme Radarı';
   wb.created = new Date();
-  isletmeSayfasi(wb, 'Sitesi Yok', sonuc.kayitlar.filter((k) => !k.w), ayar, takipler, false);
-  isletmeSayfasi(wb, 'Sitesi Var', sonuc.kayitlar.filter((k) => k.w), ayar, takipler, true);
-  haricSayfasi(wb, sonuc.haric || []);
-  ozetSayfasi(wb, sonuc, ayar);
-  const tampon = await wb.xlsx.writeBuffer();
-  return new Blob([tampon], { type: XLSX_TURU });
+  doldur(wb);
+  return new Blob([await wb.xlsx.writeBuffer()], { type: XLSX_TURU });
 }
+
+/** Tarama sonucunun Excel dosyası. takipler: ekibin takip kayıtları (durum ve not sütunları). */
+export const excelDosyasi = (sonuc, ayar, { takipler = new Map() } = {}) =>
+  xlsxDosyasi((wb) => {
+    isletmeSayfasi(wb, 'Sitesi Yok', sonuc.kayitlar.filter((k) => !k.w), ayar, takipler, false);
+    isletmeSayfasi(wb, 'Sitesi Var', sonuc.kayitlar.filter((k) => k.w), ayar, takipler, true);
+    haricSayfasi(wb, sonuc.haric || []);
+    ozetSayfasi(wb, sonuc, ayar);
+  });
 
 /** isletme-radari-kazimdirik-bornova-izmir-2026-12-18.xlsx */
 export function excelDosyaAdi(sonuc) {

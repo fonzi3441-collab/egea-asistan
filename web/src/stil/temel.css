@@ -1219,11 +1219,31 @@ input[type='checkbox'] {
 }
 
 .pencere-alt {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
   display: flex;
   flex-wrap: wrap;
   justify-content: flex-end;
   gap: 0.6rem;
-  margin-top: 0.25rem;
+  margin: 0 -1.25rem calc(-1.25rem - env(safe-area-inset-bottom));
+  padding: 0.6rem 1.25rem calc(1.25rem + env(safe-area-inset-bottom));
+  background: var(--kagit);
+}
+
+/* Formun devamı düğmelerin altına girerken solar. */
+.pencere-alt::before {
+  content: '';
+  position: absolute;
+  inset: -0.9rem 0 auto;
+  height: 0.9rem;
+  background: linear-gradient(rgb(255 255 255 / 0), var(--kagit));
+  pointer-events: none;
+}
+
+.pencere-alt > .uyari {
+  width: 100%;
+  margin: 0;
 }
 
 .pencere-alt > .sola {
@@ -1340,6 +1360,10 @@ input[type='checkbox'] {
     grid-template-rows: 0fr;
     opacity: 0;
   }
+}
+
+.liste-devam {
+  margin-top: 0.2rem;
 }
 
 /* ---------- Yeni sürüm şeridi ---------- */

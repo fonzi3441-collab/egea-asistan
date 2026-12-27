@@ -20,7 +20,8 @@ const ayinGunSayisi = (y, a) => new Date(Date.UTC(y, a, 0)).getUTCDate();
 /** Kullanıcının yerel günü. */
 export const gunYaz = (d = new Date()) => birlestir(d.getFullYear(), d.getMonth() + 1, d.getDate());
 
-export const gunMi = (v) => /^\d{4}-\d{2}-\d{2}$/.test(v ?? '') && utcden(utc(v)) === v;
+/** Bu yüzyılın bir günü mü? Tarih kutusunda yılı yarım yazılmış gün ("0202-12-26") kabul edilmez. */
+export const gunMi = (v) => /^20\d{2}-\d{2}-\d{2}$/.test(v ?? '') && utcden(utc(v)) === v;
 
 export const gunEkle = (gun, n) => utcden(utc(gun) + n * GUN);
 

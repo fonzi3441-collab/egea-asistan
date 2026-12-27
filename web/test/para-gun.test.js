@@ -49,7 +49,7 @@ describe('gün', () => {
     expect(gunYaz(new Date(2026, 11, 26, 23, 59))).toBe('2026-12-26');
     expect(gunYaz(new Date(2026, 0, 5, 0, 0))).toBe('2026-01-05');
     expect(gunMi('2028-02-29')).toBe(true);
-    for (const v of ['2026-02-29', '2026-13-01', '26.12.2026', '', null]) expect(gunMi(v), String(v)).toBe(false);
+    for (const v of ['2026-02-29', '2026-13-01', '0202-12-26', '26.12.2026', '', null]) expect(gunMi(v), String(v)).toBe(false);
   });
 
   it('gün ve ay ekler; ayın sonu olmayan gün son güne çekilir', () => {

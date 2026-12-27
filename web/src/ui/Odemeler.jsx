@@ -7,7 +7,7 @@ import { hareketDurumu, odemeAl, odemeyiGeriAl, yontemAdi, YONTEMLER } from '../
 import { kurusGiris, kurusMetni, kurusOku } from '../lib/para.js';
 import { musteriAdresi } from './islemler.js';
 import { Simge } from './ortak.jsx';
-import { arkadaYaz, bildir, Kase, Pencere } from './parcalar.jsx';
+import { arkadaYaz, bildir, Kase, Pencere, PencereAlti } from './parcalar.jsx';
 
 const HATIRLATILAN = ['gecikti', 'bugun', 'yakin'];
 
@@ -31,14 +31,16 @@ export function kaseliListe(hareketler, basilan, sec) {
   return sec(hareketler.map((h) => (h === odenen ? { ...h, durum: 'bekliyor' } : h))).map((h) => (h.id === basilan ? odenen : h));
 }
 
-/** Bir ödeme. adli: satırın başında müşterinin adı da yazar (birden çok müşterinin listesi). bas: az önce ödendi. */
-export function Makbuz({ h, bugun, ayar, ozet = null, adli = false, bas = false, onAl, onGeriAl }) {
+/** Bir ödeme. adli: satırın başında müşterinin adı da yazar (birden çok müşterinin listesi). bas: az önce ödendi.
+ *  onDuzenle verilirse makbuza dokununca çağrılır. */
+export function Makbuz({ h, bugun, ayar, ozet = null, adli = false, bas = false, onAl, onGeriAl, onDuzenle = null }) {
   const neKimligi = useId();
   const durum = hareketDurumu(h, bugun);
   const odendi = durum === 'odendi';
   const gun = odendi ? h.odemeTarihi : h.vade;
   const hatirlatma = HATIRLATILAN.includes(durum) ? hatirlatmaLinki({ hareket: h, ozet, ayar, bugun }) : null;
   const aciklama = h.aciklama || (h.tur === 'gelir' ? 'Ödeme' : 'Gider');
+  const sonSoz = aciklama.lastIndexOf(' ') + 1; // kalem simgesi satır sonunda tek başına kalmasın
   return (
     <li class={bas && odendi ? `makbuz makbuz--${durum} makbuz--basiliyor` : `makbuz makbuz--${durum}`}>
       <time class="makbuz-kocan" dateTime={gun} title={gunMetni(gun)}>
@@ -52,7 +54,19 @@ export function Makbuz({ h, bugun, ayar, ozet = null, adli = false, bas = false,
               {h.musteriAd}
             </a>
           ) : null}
-          <p id={neKimligi}>{aciklama}</p>
+          <p id={neKimligi}>
+            {onDuzenle ? (
+              <button type="button" class="makbuz-duzenle" title="Düzenle" onClick={() => onDuzenle(h)}>
+                {aciklama.slice(0, sonSoz)}
+                <span>
+                  {aciklama.slice(sonSoz)}
+                  <Simge ad="duzenle" kucuk />
+                </span>
+              </button>
+            ) : (
+              aciklama
+            )}
+          </p>
           <p class="makbuz-durum">
             {odendi ? (
               yontemAdi(h.yontem) || 'Ödendi'
@@ -157,19 +171,14 @@ export function OdemePenceresi({ hareket: h, hareketler, depo, bugun, onKapat, o
             ))}
           </div>
         </div>
-        {hata ? (
-          <p class="uyari uyari--hata" role="alert">
-            {hata}
-          </p>
-        ) : null}
-        <div class="pencere-alt">
+        <PencereAlti hata={hata}>
           <button type="button" class="dugme" onClick={onKapat}>
             Vazgeç
           </button>
           <button type="submit" class="dugme dugme--yesil">
             Ödemeyi kaydet
           </button>
-        </div>
+        </PencereAlti>
       </form>
     </Pencere>
   );

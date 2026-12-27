@@ -148,6 +148,7 @@ const SIMGELER = {
   sol: <path d="m15 5-7 7 7 7" />,
   sag: <path d="m9 5 7 7-7 7" />,
   indir: <path d="M12 4v11M7.5 11l4.5 4.5 4.5-4.5M5 20h14" />,
+  duzenle: <path d="M4 20h4L19.5 8.5l-4-4L4 16zM13 7l4 4" />,
   tekrar: <path d="M4 12a8 8 0 0 1 13.7-5.6L20 8.7M20 4v4.7h-4.7M20 12a8 8 0 0 1-13.7 5.6L4 15.3M4 20v-4.7h4.7" />,
 };
 
