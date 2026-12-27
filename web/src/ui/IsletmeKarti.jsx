@@ -153,13 +153,14 @@ export function IsletmeKarti({ kayit, ayar, takip, onTakip, onTeklif }) {
                 <Hesaplar sozluk={kayit.pl} ek="sayfası" />
               </BilgiSatiri>
             ) : null}
-            {adres || yer ? (
-              <BilgiSatiri simge="konum">
-                {adres}
-                {adres && yer ? ', ' : ''}
-                <span class="soluk">{yer}</span>
-              </BilgiSatiri>
-            ) : null}
+            <BilgiSatiri simge="konum">
+              {adres}
+              {adres && yer ? ', ' : ''}
+              <span class="soluk">{yer}</span>{' '}
+              <a class="yol-tarifi" href={yolTarifiLinki(kayit)} target="_blank" rel="noopener noreferrer">
+                Yol tarifi
+              </a>
+            </BilgiSatiri>
           </ul>
         </div>
 
@@ -179,6 +180,10 @@ export function IsletmeKarti({ kayit, ayar, takip, onTakip, onTeklif }) {
       </div>
 
       <div class="kart-eylemler">
+        <button type="button" class="dugme dugme--ana" onClick={() => onTeklif?.(kayit)}>
+          <Simge ad="gonder" kucuk />
+          Teklif gönder
+        </button>
         {u.whatsapp ? (
           <a class="dugme dugme--wa" href={u.whatsapp} target="_blank" rel="noopener noreferrer">
             <Simge ad="whatsapp" kucuk />
@@ -191,14 +196,6 @@ export function IsletmeKarti({ kayit, ayar, takip, onTakip, onTeklif }) {
             Ara
           </a>
         ) : null}
-        <button type="button" class="dugme dugme--ana" onClick={() => onTeklif?.(kayit)}>
-          <Simge ad="gonder" kucuk />
-          Teklif gönder
-        </button>
-        <a class="dugme" href={yolTarifiLinki(kayit)} target="_blank" rel="noopener noreferrer">
-          <Simge ad="konum" kucuk />
-          Yol tarifi
-        </a>
       </div>
 
       <div class="kart-alt">

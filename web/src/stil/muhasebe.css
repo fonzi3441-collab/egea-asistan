@@ -520,7 +520,7 @@
 
 .defter-kagit {
   --gun: 3.9rem;
-  --tutar: 7.4rem;
+  --tutar: 7.8rem;
   --cift: linear-gradient(90deg, #dd8f8c 0 1px, transparent 1px 3px, #dd8f8c 3px 4px);
   min-height: 12rem;
   background: var(--cift) right var(--tutar) top 0 / 4px 100% no-repeat;
@@ -678,6 +678,8 @@
 .kayit-eylem > .dugme {
   position: relative;
   z-index: 1;
+  margin-left: auto;
+  padding-inline: 0.5rem; /* tutar sütununa sığar, kırmızı çizgiyi kesmez */
   pointer-events: auto;
 }
 
@@ -807,6 +809,10 @@
   .kayit-eylem > .kase {
     grid-area: 1 / 3 / span 2;
     margin: 0 1rem 0 0;
+  }
+
+  .kayit-eylem > .dugme {
+    padding-inline: 0.8rem;
   }
 
   .kayit-gun,

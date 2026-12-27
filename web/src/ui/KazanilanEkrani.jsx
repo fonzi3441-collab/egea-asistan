@@ -6,8 +6,9 @@ import { sade } from '../lib/metin.js';
 import { vadesiGelenler } from '../lib/muhasebe.js';
 import { musteriListesi } from '../lib/musteri.js';
 import { kurusMetni } from '../lib/para.js';
-import { git, musteriAdresi } from './islemler.js';
 import { SektorYer } from './GorusmeKarti.jsx';
+import { useHatirlanan } from './hafiza.jsx';
+import { git, musteriAdresi } from './islemler.js';
 import { MusteriFormu } from './MusteriFormu.jsx';
 import { kaseliListe, Makbuz, odemeGeriAl, OdemePenceresi, useKase } from './Odemeler.jsx';
 import { EkranBasligi, Simge } from './ortak.jsx';
@@ -56,14 +57,15 @@ function MusteriSatiri({ x }) {
 
 export function KazanilanEkrani({ takipler, musteriler, hareketler, ayar, depo, bugun }) {
   const id = useId();
-  const [metin, setMetin] = useState('');
+  const [metin, setMetin] = useHatirlanan('müşteri araması', '');
   const [ekle, setEkle] = useState(false);
   const [eklenen, setEklenen] = useState('');
   const [alinan, setAlinan] = useState(null);
   const [basilan, alindi] = useKase();
   const liste = useMemo(() => musteriListesi({ takipler, musteriler, hareketler, bugun }), [takipler, musteriler, hareketler, bugun]);
   const gelenler = useMemo(() => kaseliListe(hareketler, basilan, (l) => vadesiGelenler(l, bugun)), [hareketler, basilan, bugun]);
-  const aranan = sade(metin).trim();
+  const aramali = liste.length > ARAMA_SINIRI;
+  const aranan = aramali ? sade(metin).trim() : '';
   const gorunen = aranan ? liste.filter((x) => sade(`${x.ozet.ad} ${x.ozet.mahalle ?? ''} ${x.ozet.ilce ?? ''} ${x.musteri?.dipnot ?? ''}`).includes(aranan)) : liste;
   const ozeti = (mid) => musteriler.get(mid)?.ozet ?? takipler.get(mid)?.ozet ?? null;
 
@@ -103,7 +105,7 @@ export function KazanilanEkrani({ takipler, musteriler, hareketler, ayar, depo, 
         <section class="musteriler" aria-labelledby={`${id}-m`}>
           <div class="ekran-ust">
             <h2 id={`${id}-m`}>{`Müşteriler (${liste.length})`}</h2>
-            {liste.length > ARAMA_SINIRI ? (
+            {aramali ? (
               <input type="search" aria-label="Müşteri ara" placeholder="Müşteri ara" value={metin} onInput={(e) => setMetin(e.currentTarget.value)} />
             ) : null}
           </div>

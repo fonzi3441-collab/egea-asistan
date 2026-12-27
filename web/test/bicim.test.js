@@ -18,8 +18,8 @@ describe('biçim', () => {
   });
 
   it('veri yaşı satırı', () => {
-    expect(veriYasiMetni({ overture: '2026-12-16.0', tarih: '2026-12-17T09:00:00Z' })).toBe("Veri: Overture 2026-12-16 · 17.12.2026'da hazırlandı");
-    expect(veriYasiMetni({ overture: '2027-01-21.0', tarih: '2027-01-22T09:00:00Z' })).toBe("Veri: Overture 2027-01-21 · 22.01.2027'de hazırlandı");
+    expect(veriYasiMetni({ overture: '2026-12-16.0', tarih: '2026-12-17T09:00:00Z' })).toBe("Veri: Overture 2026-12-16, 17.12.2026'da hazırlandı");
+    expect(veriYasiMetni({ overture: '2027-01-21.0', tarih: '2027-01-22T09:00:00Z' })).toBe("Veri: Overture 2027-01-21, 22.01.2027'de hazırlandı");
     expect(veriYasiMetni(null)).toBe('');
   });
 

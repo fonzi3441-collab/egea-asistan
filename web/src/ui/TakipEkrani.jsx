@@ -1,10 +1,11 @@
 // Takip: süren ve olumsuz biten görüşmeler. Olumlu dönenler ve kazanılanlar kendi ekranlarındadır; kart durumu
 // değişince oraya geçer.
-import { useMemo, useState } from 'preact/hooks';
+import { useMemo } from 'preact/hooks';
 import { sayi } from '../lib/bicim.js';
 import { sade } from '../lib/metin.js';
 import { TAKIP_DURUMLARI, takipBolumu } from '../lib/takip.js';
 import { GorusmeKarti } from './GorusmeKarti.jsx';
+import { useHatirlanan } from './hafiza.jsx';
 import { EkranBasligi } from './ortak.jsx';
 
 const zamani = (t) => (t.guncelleme instanceof Date ? t.guncelleme.getTime() : 0);
@@ -17,8 +18,8 @@ export const bolumListesi = (takipler, bolum) =>
     .sort((a, b) => zamani(b.t) - zamani(a.t));
 
 export function TakipEkrani({ takipler, depo }) {
-  const [secilen, setDurum] = useState('');
-  const [metin, setMetin] = useState('');
+  const [secilen, setDurum] = useHatirlanan('takip durumu', '');
+  const [metin, setMetin] = useHatirlanan('takip araması', '');
 
   const liste = useMemo(() => bolumListesi(takipler, 'takip'), [takipler]);
   const sayilar = useMemo(() => {

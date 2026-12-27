@@ -12,6 +12,7 @@ import { ozetle } from '../src/lib/tarama.js';
 import { VeriHatasi } from '../src/lib/veri.js';
 import { AyarlarEkrani } from '../src/ui/AyarlarEkrani.jsx';
 import { GirisEkrani } from '../src/ui/GirisEkrani.jsx';
+import { HafizaSaglayici } from '../src/ui/hafiza.jsx';
 import { IsletmeKarti } from '../src/ui/IsletmeKarti.jsx';
 import { sayfa } from '../src/ui/ortak.jsx';
 import { Bildirimler } from '../src/ui/parcalar.jsx';
@@ -117,9 +118,14 @@ describe('IsletmeKarti', () => {
     expect(linkler).toContain('https://facebook.com/makas');
   });
 
-  it('yol tarifi Google Haritalar yön linkiyle açılır', () => {
+  it('yol tarifi adres satırındadır ve Google Haritalar yön linkiyle açılır; adres yazmasa da vardır', () => {
     render(<IsletmeKarti {...kartProps(kayit())} />);
-    expect(screen.getByRole('link', { name: 'Yol tarifi' }).getAttribute('href')).toBe('https://www.google.com/maps/dir/?api=1&destination=38.4601,27.201');
+    const yol = screen.getByRole('link', { name: 'Yol tarifi' });
+    expect(yol.getAttribute('href')).toBe('https://www.google.com/maps/dir/?api=1&destination=38.4601,27.201');
+    expect(yol.closest('li')?.textContent).toMatch(/123 Sk\. No:4.*Kazımdirik, Bornova/);
+    cleanup();
+    render(<IsletmeKarti {...kartProps(kayit({ a: '', mahalle: '', ilce: '' }))} />);
+    expect(screen.getByRole('link', { name: 'Yol tarifi' }).closest('li')).toBeTruthy();
   });
 });
 
@@ -148,6 +154,39 @@ describe('SonucEkrani', () => {
     expect(screen.getAllByRole('article')).toHaveLength(Math.min(100, sonuc.ozet.webYok));
     fireEvent.click(screen.getByRole('tab', { name: /Sitesi Var/ }));
     expect(screen.getAllByRole('article')).toHaveLength(sonuc.ozet.webVar);
+  });
+
+  it('ekrandan çıkıp dönünce sekme, süzgeç ve açılmış kartlar durur; yeni taramada baştan başlar', () => {
+    const hafiza = new Map();
+    const ac = (sonuc) =>
+      render(
+        <HafizaSaglayici value={hafiza}>
+          <SonucEkrani sonuc={sonuc} ayar={AYAR} takipler={new Map()} depo={depo()} />
+        </HafizaSaglayici>,
+      );
+    const sonuc = sonucYap(180);
+    ac(sonuc);
+    fireEvent.click(screen.getByRole('button', { name: /Daha fazla göster/ }));
+    expect(screen.getAllByRole('article')).toHaveLength(100);
+    cleanup();
+    ac({ ...sonuc }); // site yoklaması aynı taramanın sonucunu yeniler
+    expect(screen.getAllByRole('article')).toHaveLength(100);
+
+    fireEvent.change(screen.getByLabelText('Öncelik'), { target: { value: 'sicak' } });
+    expect(screen.getAllByRole('article').length).toBeLessThanOrEqual(50); // süzgeç değişince liste baştan çizilir
+    fireEvent.click(screen.getByRole('tab', { name: /Sitesi Var/ }));
+    fireEvent.input(screen.getByLabelText('İşletme ara'), { target: { value: 'işletme 11' } });
+    const kalan = screen.getAllByRole('article').length;
+    expect(kalan).toBeLessThan(sonuc.ozet.webVar);
+    cleanup();
+    ac(sonuc);
+    expect(screen.getByRole('tab', { selected: true }).textContent).toMatch(/Sitesi Var/);
+    expect(screen.getByLabelText('İşletme ara').value).toBe('işletme 11');
+    expect(screen.getAllByRole('article')).toHaveLength(kalan);
+    cleanup();
+    ac({ ...sonuc, tarih: '2026-12-19T10:00:00Z' });
+    expect(screen.getByRole('tab', { selected: true }).textContent).toMatch(/Sitesi Yok/);
+    expect(screen.getByLabelText('İşletme ara').value).toBe('');
   });
 
   it('hariç sekmesi nedeniyle listeler', () => {
@@ -347,7 +386,7 @@ describe('TaraEkrani', () => {
 
   it('veri yaşı ekranın altında yazar', async () => {
     render(<TaraEkrani kaynak={fiksturKaynagi().kaynak} depo={depo} onSonuc={vi.fn()} />);
-    expect(await screen.findByText("Veri: Overture 2026-12-16 · 17.12.2026'da hazırlandı")).toBeTruthy();
+    expect(await screen.findByText("Veri: Overture 2026-12-16, 17.12.2026'da hazırlandı")).toBeTruthy();
   });
 });
 
@@ -406,6 +445,7 @@ describe('Sektör çözümleri, takip ve ayarlar', () => {
     const oturum = { durum: 'hazir', kullanici: { eposta: 'sahip@ornek.example', ad: 'Sahip' }, rol: 'sahip' };
     const { rerender } = render(<AyarlarEkrani ayar={AYAR} depo={depo} oturum={oturum} />);
     expect(depo.eposta.hazirla).toHaveBeenCalled();
+    expect(screen.getAllByRole('heading', { level: 2 })[0].textContent).toBe('Teklif hangi e-postadan gitsin?'); // ayarların başında
     fireEvent.input(screen.getByLabelText('Ajans adı'), { target: { value: 'Yarım kalan ad' } });
     fireEvent.click(screen.getByRole('button', { name: 'Google hesabını bağla' }));
     await waitFor(() => expect(depo.ayarlariKaydet).toHaveBeenCalledWith({ ...AYAR, gonderim: { eposta: 'teklif@ornek.example' } }));
@@ -596,6 +636,80 @@ describe('Uygulama', () => {
     expect(document.querySelector('.teklif-belge').textContent).not.toMatch(/Mevcut Dijital Durumunuz/);
   });
 
+  describe('listeye dönüş', () => {
+    let kaydir;
+    beforeEach(() => {
+      kaydir = vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
+    });
+    afterEach(() => {
+      vi.restoreAllMocks();
+      window.scrollY = 0;
+      sessionStorage.clear();
+    });
+    /** Ekran y kadar kaydırılmışken adres değişir; yeni ekranın başlığı beklenir. */
+    async function gec(y, adres, baslik) {
+      window.scrollY = y;
+      window.location.hash = adres;
+      await screen.findByRole('heading', { level: 1, name: baslik });
+    }
+
+    it('teklif ekranından dönünce sonuç bırakıldığı yerden sürer; menüden gelince baştan açılır', async () => {
+      sessionStorage.setItem('isletme-radari:son-tarama', JSON.stringify({ hedef: { tur: 'ilce', ilceKod: 'izmir/bornova' }, sektorler: [] }));
+      window.location.hash = '#/sonuc';
+      render(<Uygulama depo={{ ...depo(hazir), taramaEkle: vi.fn(async () => {}) }} kaynak={fiksturKaynagi().kaynak} />);
+      fireEvent.click(await screen.findByRole('tab', { name: /Sitesi Var/ }));
+      fireEvent.click(screen.getByRole('tab', { name: /Sitesi Yok/ }));
+      fireEvent.input(screen.getByLabelText('İşletme ara'), { target: { value: 'makas' } });
+
+      await gec(1840, `#/teklif/${MAKAS}`, 'Makas Erkek Kuaförü için teklif');
+      expect(kaydir).toHaveBeenLastCalledWith(0, 0);
+      await gec(300, '#/sonuc', /tarama sonucu/);
+      expect(kaydir).toHaveBeenLastCalledWith(0, 1840);
+      expect(screen.getByLabelText('İşletme ara').value).toBe('makas');
+      expect(screen.getAllByRole('article')).toHaveLength(1);
+
+      await gec(700, '#/takip', 'Takip');
+      await gec(50, '#/sonuc', /tarama sonucu/);
+      expect(kaydir).toHaveBeenLastCalledWith(0, 0);
+    });
+
+    it('takip süzgeci de durur', async () => {
+      const takipler = new Map([
+        [MAKAS, makasTakibi({ durum: 'arandi' })],
+        ['ffffffffffffffff', makasTakibi({ durum: 'teklif', ozet: { ...makasTakibi().ozet, ad: 'Körfez Balık' } })],
+      ]);
+      window.location.hash = '#/takip';
+      render(<Uygulama depo={depo(hazir, { takipler })} kaynak={fiksturKaynagi().kaynak} />);
+      fireEvent.change(await screen.findByLabelText('Durum'), { target: { value: 'arandi' } });
+      expect(screen.getAllByRole('article')).toHaveLength(1);
+      await gec(420, `#/teklif/${MAKAS}`, 'Makas Erkek Kuaförü için teklif');
+      await gec(0, '#/takip', 'Takip');
+      expect(screen.getByLabelText('Durum').value).toBe('arandi');
+      expect(kaydir).toHaveBeenLastCalledWith(0, 420);
+    });
+
+    it('listeden karta, karttan teklife gidilip geri gelinince her ekran kendi yerinde açılır', async () => {
+      const takipler = new Map([[MAKAS, makasTakibi({ durum: 'kazanildi' })]]);
+      window.location.hash = '#/kazanilan';
+      render(<Uygulama depo={depo(hazir, { takipler })} kaynak={fiksturKaynagi().kaynak} />);
+      await screen.findByRole('heading', { level: 1, name: 'Kazanılan' });
+      await gec(900, `#/musteri/${MAKAS}`, 'Makas Erkek Kuaförü');
+      expect(kaydir).toHaveBeenLastCalledWith(0, 0);
+      await gec(450, `#/teklif/${MAKAS}`, 'Makas Erkek Kuaförü için teklif');
+      expect(kaydir).toHaveBeenLastCalledWith(0, 0);
+      await gec(10, `#/musteri/${MAKAS}`, 'Makas Erkek Kuaförü');
+      expect(kaydir).toHaveBeenLastCalledWith(0, 450);
+      await gec(460, '#/kazanilan', 'Kazanılan');
+      expect(kaydir).toHaveBeenLastCalledWith(0, 900);
+      // Karttan menüyle başka ekrana geçilirse o ekran baştan açılır, eski yer de unutulur.
+      await gec(900, `#/musteri/${MAKAS}`, 'Makas Erkek Kuaförü');
+      await gec(0, '#/muhasebe', 'Muhasebe');
+      expect(kaydir).toHaveBeenLastCalledWith(0, 0);
+      await gec(5, '#/kazanilan', 'Kazanılan');
+      expect(kaydir).toHaveBeenLastCalledWith(0, 0);
+    });
+  });
+
   it('daha önce gönderilen teklif, teklif ekranında listelenir', async () => {
     window.location.hash = `#/teklif/${MAKAS}`;
     const teklifler = [{
@@ -659,17 +773,17 @@ describe('Uygulama', () => {
     await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('heading', { level: 1, name: 'Takip' })));
   });
 
-  it('ekran değişince başlığa geçen odak, yeni ekranda çoktan dokunulan kutuyu elinden almaz', async () => {
+  it('ekran çizilir çizilmez dokunulan kutunun odağı elinden alınmaz', async () => {
     window.location.hash = '#/takip';
     const kok = document.body.appendChild(document.createElement('div'));
     try {
       preactRender(<Uygulama depo={depo({ durum: 'hazir', kullanici: { eposta: 'yerel', ad: 'Bu cihaz' }, rol: 'sahip' })} kaynak={fiksturKaynagi().kaynak} />, kok);
       await within(kok).findByRole('heading', { level: 1, name: 'Takip' });
-      // Menüden Tara'ya geçilir; ekran çizilir ama "başlığa odaklan" etkisi bir kare sonra çalışır.
+      // Menüden Tara'ya geçilir; ekran çizildi, ertelenen etkiler daha çalışmadı.
       history.replaceState(null, '', '#/');
       window.dispatchEvent(new HashChangeEvent('hashchange'));
       await Promise.resolve();
-      // Yavaş telefonda kişi o arada kutuya dokunup yazmaya başlamıştır.
+      // Kişi o anda kutuya dokunup yazmaya başlar.
       const kutu = within(kok).getByLabelText('Mahalle, ilçe ya da il');
       kutu.focus();
       kutu.value = 'kazimdirik';

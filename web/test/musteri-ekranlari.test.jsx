@@ -560,6 +560,12 @@ describe('Kazanılan', () => {
     expect(satirlar('Müşteriler').map(metin)).toEqual([expect.stringMatching(/Çiğköfteci Şükrü/)]);
     yaz('Müşteri ara', 'zzz');
     expect(screen.getByText(/uyan müşteri yok/)).toBeTruthy();
+    // Müşteri azalıp arama kutusu kalkınca eski arama listeyi gizlemez.
+    await act(async () => {
+      for (let i = 0; i < 3; i++) await depo.takipKaydet(`m${i}`, { durum: 'olumsuz', not: '' }, { ...OZET, ad: `Müşteri ${i}` });
+    });
+    expect(screen.queryByLabelText('Müşteri ara')).toBeNull();
+    expect(satirlar('Müşteriler')).toHaveLength(5);
   });
 
   it('taramadan gelmeyen müşteri elle eklenir, sonra silinebilir', async () => {

@@ -46,14 +46,12 @@
   margin-top: 0.6rem;
 }
 
-.gorusme .kart-eylemler > .dugme--yesil {
-  grid-column: 1 / -1;
-  order: -1;
-}
-
-/* Yanında asıl iş varken "Teklif gönder" yarım kalmaz. */
-.gorusme .kart-eylemler > .dugme--yesil + .dugme {
-  grid-column: 1 / -1;
+/* Olumlu'da asıl iş "Kazanıldı"dır; yanındaki "Teklif gönder" de yarım kalmaz. */
+@media (max-width: 699px) {
+  .kart-eylemler > .dugme--yesil,
+  .kart-eylemler > .dugme--yesil + .dugme {
+    flex-basis: 100%;
+  }
 }
 
 .gorusme-son {
@@ -253,11 +251,26 @@
   display: flex;
   flex-wrap: wrap;
   gap: 0.5rem;
+  margin-top: 0.55rem;
 }
 
 .makbuz-eylem > .dugme {
   flex: 1 1 auto;
-  margin-top: 0.55rem;
+}
+
+/* Dar telefonda da iki düğme yan yana sığar. */
+@container (max-width: 20rem) {
+  .makbuz {
+    grid-template-columns: 3.5rem minmax(0, 1fr);
+  }
+
+  .makbuz-ic {
+    padding-inline: 0.7rem;
+  }
+
+  .makbuz-eylem > .dugme {
+    padding-inline: 0.5rem;
+  }
 }
 
 .makbuz--odendi .makbuz-ic {
@@ -271,6 +284,10 @@
 .makbuz--odendi .makbuz-tutar {
   grid-area: 1 / 2;
   text-align: right;
+}
+
+.makbuz--odendi .makbuz-eylem {
+  margin-top: 0;
 }
 
 .makbuz-kase {
@@ -321,11 +338,11 @@
   .makbuz-eylem {
     grid-column: 2;
     justify-content: flex-end;
+    margin-top: 0.4rem;
   }
 
   .makbuz-eylem > .dugme {
     flex: none;
-    margin-top: 0.4rem;
   }
 
   .makbuz--odendi .makbuz-ic {
@@ -398,14 +415,20 @@
   box-shadow: 0 0 0 2px var(--kagit);
 }
 
+/* Başlangıç ve bitiş çizginin iki ucunda, ne kadar kaldığı ortada. */
 .serit-metin {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
-  justify-content: space-between;
-  gap: 0.25rem 0.6rem;
+  gap: 0.35rem;
   margin: 0.55rem 0 0;
   font-size: 0.95rem;
+}
+
+.serit-metin > .soluk + .durum {
+  justify-self: center;
+  white-space: normal;
+  text-align: center;
 }
 
 .serit--suruyor .durum {
@@ -475,6 +498,7 @@
 }
 
 .musteri-listesi {
+  container-type: inline-size;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -521,6 +545,12 @@
   margin: 0;
 }
 
+@container (max-width: 18.5rem) {
+  .musteri-tutarlar {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
 .musteri-tutarlar dt {
   color: var(--soluk);
   font-size: 0.875rem;
@@ -543,9 +573,10 @@
   }
 }
 
-@media (min-width: 960px) {
+/* Üç sütun ancak tarihler ve tutarlar yan yana sığınca; daha dar yerde satırlar alt alta durur. */
+@container (min-width: 57rem) {
   .musteri {
-    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1.1fr) minmax(0, 1.35fr);
+    grid-template-columns: minmax(0, 1fr) 18.5rem 20rem;
     align-items: center;
     gap: 2rem;
     padding-block: 1.1rem;
@@ -593,10 +624,6 @@
   .mk-ust > .kase .kase-ad {
     font-size: 1.05rem;
   }
-}
-
-.mk-ust > .kart-eylemler > :last-child:nth-child(even) {
-  grid-column: 1 / -1;
 }
 
 .mk-govde {

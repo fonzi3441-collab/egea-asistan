@@ -1,6 +1,6 @@
 // Uygulama kabuğu: oturum ve kayıt dinleyicileri, hash yönlendirme ve menü (telefonda ana menü altta, geniş ekranda
 // solda). Ana menü satışın sırasını izler: Tara → Takip → Olumlu → Kazanılan → Muhasebe.
-import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { ayarBirlestir, VARSAYILAN_AYAR } from '../lib/ayarlar.js';
 import { kayitBul } from '../lib/kayit.js';
 import { bekleyenSayisi } from '../lib/muhasebe.js';
@@ -8,6 +8,7 @@ import { takipBolumu } from '../lib/takip.js';
 import { hedefGuncelle, tara } from '../lib/tarama.js';
 import { AyarlarEkrani } from './AyarlarEkrani.jsx';
 import { GirisEkrani } from './GirisEkrani.jsx';
+import { HafizaSaglayici } from './hafiza.jsx';
 import { musteriAdresi } from './islemler.js';
 import { KazanilanEkrani } from './KazanilanEkrani.jsx';
 import { MuhasebeEkrani } from './MuhasebeEkrani.jsx';
@@ -41,8 +42,12 @@ const MENU_YERI = { sonuc: 'tara', musteri: 'kazanilan' };
 const GERI = { sonuc: 'Sonuca dön', takip: 'Takibe dön', olumlu: 'Olumlu listesine dön', musteri: 'Müşteri kartına dön' };
 // Müşteri kartına bu ekranlardan gelinir.
 const KARTTAN_GERI = { kazanilan: 'Kazanılan listesine dön', muhasebe: 'Muhasebeye dön' };
+// Listeden açılan ekranlar daha derindedir: gidilirken listenin kaydırma yeri saklanır, dönünce oradan sürer.
+const DERINLIK = { musteri: 1, teklif: 2 };
 const BOS = new Map();
 
+const derinlik = (rota) => DERINLIK[rota.ad] ?? 0;
+const rotaAdi = (rota) => `${rota.ad}/${rota.id ?? ''}`;
 const menuYeri = (ad) => MENU_YERI[ad] ?? ad;
 
 function kimlikCoz(id) {
@@ -70,6 +75,29 @@ function useRota() {
     return () => window.removeEventListener('hashchange', dinle);
   }, []);
   return useMemo(() => rotaCoz(hash), [hash]);
+}
+
+/** Ekran değişince sayfayı başa, listeye geri dönülünce bırakılan yere kaydırır; odağı yeni ekranın başlığına taşır
+ *  (ekran okuyucu duyurur). */
+function useEkranYeri(rota) {
+  const yerler = useRef(new Map());
+  const onceki = useRef(rota);
+  if (onceki.current !== rota) {
+    // Yeni ekran daha çizilmedi: kaydırma yeri hâlâ bırakılan ekranınkidir.
+    if (derinlik(rota) > derinlik(onceki.current)) yerler.current.set(rotaAdi(onceki.current), window.scrollY);
+    onceki.current = rota;
+  }
+  const ilk = useRef(true);
+  useLayoutEffect(() => {
+    if (ilk.current) {
+      ilk.current = false;
+      if ('scrollRestoration' in history) history.scrollRestoration = 'manual'; // tarayıcı ayrıca kaydırmasın
+      return;
+    }
+    window.scrollTo?.(0, yerler.current.get(rotaAdi(rota)) ?? 0);
+    if (!derinlik(rota)) yerler.current.clear();
+    document.querySelector('#icerik h1')?.focus({ preventScroll: true });
+  }, [rota.ad, rota.id]);
 }
 
 function sonTaramaYaz(sonuc) {
@@ -220,7 +248,7 @@ function Ekran({ rota, children }) {
     onceki.current = rota;
   }
   return (
-    <div key={`${rota.ad}/${rota.id ?? ''}`} class={yon.current ? 'ekran ekran--gecis' : 'ekran'} style={{ '--yon': yon.current }}>
+    <div key={rotaAdi(rota)} class={yon.current ? 'ekran ekran--gecis' : 'ekran'} style={{ '--yon': yon.current }}>
       {children}
     </div>
   );
@@ -244,14 +272,14 @@ export function Uygulama({ depo, kaynak }) {
   const [hareketler, setHareketler] = useState(null);
   const [teklifler, setTeklifler] = useState([]);
   const [sonuc, setSonuc] = useState(null);
-  const [muhasebe, setMuhasebe] = useState({ ay: '', tur: '', ara: '' }); // muhasebede bakılan ay ('' = bu ay) ve süzgeç
+  const hafiza = useMemo(() => new Map(), []);
   const rota = useRota();
+  useEkranYeri(rota);
   const gelinen = useRef(null);
   if (GERI[rota.ad]) gelinen.current = rota;
   const karttan = useRef('kazanilan');
   if (KARTTAN_GERI[rota.ad]) karttan.current = rota.ad;
   const bugun = useBugun();
-  const ilkRota = useRef(true);
 
   useEffect(() => depo.oturumDinle(setOturum), [depo]);
   const hazir = oturum?.durum === 'hazir';
@@ -261,20 +289,6 @@ export function Uygulama({ depo, kaynak }) {
   useEffect(() => (hazir ? depo.hareketleriDinle(setHareketler) : undefined), [depo, hazir]);
   useEffect(() => (hazir ? depo.teklifleriDinle(setTeklifler) : undefined), [depo, hazir]);
   const ayar = useMemo(() => ayarBirlestir(VARSAYILAN_AYAR, ayarHam), [ayarHam]);
-
-  // Ekran değişince başa kaydır ve odağı yeni ekranın başlığına taşı (ekran okuyucu duyurur). Bu iş bir kare
-  // sonra çalışır: kişi o arada yeni ekranda bir alana dokunduysa (yavaş telefon) ne kaydır ne odağı elinden al.
-  useEffect(() => {
-    if (ilkRota.current) {
-      ilkRota.current = false;
-      return;
-    }
-    const icerik = document.getElementById('icerik');
-    const odak = document.activeElement;
-    if (odak !== icerik && icerik?.contains(odak)) return;
-    window.scrollTo?.(0, 0);
-    icerik?.querySelector('h1')?.focus({ preventScroll: true });
-  }, [rota.ad, rota.id]);
 
   if (!oturum || oturum.durum === 'yukleniyor') {
     return (
@@ -323,8 +337,7 @@ export function Uygulama({ depo, kaynak }) {
       break;
     case 'muhasebe':
       ekran = hepsiGeldi ? (
-        <MuhasebeEkrani takipler={takipler} musteriler={musteriler} hareketler={hareketler} ayar={ayar} depo={depo} bugun={bugun}
-          gorunum={muhasebe} onGorunum={(deger) => setMuhasebe((g) => ({ ...g, ...deger }))} />
+        <MuhasebeEkrani takipler={takipler} musteriler={musteriler} hareketler={hareketler} ayar={ayar} depo={depo} bugun={bugun} />
       ) : (
         <Yukleniyor baslik="Muhasebe" />
       );
@@ -396,7 +409,9 @@ export function Uygulama({ depo, kaynak }) {
         <YanMenu rota={rota} />
       </header>
       <main class="icerik" id="icerik" tabIndex={-1}>
-        <Ekran rota={rota}>{ekran}</Ekran>
+        <HafizaSaglayici value={hafiza}>
+          <Ekran rota={rota}>{ekran}</Ekran>
+        </HafizaSaglayici>
       </main>
       <Bildirimler />
     </div>

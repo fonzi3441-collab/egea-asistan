@@ -294,7 +294,8 @@ describe('Excel', () => {
     const ayar = ayarBirlestir(VARSAYILAN_AYAR, {});
     const excelIndir = vi.fn().mockResolvedValueOnce().mockRejectedValueOnce(new Error('bellek yetmedi'));
     const ortak = { hareketler: [elle('a')], musteriler: new Map(), takipler: new Map(), ayar, depo, bugun: '2026-12-26', excelIndir };
-    render(<MuhasebeEkrani {...ortak} gorunum={{ ay: '2026-11', tur: '', ara: '' }} onGorunum={() => {}} />);
+    render(<MuhasebeEkrani {...ortak} />);
+    fireEvent.click(dugme('Önceki ay'));
     fireEvent.click(dugme('Excel indir'));
     await waitFor(() => expect(excelIndir).toHaveBeenCalledWith(expect.objectContaining({ ay: '2026-11', bugun: '2026-12-26', hareketler: ortak.hareketler })));
     await waitFor(() => expect(dugme('Excel indir').disabled).toBe(false));

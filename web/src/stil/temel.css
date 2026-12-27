@@ -320,6 +320,7 @@ code {
   max-width: 48rem;
   margin: 0 auto;
   padding: 1.1rem 1rem 2.5rem;
+  overflow-x: clip; /* yandan gelen ekran telefonda sayfayı genişletmesin */
 }
 
 @media (max-width: 359px) {

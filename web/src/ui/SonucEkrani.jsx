@@ -1,6 +1,6 @@
 // Tarama sonucu: özet, Excel ve HTTPS yoklaması araçları, sekmeler (Sitesi Yok / Sitesi Var / Harita /
 // Sektör Çözümleri / Hariç), süzgeçler, kartlar.
-import { useEffect, useId, useMemo, useRef, useState } from 'preact/hooks';
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'preact/hooks';
 import { ajansAyarliMi } from '../lib/ayarlar.js';
 import { adresMetni, sayi, tabelaMetni, tarihSaatMetni } from '../lib/bicim.js';
 import { excelDosyaAdi, excelDosyasi } from '../lib/excel.js';
@@ -11,6 +11,7 @@ import { oncelik } from '../lib/skor.js';
 import { TAKIP_DURUMLARI } from '../lib/takip.js';
 import { telefonlar, tercihEdilen } from '../lib/telefon.js';
 import { topluYokla, yoklamayiUygula } from '../lib/yoklama.js';
+import { useHatirlanan } from './hafiza.jsx';
 import { HaritaGorunumu } from './HaritaGorunumu.jsx';
 import { IsletmeKarti } from './IsletmeKarti.jsx';
 import { git, takibiYaz, teklifAdresi } from './islemler.js';
@@ -216,9 +217,7 @@ function Suzgecler({ suzgec, degistir, sektorSecenekleri }) {
   );
 }
 
-function Liste({ kayitlar, ayar, takipler, onTakip, onTeklif, suzgecli }) {
-  const [gosterilen, setGosterilen] = useState(PARCA);
-  const daha = useMemo(() => () => setGosterilen((g) => g + PARCA), []);
+function Liste({ kayitlar, gosterilen, onDaha, ayar, takipler, onTakip, onTeklif, suzgecli }) {
   if (!kayitlar.length) {
     return <p class="bos">{suzgecli ? 'Bu süzgeçlere uyan işletme yok. Süzgeçleri gevşetin.' : 'Bu sekmede işletme yok.'}</p>;
   }
@@ -229,14 +228,12 @@ function Liste({ kayitlar, ayar, takipler, onTakip, onTeklif, suzgecli }) {
           <IsletmeKarti key={k.id} kayit={k} ayar={ayar} takip={takipler.get(k.id) ?? null} onTakip={onTakip} onTeklif={onTeklif} />
         ))}
       </div>
-      <DahaFazla kalan={Math.max(0, kayitlar.length - gosterilen)} onDaha={daha} />
+      <DahaFazla kalan={Math.max(0, kayitlar.length - gosterilen)} onDaha={onDaha} />
     </>
   );
 }
 
-function HaricListesi({ haric }) {
-  const [gosterilen, setGosterilen] = useState(PARCA);
-  const daha = useMemo(() => () => setGosterilen((g) => g + PARCA), []);
+function HaricListesi({ haric, gosterilen, onDaha }) {
   if (!haric.length) return <p class="bos">Listeden çıkarılan işletme yok.</p>;
   return (
     <>
@@ -253,7 +250,7 @@ function HaricListesi({ haric }) {
           </li>
         ))}
       </ul>
-      <DahaFazla kalan={Math.max(0, haric.length - gosterilen)} onDaha={daha} />
+      <DahaFazla kalan={Math.max(0, haric.length - gosterilen)} onDaha={onDaha} />
     </>
   );
 }
@@ -269,8 +266,9 @@ export function SonucEkrani({
   onSonucGuncelle = () => {},
 }) {
   const id = useId();
-  const [sekme, setSekme] = useState('yok');
-  const [suzgec, setSuzgec] = useState(BOS_SUZGEC);
+  // Teklif ekranından dönünce aynı sekme, süzgeç ve açılmış kartlarla sürer; yeni tarama baştan başlar.
+  const [{ sekme, suzgec, gosterilen }, setGorunum] = useHatirlanan(`sonuç ${sonuc.tarih}`, { sekme: 'yok', suzgec: BOS_SUZGEC, gosterilen: PARCA });
+  const daha = useCallback(() => setGorunum((g) => ({ ...g, gosterilen: g.gosterilen + PARCA })), []);
   const sekmeler = useRef({});
 
   const ek = useMemo(() => {
@@ -316,9 +314,11 @@ export function SonucEkrani({
 
   const onTakip = (k, deger) => takibiYaz(depo, k.id, { ...takipler.get(k.id), ozet: kayitOzeti(k, takipler.get(k.id)?.ozet) }, deger);
 
+  // Sekme ya da süzgeç değişince liste baştan (ilk 50) çizilir; takip değişikliği yerini bozmaz.
+  const suz = (d) => setGorunum((g) => ({ ...g, suzgec: { ...g.suzgec, ...d }, gosterilen: PARCA }));
   function sekmeSec(ad) {
-    setSekme(ad);
-    if ((ad === 'yok' || ad === 'var') && ad !== sekme) setSuzgec(BOS_SUZGEC);
+    if (ad === sekme) return;
+    setGorunum((g) => ({ sekme: ad, suzgec: ad === 'yok' || ad === 'var' ? BOS_SUZGEC : g.suzgec, gosterilen: PARCA }));
   }
 
   const SEKMELER = [
@@ -388,17 +388,16 @@ export function SonucEkrani({
       <div class="sekme-paneli" role="tabpanel" id={`${id}-panel`} aria-labelledby={`${id}-sekme-${sekme}`}>
         {sekme === 'yok' || sekme === 'var' ? (
           <>
-            <Suzgecler suzgec={suzgec} degistir={(d) => setSuzgec((s) => ({ ...s, ...d }))} sektorSecenekleri={sektorSecenekleri} />
+            <Suzgecler suzgec={suzgec} degistir={suz} sektorSecenekleri={sektorSecenekleri} />
             <p class="sayac" aria-live="polite">
               {suzgecli ? `${sayi(gorunen.length)} / ${sayi(sekmeKayitlari.length)} işletme` : `${sayi(gorunen.length)} işletme, puanı yüksekten düşüğe`}
             </p>
-            {/* Sekme ya da süzgeç değişince liste baştan (ilk 50) çizilir; takip değişikliği yerini bozmaz. */}
-            <Liste key={`${sekme}|${JSON.stringify(suzgec)}`} kayitlar={gorunen} ayar={ayar} takipler={takipler} onTakip={onTakip} onTeklif={onTeklif} suzgecli={suzgecli} />
+            <Liste kayitlar={gorunen} gosterilen={gosterilen} onDaha={daha} ayar={ayar} takipler={takipler} onTakip={onTakip} onTeklif={onTeklif} suzgecli={suzgecli} />
           </>
         ) : null}
         {sekme === 'harita' ? <HaritaGorunumu kayitlar={sonuc.kayitlar} ayar={ayar} /> : null}
         {sekme === 'sektor' ? <SektorCozumleri ayar={ayar} sayilar={ek.sektorSayilari} /> : null}
-        {sekme === 'haric' ? <HaricListesi haric={sonuc.haric} /> : null}
+        {sekme === 'haric' ? <HaricListesi haric={sonuc.haric} gosterilen={gosterilen} onDaha={daha} /> : null}
       </div>
     </section>
   );

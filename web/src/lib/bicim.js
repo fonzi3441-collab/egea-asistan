@@ -35,12 +35,12 @@ export function tarihSaatMetni(d) {
   return t && !Number.isNaN(t.getTime()) ? `${tarihMetni(t)} ${iki(t.getHours())}:${iki(t.getMinutes())}` : '';
 }
 
-/** "Veri: Overture 2026-12-16 · 17.12.2026'da hazırlandı" */
+/** "Veri: Overture 2026-12-16, 17.12.2026'da hazırlandı" */
 export function veriYasiMetni(dizin) {
   if (!dizin?.tarih) return '';
   const t = tarihe(dizin.tarih);
   const surum = String(dizin.overture ?? '').replace(/\.\d+$/, '');
-  return `Veri: Overture ${surum} · ${tarihMetni(t)}'${bulunmaEki(t.getFullYear())} hazırlandı`;
+  return `Veri: Overture ${surum}, ${tarihMetni(t)}'${bulunmaEki(t.getFullYear())} hazırlandı`;
 }
 
 const MAHALLE_EKI = /\s+(mahallesi|mahalle|mah\.?|mh\.?)$/i;

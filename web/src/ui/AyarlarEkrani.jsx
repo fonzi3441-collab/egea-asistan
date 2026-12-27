@@ -1,4 +1,5 @@
-// Ayarlar: ajans bilgileri (mesaj ve tekliflerde kullanılır), paket fiyatları, KDV, geçerlilik; ekip (yalnız sahip düzenler).
+// Ayarlar: tekliflerin gideceği adres, ajans bilgileri (mesaj ve tekliflerde kullanılır), paket fiyatları, KDV,
+// geçerlilik; ekip (yalnız sahip düzenler).
 import { useEffect, useId, useState } from 'preact/hooks';
 import { PAKETLER } from '../lib/ayarlar.js';
 import { EkranBasligi, Simge } from './ortak.jsx';
@@ -219,6 +220,8 @@ export function AyarlarEkrani({ ayar, depo, oturum }) {
   return (
     <section class="ayarlar">
       <EkranBasligi>Ayarlar</EkranBasligi>
+      {depo.eposta ? <GonderenAdresi ayar={ayar} depo={depo} onDegisti={(gonderim) => setTaslak((x) => ({ ...x, gonderim }))} /> : null}
+
       <form onSubmit={kaydet} class="ayar-formu">
         <section class="ayar-bolumu">
           <h2>Ajans</h2>
@@ -288,8 +291,6 @@ export function AyarlarEkrani({ ayar, depo, oturum }) {
           </span>
         </div>
       </form>
-
-      {depo.eposta ? <GonderenAdresi ayar={ayar} depo={depo} onDegisti={(gonderim) => setTaslak((x) => ({ ...x, gonderim }))} /> : null}
 
       {firebase ? <Ekip depo={depo} oturum={oturum} /> : null}
 

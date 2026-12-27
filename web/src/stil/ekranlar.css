@@ -365,6 +365,16 @@
   line-height: 1.2;
 }
 
+@media (max-width: 349px) {
+  .ozet-kalem {
+    padding-inline: 0.5rem;
+  }
+
+  .ozet dd {
+    font-size: 1.45rem;
+  }
+}
+
 .araclar {
   margin: 0 0 1.25rem;
 }
@@ -486,6 +496,12 @@
 .arama-kutusu > span {
   font-size: 0.95rem;
   font-weight: 600;
+}
+
+@media (min-width: 700px) {
+  .suzgec--arama {
+    grid-column: span 2;
+  }
 }
 
 .suzgec-kutusu {
@@ -650,20 +666,25 @@
 }
 
 .kart-eylemler {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  display: flex;
+  flex-wrap: wrap;
   gap: 0.5rem;
   margin: 1rem 0 0;
 }
 
-.kart-eylemler > .dugme--ana {
-  grid-column: 1 / -1;
-  order: -1;
+/* Telefonda düğmeler ikişer dizilir; asıl iş ve tek kalan düğme bütün satırı kaplar. */
+@media (max-width: 699px) {
+  .kart-eylemler > .dugme {
+    flex: 1 1 calc(50% - 0.25rem);
+  }
+
+  .kart-eylemler > .dugme--ana {
+    flex-basis: 100%;
+  }
 }
 
-.kart-eylemler--sade {
-  display: flex;
-  flex-wrap: wrap;
+.yol-tarifi {
+  white-space: nowrap;
 }
 
 .kart-alt {
@@ -715,11 +736,6 @@
     grid-column: 2;
     grid-row: 1 / span 2;
     margin-top: 0;
-  }
-
-  .kart-eylemler {
-    display: flex;
-    flex-wrap: wrap;
   }
 
   .kart-eylemler > .dugme {
@@ -981,7 +997,7 @@ pre.mesaj {
 }
 
 .sektor-ayrinti {
-  padding: 0 1.1rem 1.5rem;
+  padding: 1rem 1.1rem 1.5rem;
 }
 
 .neden-simdi {
@@ -1141,6 +1157,30 @@ pre.mesaj {
 
 .pf-satir--secili {
   background: var(--emaye-tint);
+}
+
+/* Paket adı ortadan bölünmesin: dar telefonda kutular incelir, daha darında ad üst satıra çıkar. */
+@media (max-width: 389px) {
+  .pf-satir {
+    grid-template-columns: minmax(0, 1fr) 5.2rem 4.5rem;
+    gap: 0 0.4rem;
+  }
+
+  .pf-baslik span + span {
+    padding-right: 0;
+    white-space: nowrap;
+  }
+}
+
+@media (max-width: 349px) {
+  .pf-satir {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .pf-paket,
+  .pf-baslik > :first-child {
+    grid-column: 1 / -1;
+  }
 }
 
 .pf-paket {
@@ -1512,6 +1552,10 @@ pre.mesaj {
   margin: 0.1rem 0 1rem;
 }
 
+.ayar-bolumu > h2 + .alan {
+  margin-top: 0.7rem;
+}
+
 .ayar-bolumu > .alan + .soluk {
   margin: 0.4rem 0 0;
 }
@@ -1520,6 +1564,11 @@ pre.mesaj {
   margin: 0 0 1rem;
   padding: 0.35rem 1rem 1rem;
   border: 1px solid var(--cizgi);
+}
+
+/* Telefonda dört kutu ikişer durur, form kısalır. */
+.paket-alani > .alanlar {
+  grid-template-columns: repeat(auto-fill, minmax(min(7.5rem, 100%), 1fr));
 }
 
 .paket-alani legend {
@@ -1583,8 +1632,12 @@ pre.mesaj {
   }
 }
 
-.ayar-bolumu details {
-  margin-top: 0.75rem;
+.ayar-bolumu > details.soluk {
+  margin: 0.6rem 0 -0.4rem;
+}
+
+.ayar-bolumu details > p {
+  margin: 0.2rem 0 0.4rem;
 }
 
 .ayar-bolumu summary {

@@ -11,6 +11,7 @@ import { muhasebeDosyaAdi, muhasebeDosyasi } from '../lib/muhasebeExcel.js';
 import { hareketMusterisi, musteriListesi } from '../lib/musteri.js';
 import { kurusMetni } from '../lib/para.js';
 import { AylikGrafik, AylikTablo } from './AylikGrafik.jsx';
+import { useHatirlanan } from './hafiza.jsx';
 import { HareketPenceresi } from './HareketPenceresi.jsx';
 import { kaseliListe, OdemePenceresi, useKase } from './Odemeler.jsx';
 import { dosyaIndir, EkranBasligi, Simge } from './ortak.jsx';
@@ -190,8 +191,10 @@ function ExcelDugmesi({ veri, excelIndir }) {
   );
 }
 
-/** gorunum: {ay ('' = bu ay), tur, ara}; müşteri kartına gidip dönünce kaybolmasın diye üst bileşende durur. */
-export function MuhasebeEkrani({ hareketler, musteriler, takipler, ayar, depo, bugun, gorunum, onGorunum, excelIndir = varsayilanExcelIndir }) {
+export function MuhasebeEkrani({ hareketler, musteriler, takipler, ayar, depo, bugun, excelIndir = varsayilanExcelIndir }) {
+  // ay: '' = bu ay. Müşteri kartına gidip dönünce bakılan ay ve süzgeç durur.
+  const [gorunum, setGorunum] = useHatirlanan('muhasebe', { ay: '', tur: '', ara: '' });
+  const degistir = (deger) => setGorunum((g) => ({ ...g, ...deger }));
   const id = useId();
   const [form, setForm] = useState(null); // açık kayıt penceresi: {tur, hareket}
   const [odenen, setOdenen] = useState(null); // ödeme penceresi açık kayıt
@@ -219,7 +222,7 @@ export function MuhasebeEkrani({ hareketler, musteriler, takipler, ayar, depo, b
         .sort((a, b) => a.ad.localeCompare(b.ad, 'tr')),
     [takipler, musteriler, hareketler, bugun],
   );
-  const aySec = (yeniAy) => onGorunum({ ay: yeniAy === buAy ? '' : yeniAy });
+  const aySec = (yeniAy) => degistir({ ay: yeniAy === buAy ? '' : yeniAy });
   const suzuluyor = Boolean(tur || ara.trim());
 
   /** Yazılan kayıt açık defterde görünmüyorsa süzgeç kalkar ya da hangi aya yazıldığı söylenir. */
@@ -229,12 +232,12 @@ export function MuhasebeEkrani({ hareketler, musteriler, takipler, ayar, depo, b
     const ne = `${kayitlar.length > 1 ? `${kayitlar.length} ay için ` : ''}${kurusMetni(h.tutar)} ${h.tur}`;
     setYeni(h.id);
     if (b.length || g.length) {
-      if (!suz([h]).length) onGorunum({ tur: '', ara: '' });
+      if (!suz([h]).length) degistir({ tur: '', ara: '' });
       if (!eski) bildir(`${ne} eklendi.`);
       return;
     }
     const yazilanAy = ayAnahtari(h.durum === 'odendi' ? h.odemeTarihi : h.vade);
-    const goster = () => onGorunum({ ay: yazilanAy === buAy ? '' : yazilanAy, tur: '', ara: '' });
+    const goster = () => degistir({ ay: yazilanAy === buAy ? '' : yazilanAy, tur: '', ara: '' });
     bildir(`${ne} ${ayAdi(yazilanAy)} defterine ${eski ? 'geçti' : 'eklendi'}.`, { eylem: { ad: 'Göster', calistir: goster } });
   }
 
@@ -283,12 +286,12 @@ export function MuhasebeEkrani({ hareketler, musteriler, takipler, ayar, depo, b
           <div class="defter-suzgec">
             <div class="secenekler" role="group" aria-label="Hangi kayıtlar?">
               {TURLER.map(([deger, etiket]) => (
-                <button key={deger} type="button" aria-pressed={tur === deger} onClick={() => onGorunum({ tur: deger })}>
+                <button key={deger} type="button" aria-pressed={tur === deger} onClick={() => degistir({ tur: deger })}>
                   {etiket}
                 </button>
               ))}
             </div>
-            <input type="search" aria-label="Defterde ara" placeholder="Defterde ara" value={ara} onInput={(e) => onGorunum({ ara: e.currentTarget.value })} />
+            <input type="search" aria-label="Defterde ara" placeholder="Defterde ara" value={ara} onInput={(e) => degistir({ ara: e.currentTarget.value })} />
           </div>
           <div class="defter-kagit">
             <p class="defter-sutunlar" aria-hidden="true">
