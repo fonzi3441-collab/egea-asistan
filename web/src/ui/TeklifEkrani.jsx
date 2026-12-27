@@ -1,7 +1,7 @@
 // Teklif gönderme ekranı: fiyat ayarı, gidecek adresler, mesaj ve müşterinin göreceği belge (canlı önizleme).
 // Gönderirken sıra: Google hesabı (izin yoksa) → teklif numarası ve kaydı → müşteri linki → e-posta → WhatsApp.
-// Bir adım olmazsa sonrakiler yapılmaz; hesap bağlanamazsa numara harcanmaz. Kaydı tamamlanmış teklif değişmediyse
-// aynı numara ve linkle yeniden gider.
+// Hesap, kayıt ya da link adımı olmazsa gönderim durur (hesap bağlanamazsa numara harcanmaz); yalnız e-posta gitmezse
+// WhatsApp yine açılır. Kaydı tamamlanmış teklif değişmediyse aynı numara ve linkle yeniden gider.
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { epostaMi } from '../lib/eposta.js';
 import { gmailLinki, kanallar as adresler, kisiselMesaj, teklifEpostasi, whatsappMetni, yerTutucular } from '../lib/gonderim.js';

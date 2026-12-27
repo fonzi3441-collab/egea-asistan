@@ -51,7 +51,7 @@ ile muhasebedeki "tahsil edilen" aynı kayıttır, iki yerde ayrı tutulmaz.
 Tutarlar kuruş (tam sayı), KDV dahildir. Günler `YYYY-AA-GG` metnidir (saat dilimi kaymaz).
 
 - `takip/{id}`: `ozet` içine `eposta` eklenir. Durumlara `teklif` ile `kazanildi` arasına **`olumlu` (Olumlu)** girer.
-- `ayarlar/ajans`: `gonderim: {eposta, ad}` eklenir (eski belgelerde olmayabilir).
+- `ayarlar/ajans`: `gonderim: {eposta}` eklenir (eski belgelerde olmayabilir). Gönderenin adı ajansın adıdır.
 - `teklifler/{no}`: `form` (oynanan fiyatlar, önerilen paket, not, geçerlilik), `paylasimId`, `gonderimler`
   (kanal, alıcı, kim, zaman) eklenir.
 - `paylasimlar/{kimlik}`: `no`, `gecerlilik`, `veri` (belgenin kırpılmış hâli, JSON metni), `olusturma`. Tek belge
@@ -69,21 +69,23 @@ Her yazıda önceki kural sürer: yazanın e-postası ve sunucu saati (paylaşı
 **Teklif gönder.** Kartlardaki düğme "Teklif gönder" olur ve teklif ekranını açar. Ekranın üstünde gönderme paneli,
 altında (geniş ekranda sağında) belgenin canlı önizlemesi durur.
 
-- *Fiyat:* önerilen paket seçilir; kurulum ve aylık elle yazılır; %5 / %10 / %15 / %20 indirim düğmeleri ve "Liste fiyatı"
-  vardır. İndirim varsa belgede liste fiyatı üstü çizili görünür (kapatılabilir). Örnek kazanç hesabı yeni fiyatla
+- *Fiyat:* önerilen paket seçilir; kurulum ve aylık elle yazılır; hazır indirim düğmeleri vardır (Yok, %5, %10, %15, %20).
+  İndirim varsa belgede liste fiyatı üstü çizili görünür (kapatılabilir). Örnek kazanç hesabı yeni fiyatla
   yapılır. Özel not ve geçerlilik günü yazılabilir. Hiçbirine dokunulmazsa belge Python şablonuyla birebir aynıdır.
 - *Kanal:* e-postası olan işletmede e-posta, cep numarası olan işletmede WhatsApp kendiliğinden seçili gelir; ikisi de
   varsa ikisi de. Alıcı değiştirilebilir. Kişisel mesaj düzenlenebilir; fiyat özeti, link ve RET satırı kendiliğinden eklenir.
 - *Gönder:* e-posta seçili ve hesap bağlı değilse önce Google penceresi açılır (tıklama anında, engellenmesin diye).
-  Sonra numara alınır, paylaşım yazılır ve sunucudan onay beklenir, teklif kaydedilir, e-posta gider, WhatsApp açılır.
+  Sonra numara alınır, teklif kaydedilir, müşteri linki yazılır (her birinde sunucunun onayı beklenir), e-posta gider,
+  WhatsApp açılır.
   Tarayıcı ikinci pencereyi engellerse "WhatsApp'ta aç" düğmesi çıkar. Kanallardan biri olmazsa diğeri yine gider ve
   neyin olmadığı yazılır.
 - Gönderilen teklif sabittir: fiyat değiştirilirse yeni numara alınır. Aynı teklif aynı linkle yeniden gönderilebilir.
 - Takip durumu "Teklif verildi" olur; Olumlu ve Kazanıldı geri alınmaz.
 - İşletme son taramada yoksa ilçe dosyasından bulunur; orada da yoksa takip özetinden kurulur.
 
-**Gönderen adres.** Ayarlar'da ve gönderme panelinde "Gönderen adresi bağla" düğmesi Google hesap seçimini açar; seçilen
-hesap gönderen olur. Başka hesapla bağlanılırsa uyarılır, sessizce yanlış adresten gönderilmez.
+**Gönderen adres.** Ayarlar'ın başındaki "Google hesabını bağla" düğmesi Google hesap seçimini açar; seçilen hesap gönderen
+olur. Hiç bağlanmadıysa ilk gönderimde seçilen hesap saklanır. Başka hesapla bağlanılırsa uyarılır, sessizce yanlış
+adresten gönderilmez.
 
 **Takip** yalnız süren ve olumsuz görüşmeleri gösterir. **Olumlu** ekranı olumlu dönenleri son teklif tutarıyla gösterir;
 "Kazanıldı" düğmesi müşteri kartını açar. Bir kart alan değiştirince nereye gittiği söylenir.
@@ -99,15 +101,18 @@ alındı / alınacak toplamları; dipnot; gönderilen teklifler; "Takvime ekle" 
 - *Tahsilat:* tutar, tarih, yöntem. Eksik ödenirse kalan ayrı bekleyen kayıt olur. Geri alınabilir.
 - *Hatırlatma:* vadesi gelen ödeme için hazır WhatsApp mesajı.
 
-**Muhasebe:** ay seçici; ayın fişi (tahsil edilen, gider, net, bekleyen, geciken, KDV); son altı ay grafiği; hareket
-defteri (süz, ekle, düzenle, sil, her ay tekrarla); Excel. Gerçekleşenler ödeme tarihine, bekleyenler vadeye göre sayılır.
+**Muhasebe:** yazarkasa (son altı ayın grafiği, tuşları ay seçer; aynı sayılar tablo olarak da okunur); yuvasından çıkan
+ayın fişi (tahsil edilen, gider, net, alınacak, geciken, KDV); hareket defteri (süz, ekle, düzenle, sil, her ay tekrarla);
+Excel. Gerçekleşenler ödeme tarihine, bekleyenler vadeye göre sayılır.
 Menüde geciken ve bugün vadesi gelen ödeme sayısı görünür.
+
+**Geri dönüş:** listeden teklif ya da müşteri ekranına gidip dönünce liste bırakılan yerden, aynı sekme ve süzgeçle sürer.
 
 ## 6. Görünüm
 
 Dünyası: sokak tabelası, kapı numarası, tahsilat makbuzu, kaşe. Uygulamanın lacivert emaye tabela kimliği kalır.
 
-- **Renk:** emaye lacivert `#12356b`, duvar `#eaeff4`, kâğıt `#ffffff`, mürekkep `#17212e`, kaşe yeşili `#0b7549`
+- **Renk:** emaye lacivert `#12356b`, duvar `#e9eef3`, kâğıt `#ffffff`, mürekkep `#17212e`, kaşe yeşili `#0b7549`
   (para girdi, kazanıldı), kaşe kırmızısı `#bf2a2a` (gecikti, gider), levha sarısı `#f5b301` (bugün, dikkat, odak).
 - **Yazı:** başlık, tabela ve rakamlar Barlow Semi Condensed; metin Barlow.
 - **Yerleşim:** telefonda üstte emaye şerit (Sektörler, Ayarlar), altta beş sekme (Tara, Takip, Olumlu, Kazanılan,

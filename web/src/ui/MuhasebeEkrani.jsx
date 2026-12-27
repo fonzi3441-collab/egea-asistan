@@ -325,7 +325,9 @@ export function MuhasebeEkrani({ hareketler, musteriler, takipler, ayar, depo, b
           onKapat={() => setForm(null)}
         />
       ) : null}
-      {odenen ? <OdemePenceresi hareket={odenen} hareketler={hareketler} depo={depo} bugun={bugun} onKapat={() => setOdenen(null)} onAlindi={alindi} /> : null}
+      {odenen ? (
+        <OdemePenceresi hareket={odenen} ad={adi(odenen)} hareketler={hareketler} depo={depo} bugun={bugun} onKapat={() => setOdenen(null)} onAlindi={alindi} />
+      ) : null}
     </section>
   );
 }

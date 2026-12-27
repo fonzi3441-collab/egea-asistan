@@ -109,7 +109,7 @@ function OdemeBolumu({ id, m, hareketler, ayar, depo, bugun }) {
         </>
       ) : null}
       {alinan ? (
-        <OdemePenceresi hareket={alinan} hareketler={hareketler} depo={depo} bugun={bugun} onKapat={() => setAlinan(null)} onAlindi={alindi} />
+        <OdemePenceresi hareket={alinan} ad={m.ozet.ad} hareketler={hareketler} depo={depo} bugun={bugun} onKapat={() => setAlinan(null)} onAlindi={alindi} />
       ) : null}
       {form ? (
         <HareketPenceresi

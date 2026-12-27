@@ -551,6 +551,17 @@ describe('Kazanılan', () => {
     await waitFor(() => expect(satirlar('Günü gelen ödemeler')).toHaveLength(2), { timeout: 3000 });
   });
 
+  it('adı kartında düzeltilen müşteri, günü gelen ödemelerde ve ödeme penceresinde yeni adıyla görünür', async () => {
+    await musteriHazirla(SOZLESME, { ozet: { ...OZET, ad: 'Makas Kuaför Salonu' } });
+    const [ilk] = hareketler();
+    await depo.hareketleriYaz({ yaz: [{ ...ilk, musteriAd: 'Makas Erkek Kuaförü' }] }); // ad değişmeden önce yazılmış ödeme
+    await ac('#/kazanilan');
+    const [satir] = satirlar('Günü gelen ödemeler');
+    expect(within(satir).getByRole('link', { name: 'Makas Kuaför Salonu' })).toBeTruthy();
+    fireEvent.click(dugme('Ödeme alındı', within(satir)));
+    expect(metin(screen.getByRole('dialog'))).toMatch(/Makas Kuaför Salonu: Kurulum, 1\. taksit/);
+  });
+
   it('müşteri adıyla aranır', async () => {
     for (let i = 0; i < 7; i++) await depo.takipKaydet(`m${i}`, { durum: 'kazanildi', not: '' }, { ...OZET, ad: `Müşteri ${i}` });
     await depo.takipKaydet('cig', { durum: 'kazanildi', not: '' }, { ...OZET, ad: 'Çiğköfteci Şükrü' });

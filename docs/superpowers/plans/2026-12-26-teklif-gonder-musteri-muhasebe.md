@@ -42,10 +42,10 @@ sayfa ayrı bir giriş (`teklif.html`) olup Firestore'u REST ile okur.
   `gunKisa(gun)`, `ayAnahtari(gun)`, `ayKaydir(ay, n)`, `ayAdi(ay)`, `ayKisa(ay)`, `sureMetni(bas, bit)`.
 - `takvimDosyasi(olaylar, {simdi}): string` (olay: `{kimlik, gun, baslik, aciklama}`).
 
-- [ ] Testler: tutar okuma tablosu (`1.250`→125000, `1250,50`→125050, `1.250,50 TL`→125050, `12.5`→1250, `abc`, `-5`, boş→null);
+- [x] Testler: tutar okuma tablosu (`1.250`→125000, `1250,50`→125050, `1.250,50 TL`→125050, `12.5`→1250, `abc`, `-5`, boş→null);
   `ayEkle('2027-01-31',1)` = `2027-02-28`, `ayGunu('2028-02',31)` = `2028-02-29`; süre `12 ay`, `11 ay 20 gün`;
   .ics satır sonu CRLF, 75 bayttan uzun satır katlanır, virgül ve noktalı virgül kaçışlı, `TRIGGER:PT9H`.
-- [ ] Kırmızı → uygula → yeşil → commit.
+- [x] Kırmızı → uygula → yeşil → commit.
 
 ### T2: Hareket, sözleşme ve ödeme planı mantığı
 
@@ -62,10 +62,10 @@ sayfa ayrı bir giriş (`teklif.html`) olup Firestore'u REST ile okur.
   `musteriListesi({takipler, musteriler, hareketler, bugun})`.
 - Hareket kimliği plan için `<musteriId>_d<donem>_k<n>` ve `_a<n>`; eksik ödemede `<id>_r<n>`.
 
-- [ ] Testler: taksit kuruş artığı son taksitte; 31'inde ödeme; KDV hariç/dahil/yok; plan farkı ödenmişe dokunmaz, bekleyen
+- [x] Testler: taksit kuruş artığı son taksitte; 31'inde ödeme; KDV hariç/dahil/yok; plan farkı ödenmişe dokunmaz, bekleyen
   plan kaydını günceller, fazlasını siler, elle girilen ve kalan kayıtları korur; kısmi ödeme; geri alma; ay özeti ödeme
   tarihine göre; geciken hesap; sözleşme durumları; yenileme bir sonraki günden başlar ve `donem` artar.
-- [ ] Kırmızı → uygula → yeşil → commit.
+- [x] Kırmızı → uygula → yeşil → commit.
 
 ### T3: Teklif uyarlama, gönderim metinleri, paylaşım verisi
 
@@ -82,9 +82,9 @@ Test `web/test/teklif-form.test.js`, `web/test/gonderim.test.js`, `web/test/payl
 - `mimeMesaji({gonderen:{ad,eposta}, alici, konu, metin, html})`, `base64url(metin)`.
 - `paylasimKimligi()`, `paylasimLinki(koken, id)`, `paylasimVerisi(b)`, `paylasimCoz(belge)`.
 
-- [ ] Testler: formsuz bağlam eskisiyle aynı; indirimde önerilen paket, ROI ve liste fiyatı; HTML kaçışı; konu satırı RFC 2047
+- [x] Testler: formsuz bağlam eskisiyle aynı; indirimde önerilen paket, ROI ve liste fiyatı; HTML kaçışı; konu satırı RFC 2047
   ve 75 karakter sınırı, satır sonu enjeksiyonu reddedilir; paylaşım verisinde `mesaj` / `itiraz` / puan yok; kimlik 22 harf-rakam.
-- [ ] Kırmızı → uygula → yeşil → commit.
+- [x] Kırmızı → uygula → yeşil → commit.
 
 ### T4: Depo, Gmail bağlantısı ve Firestore kuralları
 
@@ -97,10 +97,10 @@ Test `web/test/depo-yerel.test.js`, `web/test/gmail.test.js`, `web/test-kurallar
 Firebase'de `{bagli(): string|null, bagla(eposta?): Promise<string>, gonder({gonderen, alici, konu, metin, html})}`).
 - gmail: `gmailGonderici({tokenAl, getir, saat, projeId})`; hatalar `GmailHatasi{kod: 'kapali'|'izin'|'oturum'|'hesap'|'alici'|'sinir'|'ag', mesaj, baglanti?}`.
 
-- [ ] Testler: jeton 50 dakika saklanır, 401'de bir kez düşer; yanlış hesap reddedilir; 403 `accessNotConfigured` → etkinleştirme
+- [x] Testler: jeton 50 dakika saklanır, 401'de bir kez düşer; yanlış hesap reddedilir; 403 `accessNotConfigured` → etkinleştirme
   linki; kurallar: yabancı müşteri/hareket okuyamaz, girişsiz kişi tek paylaşımı okur ama listeleyemez ve yazamaz, 0 ya da
   kesirli tutar reddedilir, ödenmiş kaydın tarihi zorunlu, 72 kayıtlık plan tek seferde yazılır, eski ayar belgesi kabul edilir.
-- [ ] Kırmızı → uygula → yeşil → commit.
+- [x] Kırmızı → uygula → yeşil → commit.
 
 ### T5: Tasarım sistemi ve kabuk
 
@@ -109,8 +109,8 @@ Firebase'de `{bagli(): string|null, bagla(eposta?): Promise<string>, gonder({gon
 Test `web/test/parcalar.test.jsx`, `web/test/ui.test.jsx`.
 
 - Menü: `Tara, Takip, Olumlu, Kazanılan, Muhasebe`; üst şerit: `Sektörler, Ayarlar`. Rozet: geciken + bugün.
-- [ ] Testler: menü adları ve rozet, pencere Escape ile kapanır, bildirim okunur, kaşe metni erişilebilir.
-- [ ] Kırmızı → uygula → yeşil → commit.
+- [x] Testler: menü adları ve rozet, pencere Escape ile kapanır, bildirim okunur, kaşe metni erişilebilir.
+- [x] Kırmızı → uygula → yeşil → commit.
 
 ### T6: Teklif gönderme ekranı ve müşterinin gördüğü sayfa
 
@@ -118,40 +118,60 @@ Test `web/test/parcalar.test.jsx`, `web/test/ui.test.jsx`.
 `web/src/ui/MusteriTeklifi.jsx`; Modify `TeklifEkrani.jsx`, `teklif.css`, `vite.config.js`, `firebase.json`;
 Test `web/test/teklif-gonder.test.jsx`, `web/test/kayit-bul.test.js`, `web/test/musteri-teklifi.test.jsx`, `firebase-json.test.js`.
 
-- [ ] Testler: iki kanal varsayılan seçili; indirim belgeye ve kayda yansır; sıra (bağlan → numara → paylaşım → kayıt → e-posta → WhatsApp);
+- [x] Testler: iki kanal varsayılan seçili; indirim belgeye ve kayda yansır; sıra (bağlan → numara → paylaşım → kayıt → e-posta → WhatsApp);
   çevrimdışıyken numara alınmaz; e-posta hatası WhatsApp'ı durdurmaz; pencere engellenirse düğme çıkar; fiyat değişince yeni
   numara, değişmeyince aynı link; olumlu/kazanıldı geri alınmaz; süresi dolmuş ve silinmiş teklif sayfası.
-- [ ] Kırmızı → uygula → yeşil → commit.
+- [x] Kırmızı → uygula → yeşil → commit.
 
 ### T7: Takip, Olumlu, Kazanılan, müşteri kartı
 
 **Files:** Create `OlumluEkrani.jsx`, `KazanilanEkrani.jsx`, `MusteriKarti.jsx`, `OdemePenceresi.jsx`; Modify `TakipEkrani.jsx`, `IsletmeKarti.jsx`;
 Test `web/test/musteri-ekranlari.test.jsx`.
 
-- [ ] Testler: olumlu ve kazanılan Takip'te görünmez; "Kazanıldı" kartı açar; sözleşme kaydı planı yazar; ödeme alınınca kaşe
+- [x] Testler: olumlu ve kazanılan Takip'te görünmez; "Kazanıldı" kartı açar; sözleşme kaydı planı yazar; ödeme alınınca kaşe
   ve toplamlar; dipnot; elle müşteri; .ics; hatırlatma linki.
-- [ ] Kırmızı → uygula → yeşil → commit.
+- [x] Kırmızı → uygula → yeşil → commit.
 
 ### T8: Muhasebe
 
 **Files:** Create `MuhasebeEkrani.jsx`, `HareketPenceresi.jsx`, `AylikGrafik.jsx`, `web/src/lib/muhasebeExcel.js`; Test `web/test/muhasebe-ekrani.test.jsx`,
 `web/test/muhasebe-excel.test.js`. Grafikten önce `dataviz` becerisi okunur.
 
-- [ ] Testler: ay değişince fiş ve defter; gelir/gider ekleme, düzenleme, silme, tekrar; süzgeç; Excel sayfaları ve toplamları.
-- [ ] Kırmızı → uygula → yeşil → commit.
+- [x] Testler: ay değişince fiş ve defter; gelir/gider ekleme, düzenleme, silme, tekrar; süzgeç; Excel sayfaları ve toplamları.
+- [x] Kırmızı → uygula → yeşil → commit.
 
 ### T9: Mevcut ekranların yeni görünümü
 
 **Files:** Modify `TaraEkrani.jsx`, `SonucEkrani.jsx`, `IsletmeKarti.jsx`, `IsletmeDetay.jsx`, `SektorCozumleri.jsx`, `AyarlarEkrani.jsx`, `GirisEkrani.jsx`,
 `HaritaGorunumu.jsx`, stiller.
 
-- [ ] Ekran görüntüleriyle denetle: 390 px, 768 px, 1440 px; klavye odağı; azaltılmış hareket; taşma yok.
-- [ ] Commit.
+- [x] Ekran görüntüleriyle denetle: 390 px, 768 px, 1440 px; klavye odağı; azaltılmış hareket; taşma yok.
+- [x] Commit.
 
 ### T10: Uçtan uca, belge, yayın
 
 **Files:** Modify `web/e2e/uctan-uca.spec.js`, `README.md`.
 
-- [ ] e2e (masaüstü + telefon): teklif gönder (WhatsApp penceresi adresi, müşteri sayfasında yeni fiyat), olumlu → kazanıldı →
+- [x] e2e (masaüstü + telefon): teklif gönder (WhatsApp penceresi adresi, müşteri sayfasında yeni fiyat), olumlu → kazanıldı →
   sözleşme → ödeme → muhasebe toplamı.
 - [ ] Bütün testler, derleme, yayın (hosting + kurallar), canlı belge sayılarının değişmediğini denetle.
+
+---
+
+## Uygularken değişenler
+
+Yukarıdaki adlar planlandığı gibi bırakıldı; kodda farklı olanlar:
+
+- **Ayar:** `gonderim` yalnız `{eposta}`; gönderenin adı `ajans.ad`.
+- **Paylaşım:** `paylasimBelgesi(b)`, `icerikIzi(b, {gecerlilikGun})`; depoda `paylasimAc(no, id, belge)` ve `paylasimKapat(no, id)`
+  (link ile teklif kaydı tek seferde yazılır). Müşteri sayfası Firebase kitaplığını yüklemez: `depo/paylasimOku.js`,
+  `depo/yapilandirma.js`.
+- **Metinler:** WhatsApp linki `telefon.js` `whatsappLinki(tel, metin)`; `mailtoLinki` `lib/eposta.js` içinde. `formDegistiMi`
+  yazılmadı, onun yerine içerik izi karşılaştırılır.
+- **Kayıt bulma:** `lib/kayit.js` (`kayitBul`, `kayitOzeti`, `ozetKaydi`, `yeniKimlik`).
+- **Müşteri kaydı:** `musteriKaydet(id, musteri, alanlar)`; yalnız değişen bölüm yazılır. Ödeme müşteri kartından da eklenir ve
+  düzenlenir. Makbuz ve ödeme penceresi `ui/Odemeler.jsx`, sözleşme `ui/SozlesmeBolumu.jsx`, müşteri formu
+  `ui/MusteriFormu.jsx`, takip kartı `ui/GorusmeKarti.jsx`, ortak işler `ui/islemler.js`.
+- **Muhasebe:** form mantığı `lib/hareketForm.js`; grafik yazarkasanın ekranında durur, tablo hâli "Tablo" tuşundadır.
+- **Ekranlar:** geçiş CSS animasyonudur; listeler `ui/hafiza.jsx` ile bırakıldıkları yerden sürer; gönderme ekranı 1320 pikselden
+  itibaren yan yanadır; "Yol tarifi" adres satırında linktir.

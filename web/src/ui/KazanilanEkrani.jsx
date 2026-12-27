@@ -4,7 +4,7 @@ import { gunKisa } from '../lib/gun.js';
 import { ELLE_ONEKI, yeniKimlik } from '../lib/kayit.js';
 import { sade } from '../lib/metin.js';
 import { vadesiGelenler } from '../lib/muhasebe.js';
-import { musteriListesi } from '../lib/musteri.js';
+import { hareketMusterisi, musteriListesi } from '../lib/musteri.js';
 import { kurusMetni } from '../lib/para.js';
 import { SektorYer } from './GorusmeKarti.jsx';
 import { useHatirlanan } from './hafiza.jsx';
@@ -126,7 +126,10 @@ export function KazanilanEkrani({ takipler, musteriler, hareketler, ayar, depo, 
         </p>
       )}
       {ekle ? <MusteriFormu onKaydet={musteriEkle} onKapat={() => setEkle(false)} /> : null}
-      {alinan ? <OdemePenceresi hareket={alinan} hareketler={hareketler} depo={depo} bugun={bugun} onKapat={() => setAlinan(null)} onAlindi={alindi} /> : null}
+      {alinan ? (
+        <OdemePenceresi hareket={alinan} ad={hareketMusterisi(alinan, musteriler, takipler)} hareketler={hareketler} depo={depo} bugun={bugun}
+          onKapat={() => setAlinan(null)} onAlindi={alindi} />
+      ) : null}
     </section>
   );
 }

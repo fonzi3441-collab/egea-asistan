@@ -74,8 +74,8 @@ function epostaHtml({ b, mesaj, link, ret }) {
   const p = (icerik, ek = '') => `<p style="${yazi}font-size:15px;line-height:23px;margin:0 0 16px;${ek}">${icerik}</p>`;
   return `<!DOCTYPE html>
 <html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>${kacir(b.firma)} için teklif</title></head>
-<body style="margin:0;padding:0;background:#eaeff4;color:#17212e">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#eaeff4"><tr><td align="center" style="padding:20px 10px">
+<body style="margin:0;padding:0;background:#e9eef3;color:#17212e">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#e9eef3"><tr><td align="center" style="padding:20px 10px">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:580px;background:#ffffff">
 <tr><td style="${yazi}background:#12356b;color:#ffffff;padding:20px 24px;font-size:21px;font-weight:700">${kacir(b.ajans.ad)}${b.ajans.slogan ? `<div style="font-size:13px;font-weight:400;padding-top:4px">${kacir(b.ajans.slogan)}</div>` : ''}</td></tr>
 <tr><td style="padding:24px 24px 8px">

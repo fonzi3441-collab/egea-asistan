@@ -31,7 +31,8 @@ export function kaseliListe(hareketler, basilan, sec) {
   return sec(hareketler.map((h) => (h === odenen ? { ...h, durum: 'bekliyor' } : h))).map((h) => (h.id === basilan ? odenen : h));
 }
 
-/** Bir ödeme. adli: satırın başında müşterinin adı da yazar (birden çok müşterinin listesi). bas: az önce ödendi.
+/** Bir ödeme. ozet: müşterinin bugünkü özeti. adli: satırın başında müşterinin adı da yazar (birden çok müşterinin
+ *  listesi). bas: az önce ödendi.
  *  onDuzenle verilirse makbuza dokununca çağrılır. */
 export function Makbuz({ h, bugun, ayar, ozet = null, adli = false, bas = false, onAl, onGeriAl, onDuzenle = null }) {
   const neKimligi = useId();
@@ -51,7 +52,7 @@ export function Makbuz({ h, bugun, ayar, ozet = null, adli = false, bas = false,
         <div class="makbuz-ne">
           {adli ? (
             <a class="makbuz-ad" href={musteriAdresi(h.musteriId)}>
-              {h.musteriAd}
+              {ozet?.ad || h.musteriAd}
             </a>
           ) : null}
           <p id={neKimligi}>
@@ -112,8 +113,9 @@ export function Makbuz({ h, bugun, ayar, ozet = null, adli = false, bas = false,
 
 let sonYontem = 'havale'; // bir oturumda ödemeler genelde aynı yolla girilir
 
-/** Bekleyen kaydı ödenmiş yapar; eksik tutarda kalan ayrı kayıt olarak bekler. onAlindi(id): kaydedildi. */
-export function OdemePenceresi({ hareket: h, hareketler, depo, bugun, onKapat, onAlindi }) {
+/** Bekleyen kaydı ödenmiş yapar; eksik tutarda kalan ayrı kayıt olarak bekler. ad: müşterinin bugünkü adı (kartında
+ *  düzeltilmiş olabilir). onAlindi(id): kaydedildi. */
+export function OdemePenceresi({ hareket: h, ad = '', hareketler, depo, bugun, onKapat, onAlindi }) {
   const id = useId();
   const [tutar, setTutar] = useState(() => kurusGiris(h.tutar));
   const [tarih, setTarih] = useState(bugun);
@@ -143,7 +145,7 @@ export function OdemePenceresi({ hareket: h, hareketler, depo, bugun, onKapat, o
   return (
     <Pencere baslik={h.tur === 'gelir' ? 'Ödeme alındı' : 'Ödeme yapıldı'} onKapat={onKapat}>
       <p>
-        {h.musteriAd ? <b>{h.musteriAd}: </b> : null}
+        {ad ? <b>{ad}: </b> : null}
         {h.aciklama || 'Ödeme'} <span class="soluk">(vadesi {gunMetni(h.vade)})</span>
       </p>
       <form class="pencere-form" onSubmit={kaydet} noValidate>

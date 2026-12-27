@@ -15,7 +15,7 @@ const pwa = VitePWA({
   manifest: {
     name: 'İşletme Radarı',
     short_name: 'İşletme Radarı',
-    description: 'Bölgendeki işletmeleri bul, dijital ihtiyaçlarını gör, teklif hazırla.',
+    description: 'Bölgendeki işletmeleri bul, teklif gönder, müşterilerini ve ödemelerini takip et.',
     lang: 'tr',
     dir: 'ltr',
     start_url: '/',

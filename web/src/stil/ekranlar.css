@@ -612,12 +612,8 @@
   margin: 0.05rem 0 0;
 }
 
-.kart-adres,
 .kart-not {
   margin: 0.6rem 0 0;
-}
-
-.kart-not {
   color: var(--sari-yazi);
   font-weight: 600;
 }

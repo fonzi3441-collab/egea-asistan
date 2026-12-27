@@ -11,7 +11,7 @@ Bir **bölge** seçiyorsunuz (mahalle, ilçe, il, bulunduğunuz konum ya da bir 
 
 İki şekilde kullanılır:
 
-- **Web uygulaması (önerilen):** Firebase'in ücretsiz planında canlı çalışır, Google hesabıyla girilir, telefona uygulama gibi kurulur ve ekip birlikte kullanır. Kurulum aşağıda, **1. bölümde**.
+- **Web uygulaması (önerilen):** Firebase'in ücretsiz planında canlı çalışır, Google hesabıyla girilir, telefona uygulama gibi kurulur ve ekip birlikte kullanır. Teklifi e-posta ya da WhatsApp'tan gönderir; kazanılan müşterinin sözleşmesini, ödeme günlerini ve gelir-gider defterini de tutar. Kurulum aşağıda, **1. bölümde**.
 - **Bilgisayarda komut satırı aracı:** Python ile çalışır; Excel/HTML rapor ve teklif dosyaları üretir. **2. bölümden** itibaren anlatılıyor.
 
 İkisi de ücretsizdir ve API anahtarı istemez: veriler Overture Maps'ten (ve komut satırı aracında ayrıca OpenStreetMap'ten) gelir. Komut satırı aracına isterseniz kendi Google Places API anahtarınızı ekleyip Google Haritalar verisini de kullanabilirsiniz.
@@ -20,7 +20,16 @@ Bir **bölge** seçiyorsunuz (mahalle, ilçe, il, bulunduğunuz konum ya da bir 
 
 ## 1. Web uygulaması (canlı, telefona kurulur)
 
-Uygulamada bölge seçip taratırsınız; sonuç **Sitesi Yok / Sitesi Var / Harita** sekmelerinde gelir. Her kartta **Ara**, **WhatsApp** ve **Teklif** düğmeleri, sektöre göre "neler yapılabilir" listesi vardır. Listeyi Excel olarak indirebilir, siteleri tek düğmeyle yoklayabilir, işletmeleri **Takip** listesinde (arandı, teklif verildi, kazanıldı…) izleyebilirsiniz. **Sektörler** sayfasında her sektörün çözümleri, teklif formatları ve mesaj metinleri durur; **Ayarlar**'da ajans bilgileriniz, fiyatlarınız ve ekibiniz.
+Menü satışın sırasını izler:
+
+- **Tara:** Bölge seçip taratırsınız; sonuç **Sitesi Yok / Sitesi Var / Harita** sekmelerinde gelir. Her kartta sektöre göre "neler yapılabilir" listesi, **Teklif gönder**, **WhatsApp** ve **Ara** düğmeleri vardır. Listeyi Excel olarak indirebilir, siteleri tek düğmeyle yoklayabilirsiniz.
+- **Teklif gönder:** Paket fiyatlarını değiştirir ya da hazır indirim uygularsınız (%5–20), not eklersiniz; müşterinin göreceği belge yanda canlı durur. İşletmenin e-postası varsa teklif belirlediğiniz Gmail adresinden, cep numarası varsa WhatsApp'tan gider (ikisi birden de olur). E-postayı uygulama gönderir; WhatsApp mesajı hazır açılır, gönder tuşuna siz basarsınız. Müşteri linkten teklifin tamamını açar, paketini seçip "Teklifi onaylıyorum" der.
+- **Takip:** Süren görüşmeler (arandı, görüşüldü, teklif verildi…), notlarıyla. Durumu "Olumlu" ya da "Kazanıldı" olan işletme kendi bölümüne geçer.
+- **Olumlu:** Anlaşmaya yakın işletmeler, son teklifleriyle. **Kazanıldı** düğmesi müşteri kartını açar.
+- **Kazanılan:** Günü gelen ödemeler ve müşteriler. Müşteri kartında sözleşme (başlangıç, bitiş, süre, kurulum ve aylık bedel, ödeme günü), sözleşmeden kendiliğinden çıkan ödeme planı, "Ödeme alındı", WhatsApp'tan ödeme hatırlatma, takvime ekleme (.ics) ve dipnot bulunur. Taramadan gelmeyen müşterilerinizi elle ekleyebilirsiniz.
+- **Muhasebe:** Ayın fişi (tahsil edilen, gider, net, alınacak, KDV), son altı ayın grafiği ve gelir-gider defteri. Müşteri kartında alınan ödeme deftere kendiliğinden düşer; kira gibi giderler her ay tekrarlanabilir. Hepsi Excel'e iner.
+
+**Sektörler** sayfasında her sektörün çözümleri, teklif formatları ve mesaj metinleri durur; **Ayarlar**'da tekliflerin gideceği adres, ajans bilgileriniz, fiyatlarınız ve ekibiniz.
 
 ### 1.1 Bir kerelik kurulum (yaklaşık 20 dakika)
 
@@ -37,6 +46,8 @@ Uygulamada bölge seçip taratırsınız; sonuç **Sitesi Yok / Sitesi Var / Har
 8. **Varsayılan dal:** **Settings → General → Default branch** → ⇄ simgesi → `claude/vibrant-cori-22rax7` → **Update**. Aylık otomatik veri yenileme ve "Run workflow" düğmesi yalnız varsayılan daldaki iş akışında çalışır. Eski Egea Asistan projesi kendi dalında (`claude/turkish-voice-assistant-headunit-47hg1y`) durmaya devam eder.
 9. **İlk yayın:** **Actions → Firebase'e yayınla → Run workflow**. İlk çalışma tüm Türkiye verisini hazırladığı için 15–30 dakika sürebilir; sonrakiler hazır veriyi önbellekten alır. Bitince uygulama `https://<proje-kimliği>.web.app` adresindedir. `SAHIP_EPOSTA` hesabıyla girin ve **Ayarlar**'da ajans adınızı, telefonunuzu ve fiyatlarınızı yazın: mesajlar ve teklifler bu bilgilerle hazırlanır.
 
+10. **Teklifi e-postayla göndermek için Gmail:** <https://console.cloud.google.com/apis/library/gmail.googleapis.com> → üstten projenizi seçin → **Etkinleştir (Enable)**. Birkaç dakika sonra uygulamada **Ayarlar → Google hesabını bağla** ile tekliflerin gideceği hesabı seçin. Google "Bu uygulama doğrulanmadı" derse **Gelişmiş**'e, sonra devam linkine basın ve "adınıza e-posta gönderme" kutusunu işaretleyin. İzin yalnız göndermek içindir; gelen kutusu okunmaz. Bu adımı atlarsanız uygulama e-postayı Gmail'in yazma penceresinde hazır açar, göndermeyi siz yaparsınız.
+
 Bundan sonra koddaki her değişiklik ve her ayın veri yenilemesi kendiliğinden yayınlanır.
 
 ### 1.2 Telefona kurma
@@ -48,14 +59,16 @@ Uygulama tam ekran açılır. Taradığınız ilçelerin verisi telefonda saklan
 
 ### 1.3 Ekip
 
-**Ayarlar → Ekip** bölümünden e-posta ekleyin; yalnız bu listedeki Google hesapları girebilir. Herkes aynı takip listesini ve ayarları görür; işletmenin durumunu kimin ne zaman değiştirdiği kaydedilir. Listeden çıkarılan kişinin erişimi hemen kapanır. Listede olmayan biri girerse "Bu hesabın erişim izni yok" ekranını görür.
+**Ayarlar → Ekip** bölümünden e-posta ekleyin; yalnız bu listedeki Google hesapları girebilir. Herkes aynı takip listesini, müşterileri, muhasebeyi ve ayarları görür ve değiştirebilir; kaydı kimin ne zaman değiştirdiği yazılır. Listeden çıkarılan kişinin erişimi hemen kapanır. Listede olmayan biri girerse "Bu hesabın erişim izni yok" ekranını görür.
+
+Müşteriye giden teklif linkini bilen herkes o teklifi açabilir (yalnız teklifi görür, uygulamaya giremez). Linki teklif ekranındaki **Önceki teklifler** bölümünden ya da müşteri kartından istediğiniz zaman kapatabilirsiniz.
 
 ### 1.4 Veri nereden geliyor, ne zaman yenileniyor?
 
 - İşletme verisi **Overture Maps Foundation**'ın açık verisidir: Microsoft, Meta, Amazon, TomTom ve OpenStreetMap kaynaklarını birleştirir. Türkiye'de yaklaşık 1,2 milyon işletme içerir.
-- **Google Haritalar, Yandex Haritalar ve Apple Haritalar'dan veri çekilmez.** Üçünün de kullanım şartları toplu veri çekmeyi yasaklar; resmi API'leri ücretlidir ve verinin saklanmasını kısıtlar. Kartlardaki **Yol tarifi** düğmesi ve Excel'deki harita linkleri işletmeyi yalnızca Google Haritalar'da açar. (Komut satırı aracı, kendi Google Places API anahtarınızla Google verisini kullanabilir; bkz. 6. bölüm.)
-- **Yenilenme:** iş akışı her ayın 5'inde 05:23'te (Türkiye saati) en yeni Overture verisiyle yeni paket hazırlayıp yayınlar. Overture ayda bir yayımladığı için veri en fazla 1–1,5 aylıktır. Tara ekranının altında "Veri: Overture … · …'da hazırlandı" yazar.
-- Takip durumları işletmenin kimliğine bağlıdır; veri yenilenince kaybolmaz.
+- **Google Haritalar, Yandex Haritalar ve Apple Haritalar'dan veri çekilmez.** Üçünün de kullanım şartları toplu veri çekmeyi yasaklar; resmi API'leri ücretlidir ve verinin saklanmasını kısıtlar. Kartlardaki **Yol tarifi** linki ve Excel'deki harita linkleri işletmeyi yalnızca Google Haritalar'da açar. (Komut satırı aracı, kendi Google Places API anahtarınızla Google verisini kullanabilir; bkz. 6. bölüm.)
+- **Yenilenme:** iş akışı her ayın 5'inde 05:23'te (Türkiye saati) en yeni Overture verisiyle yeni paket hazırlayıp yayınlar. Overture ayda bir yayımladığı için veri en fazla 1–1,5 aylıktır. Tara ekranının altında "Veri: Overture …, …'da hazırlandı" yazar.
+- Takip durumları, müşteriler ve ödemeler işletmenin kimliğine bağlıdır; veri yenilenince kaybolmaz.
 - Uygulama açıkken yeni veri yayınlanırsa tarama "Bu arada yeni veri yayımlandı" der; **Uygulamayı yenile** düğmesine basın.
 - **Siteleri yokla** düğmesi sitelerin şu an açılıp açılmadığını canlı dener (yalnız güvenli bağlantı, https).
 - Harita verisi kusursuz değildir: her işletme veride olmayabilir, telefon ya da site bilgisi eksik veya eski olabilir. Aramadan önce kısa bir kontrol iyi olur.
@@ -78,6 +91,10 @@ Uygulama tam ekran açılır. Taradığınız ilçelerin verisi telefonda saklan
 | Yayın adımında `403` / `Permission denied` | 1.1'deki 5. adımın iki rolünü ekleyin. |
 | "Uygulama başlatılamadı" | Web uygulaması eklenmemiş olabilir (1.1, 4. adım); uygulama `…web.app` adresinden açılmalıdır. |
 | "Run workflow" düğmesi yok | İş akışı varsayılan dalda değil (1.1, 8. adım). |
+| "Gmail gönderimi Google projenizde henüz açık değil" | 1.1'deki 10. adım: Gmail API'yi etkinleştirin, birkaç dakika sonra **E-postayı yeniden dene**'ye basın. |
+| Hesap bağlarken Google "Erişim engellendi" diyor | Projenin Google izin ekranı test aşamasındadır: <https://console.cloud.google.com/auth/audience> → projenizi seçin → **Uygulamayı yayınla** (ya da hesabı test kullanıcısı olarak ekleyin). |
+| "E-posta gönderme izni verilmedi" | Yeniden bağlanın ve Google penceresinde "adınıza e-posta gönderme" kutusunu işaretleyin. |
+| WhatsApp penceresi kendiliğinden açılmıyor | Tarayıcı engellemiştir; ekrandaki **WhatsApp'ta aç** düğmesine basın. |
 
 ## 2. Komut satırı aracı: kurulum
 
@@ -224,7 +241,8 @@ Notlar:
 - İşletmelere WhatsApp, SMS veya e-posta ile **ticari ileti** gönderirken 6563 sayılı Elektronik Ticaret Kanunu ve İleti Yönetim Sistemi (İYS) kurallarına uyun; şahıs işletmelerinin bilgileri kişisel veri sayılabilir (KVKK). Mesajları **tek tek, kişisel** gönderin; toplu/otomatik gönderim yapmayın; "RET" diyenleri bir daha aramayın. Hazır mesajların sonundaki RET satırı bu yüzden var.
 - Sağlık, avukatlık, eczane, alkollü içki gibi reklamı kısıtlı sektörlerde mevzuata uygun içerik önerin (şablonlarda bu sektörler için uyarılar var).
 - Veri atıfları: © Overture Maps Foundation (CDLA-Permissive-2.0), © OpenStreetMap katkıcıları (ODbL), Google verisi Google Maps Platform şartlarına tabidir. Raporlarda bu atıflar otomatik yer alır.
-- Teklif şablonlarındaki fiyatlar ve geri dönüş hesapları **örnektir**; kendi fiyatlarınızı `ayarlar.yaml` dosyasına yazın.
+- Teklif şablonlarındaki fiyatlar ve geri dönüş hesapları **örnektir**; kendi fiyatlarınızı `ayarlar.yaml` dosyasına (web uygulamasında **Ayarlar**'a) yazın.
+- Web uygulamasının **Muhasebe** bölümü ön muhasebe takibidir: resmî defter, e-fatura ya da beyanname yerine geçmez. KDV sayıları girdiğiniz oranlardan hesaplanır; beyan için mali müşavirinize danışın.
 
 ## 9. Sorun giderme (komut satırı aracı)
 
@@ -258,11 +276,13 @@ teklif-sablonlari/        üretilmiş sektörel teklif formatları
 tests/                    internetsiz çalışan testler
 veri_hazirla.py           web uygulamasının Türkiye veri paketi (radar/veri_paketi.py; GitHub Actions'ta çalışır)
 web/                      web uygulaması (Vite + Preact)
-  src/lib/                veri okuma, bölge arama, tarama; fiyat, mesaj ve teklif (Python ile birebir aynı)
-  src/depo/               Firebase (Firestore + Google girişi) ve Firebase'siz yerel deneme deposu
-  src/ui/                 ekranlar
-  test/, test-kurallar/   birim testleri ve Firestore kural testleri (emülatör)
-  e2e/                    uçtan uca test (Playwright)
+  index.html              uygulama; teklif.html: müşterinin linkten açtığı teklif sayfası
+  src/lib/                veri okuma, bölge arama, tarama; fiyat, mesaj ve teklif (Python ile birebir aynı);
+                          gönderim metinleri, sözleşme ve ödeme planı, muhasebe, Excel, takvim
+  src/depo/               Firebase (Firestore + Google girişi), Gmail gönderimi ve Firebase'siz yerel deneme deposu
+  src/ui/, src/stil/      ekranlar ve görünümleri
+  test/, test-kurallar/   birim ve ekran testleri; Firestore kural testleri (emülatör)
+  e2e/                    uçtan uca test (Playwright): tarama, tekliften muhasebeye satış yolu, telefona kurulum
 firebase/                 Firestore kural şablonu (sahip e-postası yayında secret'tan yazılır)
 .github/workflows/        firebase-yayinla.yml (yayın), isletme-tara.yml (komut satırı aracı)
 ```
@@ -281,7 +301,7 @@ python veri_hazirla.py --il izmir   # yalnız İzmir veri paketi (deneme için, 
 cd web
 npm ci
 npm run dev                         # http://localhost:5173 — Firebase olmadan, veriyi tarayıcıda tutan yerel modda açılır
-npm test                            # birim testleri
+npm test                            # birim ve ekran testleri
 npm run test:kurallar               # Firestore kuralları, emülatörde (Java 25 gerekir)
 npx playwright install chromium     # uçtan uca test için bir kez
 npm run e2e                         # uçtan uca test (masaüstü + telefon); İzmir paketini kullanır
